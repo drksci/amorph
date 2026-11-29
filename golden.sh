@@ -222,6 +222,12 @@ printf '; route: learned.\n(fn (start goal see) (walk start goal see))\n' > rout
 printf '; bfs: learned.\n(fn (front seen goal see)\n (let (done (filter (fn (p) (= (head p) goal)) front))\n  (if (< 0 (len done)) (head done)\n   (let (next (fold (fn (a p) (fold (fn (b q) (if (< 1 (len (split (head b) (str "|" (show q) "|")))) b (list (str (head b) (show q) "|") (cons (cons q p) (nth b 1)))))\n                                   a (map (fn (d) (list (+ (head (head p)) (nth (list 0 1 0 -1) d)) (+ (nth (head p) 1) (nth (list 1 0 -1 0) d)))) (see (head p)))))\n                    (list seen (list)) front))\n    (bfs (nth next 1) (head next) goal see)))))\n' > bfs.am
 printf '; route: learned.\n(fn (start goal see) (fold (fn (a x) (cons x a)) (list) (bfs (list (list start)) (str "|" (show start) "|") goal see)))\n' > route.am
 is "a breadth-first route is" "$(./amorph run '(head (trace (text "task/route.claim")))')" "(ok true)"
+cp maze/steps.claim task/steps.claim
+printf '; steps: learned.\n(fn (start goal see) (+ 0 0))\n' > steps.am
+[ "$(./amorph run '(head (trace (text "task/steps.claim")))')" != "(ok true)" ] && ok "a steps that always says 0 is not the shortest count" || die "zero passed steps"
+printf '; steps: learned.\n(fn (start goal see) (- (len (route start goal see)) 1))\n' > steps.am
+is "a steps that counts a breadth-first route is" "$(./amorph run '(head (trace (text "task/steps.claim")))')" "(ok true)"
+rm -f task/steps.claim steps.am
 rm -f task/route.claim route.am bfs.am
 rm -f task/walk.claim walk.am wall.am
 echo '{"steps":50000,"neuralPerDay":0}' > .amorph/limits.json
