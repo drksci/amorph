@@ -1,10 +1,16 @@
-; act: evaluate a sound reply and attempt what it puts. If that would break a law it is rolled back and the refusal is pushed instead. Its puts, the spent budget and the turn pushed to the buffer as a term are one commit.
+; act: let a reply land, or loop it back. A reply that is unsound, fails, breaks a law or misses its own expectation changes nothing, and returns to the buffer as (dirty turn said why). One that lands is pushed as (clean turn said got).
 (fn (said)
-  (let (got (try said))
-    (let (seen (if (< 400 (len (show got))) (str (slice (show got) 0 400) "...") got))
+  (let (dirty (fn (why) (push (list (show (list 'quote (list 'dirty (+ gen 1) said why)))))))
+    (let (got (if (= (sound said) true) (try said) (list 'error (sound said))))
       (list
-        (attempt got (fn (broken) (push (list (show (list 'quote (list 'refused (+ gen 1) broken)))))))
+        (if (= (head got) 'ok)
+          (attempt
+            (list got
+              (fn () (push (list (show (list 'quote
+                (list 'clean (+ gen 1) (read said)
+                  (if (< 400 (len (show (nth got 1)))) (str (slice (show (nth got 1)) 0 400) "...") (nth got 1)))))))))
+            dirty)
+          (dirty (nth got 1)))
         (put "budget.am" (str "; budget: turns left. New input adds five.\n" (- credit 1) "\n"))
         (put "heard.am" (str "; heard: the address of the last input that was credited.\n" (show (hash "dev/stdin")) "\n"))
-        (fn () (push (list (show (list 'quote (list 'turn (+ gen 1) (read said) seen))))))
         tick))))

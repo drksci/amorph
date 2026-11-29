@@ -246,6 +246,7 @@ const prims: Record<string, Function> = {
   hash: (ctx: Ctx, p: string) => (ctx.trace[p] = now(p)) ?? false,
   put: P((p: string, c: Value) => [S('put'), p, c]),
   attempt: P((effects: Value, otherwise: Value) => [S('attempt'), effects, otherwise]),
+  fail: P((why: string) => fail(why)),
 };
 
 // ---- value -> mutation ----

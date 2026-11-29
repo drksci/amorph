@@ -56,7 +56,7 @@ git reset -q --hard HEAD~1
 is "the same prompt is answered from the cache" "$(n '(out "something else")' 2>/dev/null)" "hello"
 first=$(git rev-parse HEAD)
 is "the output is a blob in the tree" "$(git show HEAD:dev/stdout)" "hello"
-last | grep -q '^(quote (turn .*(out "hello")' && ok "the turn is a term in the buffer" || die "turn not recorded"
+last | grep -q '^(quote (clean .*(out "hello")' && ok "a reply that lands is a clean term in the buffer" || die "turn not recorded"
 is "a turn ages the world" "$(./amorph run gen)" "$((age + 1))"
 printf 'what is fib 10?\n\n(fib 10)\n' | ./amorph put dev/stdin >/dev/null 2>&1
 n '1' >/dev/null 2>&1
@@ -84,13 +84,15 @@ kept2=$(git rev-parse HEAD~1)
 is "a law can be added" "$kept2" "$kept"
 n '(put "window.am" "1")' >/dev/null 2>&1
 is "a reply that would break a law is rolled back" "$(./amorph run window)" "7"
-./amorph run '(text (str "buffer/" (nth buffer (- (len buffer) 2)) ".am"))' | grep -q 'refused .*buffer-fits-window' && ok "and the refusal is a term in the buffer" || die "refusal not recorded"
+last | grep -q '(dirty .*buffer-fits-window' && ok "and comes back dirty, naming the law" || die "not dirty"
 n '(nope (fib 1 2)' >/dev/null 2>&1
-is "an unsound reply changes dev/neural and nothing else" "$(git show --format= --name-only HEAD)" "dev/neural"
-printf 'cat >> "%s/asked"; if [ -f "%s/once" ]; then echo "(+ 1 2)"; else touch "%s/once"; echo "(fib 1 2)"; fi\n' "$tmp" "$tmp" "$tmp" > "$tmp/neural"
-AMORPH_NEURAL="sh $tmp/neural" ./amorph step turn >/dev/null 2>&1
-grep -q "fib takes 1, was given 2" "$tmp/asked" && ok "an unsound reply is sent back with the reason" || die "no reason"
-last | grep -q '(ok 3)' && ok "the sound second reply is the one evaluated" || die "retry"
+last | grep -q '(dirty .*missing )' && ok "a reply that does not parse lands nothing and comes back dirty" || die "unparsed"
+n '(fib 1 2)' >/dev/null 2>&1
+last | grep -q '(dirty .*fib takes 1, was given 2' && ok "so does one that is unsound" || die "unsound"
+echo "again" | ./amorph put dev/stdin >/dev/null 2>&1
+is "a missed expectation writes nothing" "$(n '(expect (quote (= (double 2) 5)) (out "five"))' 2>/dev/null)" ""
+last | grep -q '(dirty .*expected (= (double 2) 5)' && ok "and comes back dirty with the claim" || die "expectation"
+is "a met expectation lands" "$(n '(expect (quote (= (double 2) 4)) (out "four"))' 2>/dev/null)" "four"
 is "the buffer is a ring" "$(./amorph run '(len buffer)')" "$(./amorph run window)"
 is "items outside the ring have left the tree" "$(git ls-tree -r --name-only HEAD buffer/ | wc -l | tr -d ' ')" "$(./amorph run window)"
 AMORPH_AT=$first ./amorph run '(text (str "buffer/" (nth buffer 0) ".am"))' | grep -q hello && ok "and are still in history" || die "history"

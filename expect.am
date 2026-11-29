@@ -1,0 +1,3 @@
+; expect: say what will be true once something has landed. (expect '(= (double 2) 4) (learn "double" "(fn (x) (* x 2))")) The claim is evaluated in the tree the effects make. If it is not true, nothing lands and the reply comes back dirty.
+(fn (claim effects)
+  (list effects (fn () (if (= (eval claim) true) (list) (fail (str "expected " (show claim)))))))

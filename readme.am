@@ -52,10 +52,10 @@ The tree is the program and the language is the interface. One turn is `./amorph
 
 1. `prompt.am` draws the prompt, and all of it is code: the tree as addresses and names, the source of every term, the address of the input, and the buffer. There is no prose system prompt. What the loop is and how to use it are read from the terms that implement it.
 2. The prompt is put to `dev/neural`. Whatever is wired to that path replies with one term, and the path then holds the reply.
-3. `sound` checks the reply before it runs: it must parse, every name must exist, and every call of a known function must have the right number of arguments. An unsound reply is sent back with the reason, up to three times, and is never evaluated. If none is sound, `dev/neural` has changed and nothing else has.
-4. The term is evaluated. Its puts, the turn pushed to the buffer and the redrawn README go in as one commit.
+3. `act` lets the reply land or loops it back. To land it must be sound (it parses, every name exists, every call of a known function has the right number of arguments), evaluate without failing, leave every law true, and meet its own expectation if it declared one.
+4. A reply that lands is pushed to the buffer as `(clean turn said got)`. One that does not changes nothing and is pushed as `(dirty turn said why)`. There is no other error channel and no retry: the next prompt shows the dirty term, and working out what went wrong costs a turn like anything else.
 
-Nothing is kept in any other form. The buffer is a ring of the last `window` items and every item is a term, stored at `buffer/<its address>.am`, so an item is a name and `buffer/<address>` evaluates it. A finished turn is pushed as a quoted term holding what was said and what came of it. An item that leaves the ring leaves the tree and stays in history, where `AMORPH_AT` can run any earlier state.
+Nothing is kept in any other form. The buffer is a ring of the last `window` items and every item is a term, stored at `buffer/<its address>.am`, so an item is a name and `buffer/<address>` evaluates it. A finished turn is pushed as a quoted term, clean or dirty. An item that leaves the ring leaves the tree and stays in history, where `AMORPH_AT` can run any earlier state.
 
 ## Input and output
 
@@ -75,7 +75,9 @@ A law is a term at `law/<name>.am` that must evaluate to true. Laws gate every c
 
 The laws in the tree say that every term is sound, that the buffer fits its window and points only at terms that exist, that the budget is not negative, and that the inside checks hold. So an unsound term cannot be committed by a turn, by `put`, or by anyone else going through `step`.
 
-In a turn the reply's puts are wrapped in `attempt`. If they would break a law they are rolled back, and a `refused` term naming the broken laws is pushed to the buffer instead, where the next prompt shows it.
+In a turn the reply's puts are wrapped in `attempt`. If they would break a law they are rolled back and the reply comes back dirty, naming the laws.
+
+A reply can also state its own expectation. `(expect '(= (double 2) 4) (learn \"double\" \"(fn (x) (* x 2))\"))` says what will be true once the effects have landed. The claim is evaluated in the tree they make; if it is not true they are rolled back and the reply comes back dirty with the claim that failed.
 
 A law is checked against the tree as it is, at every commit. It is an enforced invariant, not a theorem about all inputs. Laws can be changed only from outside, with git.
 
@@ -99,7 +101,7 @@ This file is drawn by `readme.am`. `tick` redraws it.
 - `step` can run arbitrary host code, since a term may write a tool, a `.ts` file or the kernel. A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. Each turn is one commit, there to be read before the next.
 - The blind spot holds for terms. A tool is a program running outside with the user's permissions, so one added by a turn could go looking.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed with git.
-- `sound` is a gate and not a proof. A sound term can still fail when it runs (a list is shorter than expected, a device is not connected), and that failure is what the turn records. Types on terms would close most of that gap and are not built.
+- None of this is proof. `sound`, laws and expectations are checked against the tree as it is, every time, and a failure lands nothing. Nothing is proven about inputs that have not occurred. Bend 2 would give that and is not used.
 - Streaming stops at the store's edge. Inside the language a value is whole; only opaque blobs pass through as streams.
 - A term may refer to itself. Two terms that wait on each other are reported and not resolved.
 - The language is in the spirit of [Bend](https://github.com/bendlang/bend) but is not Bend, which is not used here.
