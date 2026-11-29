@@ -13,6 +13,77 @@ sh golden.sh                      # every property, in a scratch copy
 
 Needs Node 22.18 or later. Nothing to install.
 
+## Results
+
+What has been measured so far, with small samples (one run per arm unless stated). Every model reply is kept in the repo under the address of its prompt, so each run replays for free.
+
+```mermaid
+flowchart LR
+  T["task: a typed hole<br/>cognition route : Walker<br/>+ a claim"] --> P["prompt, drawn by the tree<br/>from its own source"]
+  P --> M["model<br/>(Haiku via claude -p)"]
+  M --> R["reply: a Lean body"]
+  R --> L{"Lean REPL<br/>types, totality,<br/>claim on held-out mazes"}
+  L -- "error or false" --> S["dev/stderr:<br/>one bounce, with the reason"]
+  S --> P
+  L -- "true" --> W["word saved in lean/Amorph/Words<br/>claim becomes a law"]
+  W --> P
+```
+
+### A library of learned words compounds
+
+Twelve related maze tasks (neighbours, reachable, dist, shortest, hops, deadEnds, via, far2, nearest, avoid, allReach, tour), each checked against a reference on held-out mazes. One arm keeps learned words and shows them to later tasks; the other solves every task from scratch. The prompts differ only in that section.
+
+```mermaid
+xychart-beta
+  title "Last 6 tasks: model seconds and characters of code / 20"
+  x-axis ["seconds, library", "seconds, no library", "chars/20, library", "chars/20, no library"]
+  y-axis "value" 0 --> 200
+  bar [57, 176, 48, 186]
+```
+
+| arm | tasks | solved | calls | model seconds | characters written |
+|---|---|---|---|---|---|
+| library | first 6 | 6 | 8 | 92 | 1,811 |
+| no library | first 6 | 6 | 6 | 86 | 2,695 |
+| library | last 6 | 6 | 6 | 57 | 961 |
+| no library | last 6 | 6 | 9 | 176 | 3,721 |
+
+Every later task in the library arm called an earlier word: `hops` is 49 characters over `dist`, against 757 written from scratch. Reliability did not change (both arms solved 12 of 12); cost did, about 3x in model time and 4x in code. The same effect was reported for Voyager's skill library; this shows it holds when every word is typed, checked and held by a law.
+
+### The language matters more than the loop
+
+The first version used a homemade Lisp. Its failures were almost all syntax, not reasoning.
+
+| setup | result |
+|---|---|
+| homemade Lisp, code as JSON strings | route took 1 to 7 calls; every failure was one misplaced parenthesis |
+| a word to repair its own parentheses (`mend`) | 0 of 10: 8 replies had the right design and bounced on a parenthesis inside `mend` itself |
+| code forced into JSON trees | no parenthesis errors, but 30 to 120 s a call, and long words timed out |
+| one-line source, plus a five-line grammar as system prompt | walk and route solved in one call in 3 of 3 trials |
+| Lean 4, 8 words of rising difficulty | 8 of 8 checked on the first try, 6 to 14 s a call |
+| Lean, the maze curriculum | 9 of 9 tasks solved after a word-order bug was fixed, 9 to 35 s a call |
+
+### A memory that is checked cannot silently go stale, but the model must be shown it
+
+A tiny file system in Lean (`Amorph.World`) whose `/data` turns read-only at task 6. Arm A keeps memories as Lean facts checked against every observation; a contradicted fact is dropped and named. Arm B keeps prose notes.
+
+| arm | tasks done | stale writes after the change | turns to recover |
+|---|---|---|---|
+| laws, broken memory shown once | 6 | 3 | 5 |
+| laws, broken memory kept in view | 8 | 1 | 1 |
+| notes | 6 | 3 | 5 |
+
+Detection is exact: `broken memory: writable "/data/a.txt" = true (contradicted by observation 6: write /data/notes.txt -> EROFS)`. Acting on it is not automatic: with the notice shown once, the arms tied. The second run changed the prompt after seeing the first, so it is one tuned sample, a weak signal. The notes arm never recorded the change: its last note reads "wrote final.txt to /data (persistent mount), per earlier notes."
+
+### Replays are free
+
+A model reply is kept under the address of its prompt, so a run that has happened before costs nothing: the full walk, route and steps curriculum replays in 6.9 s with 0 model calls, against about 95 s live.
+
+### Not yet shown
+
+- Whether the tree's own reflexes (strength, forgetting, greptides) help any measure: they have never been switched off and compared.
+- Any standard benchmark. The next candidates are MQuAKE (multi-hop questions whose answers change when one fact is edited, which tests stale tracking) and the DreamCoder list tasks (skill reuse).
+
 ## Two tests
 
 Every evaluation records what it read and the address it saw there. That record is its trace, and it either still matches the tree or it does not. A claim is a term that is either true in a tree or not. Everything below is one of those two tests.
@@ -95,16 +166,22 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | name | address | what |
 |---|---|---|
 | `absorb.am` | `f853303` | absorb: pipe a path into the buffer, chunk by chunk. Input is not in the prompt until a reply does (absorb "dev/stdin"), and reading dev/stdin empties it. |
-| `act.am` | `383a91d` | act: a reply is one or more terms, as JSON in the shape of schema or as plain source, and each is a fibre. They are evaluated together and land one at a time. One that lands becomes code: its puts reach the files, the term joins the buffer, and every word it fired is strengthened. One that is only a constant, uses a word as an op before it is procedural, is unsound, fails, breaks a law or misses its own expectation changes nothing, and is written to dev/stderr with the reason, where the next prompt shows it. The first line of dev/stderr counts the turns in a row in which something bounced, so a reply that bounces never leaves the prompt as it was. |
+| `act.am` | `6047ab1` | act: a reply is one or more terms, as JSON in the shape of schema or as plain source, and each is a fibre. A reply that is neither, because the reader fails on it, is one node: it bounces whole as (malformed #address "reader error"), the address being that of the reply, which stays in dev/neural, so stderr points at it and does not copy it. It costs a node for each ( it holds, as a term would, and changes nothing else. They are evaluated together and land one at a time. One that lands becomes code: its puts reach the files, the term joins the buffer, and every word it fired is strengthened. Each term that lands or bounces costs energy (its nodes), each landing lets the greptides fade, and a learned word the term calls gains strength by the nodes it saved. Once a reply, after the fibres, forget removes learned words nothing holds. A term that puts to greptide/ bounces. One that is only a constant, uses a word as an op before it is procedural, is unsound, fails, breaks a law or misses its own expectation changes nothing, and is written to dev/stderr with the reason, where the next prompt shows it. While a Lean task is open the reply goes to leanact instead. The first line of dev/stderr counts the turns in a row in which something bounced, so a reply that bounces never leaves the prompt as it was. |
 | `all.am` | `3901750` | all: whether f holds for every item of a list. |
+| `among.am` | `40a3bd6` | among: a test for membership in a list of paths, made once and asked many times. ((among l) p) is whether p is in l. The list is joined into one string, so each ask is one split. |
 | `amorph` | `f9f613f` | seed: starts the kernel that sits beside it. |
+| `attend.am` | `11d81ec` | attend: which terms the prompt shows. With no task open, all of them. With one open: the words its claim reads and the words those name, the strongest words (k of them, narrower when frustrated or low on energy, wider when satisfied), the greptides, and learn (the reflexes that read the greptides run by themselves, so a reply has no use for their source), and, when curious and satisfied, the learned words nothing has fired. |
 | `bonus.am` | `aa793dd` | bonus: the extra strength every word gains when the term that fired it makes a task true. |
+| `braid.am` | `f5b6397` | braid: a maze with loops, drawn from a seed. It is a maze whose cells sometimes open both ways, so there can be more than one path between two cells, and a walk that finds the goal need not find it the shortest way. |
 | `buffer.am` | `6669dbe` | buffer: the ring, oldest first, as addresses of terms under tmp/. |
 | `chunks.am` | `7ba773b` | chunks: text decomposed into terms, one per non-empty line. A line that is a sound term is kept as that term, any other becomes a string. |
 | `codec/body.ts` | `8616265` | codec/body: grows the tree as one organism (a biomorph): one cell per node of bytecode. Genes in, a drawing out. Pure: no files, no clock, no randomness beyond a seeded generator. |
 | `codec/json.ts` | `d21bfbb` | codec/json: JSON as data. An object becomes a list of (key value) pairs. |
 | `codec/reply.ts` | `9b31db6` | codec/reply: a reply from dev/neural, as a list of (term source, ops it used). JSON in the shape schema.am draws, or false when it is not that. |
 | `concat.am` | `ff293b5` | concat: two lists as one. |
+| `demo/stale.sh` | `4a3b69d` | stale: does a memory kept as a checked law go stale less than a prose note? |
+| `demo/stub.sh` | `c43a532` | a stand-in for the model in dry runs: a plain agent that likes /data and gives it up once it has been told, by the prompt, that it is gone. |
+| `dev/library` | `b3d8640` | dev/library |
 | `dev/neural` | `e69de29` | dev/neural |
 | `dev/neural.schema` | `e69de29` | dev/neural.schema |
 | `dev/stderr` | `e69de29` | dev/stderr |
@@ -112,40 +189,100 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `dev/stdout` | `e69de29` | dev/stdout |
 | `doc.am` | `18b1507` | doc: the line a path describes itself with, looked for in its first two lines. |
 | `expect.am` | `91a2f1e` | expect: say what will be true once something has landed. (expect '(= (double 2) 4) (learn "double" "(fn (x) (* x 2))")) The claim is evaluated in the tree the effects make. If it is not true, nothing lands and the reply comes back dirty. |
-| `experiment.sh` | `4f4c499` | experiment: gives a copy of the tree tasks one at a time and records how many turns each takes. |
+| `experiment.sh` | `af9e60e` | experiment: gives a copy of the tree tasks one at a time and records how many turns each takes. |
+| `feel.am` | `91da0b8` | feel: the reflex that lets the greptides fade, once for every landed term and by how much energy it cost: the dearer, the faster. Frustration and satisfaction only fade (they rise on a bounce and on a solve)fatigue is drawn towards half the bytes of learned words and curiosity towards the count of learned words nothing has fired. |
+| `felt.am` | `0970818` | felt: write a greptide. The level is a function, called in the world the earlier puts made, so several writers in one turn add up. |
 | `fib.am` | `f5ee38c` | fib: the nth Fibonacci number. It refers to itself by name. |
 | `fib20.am` | `940d387` | fib20: a value worth caching. |
 | `filter.am` | `dde0a2b` | filter: the items f holds for. |
 | `fold.am` | `57ace5b` | fold: a list reduced from the left: (fold f start list). |
-| `golden.sh` | `9d8b0d0` | golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else. |
-| `has.am` | `9349168` | has: whether a list holds an item. |
+| `forget.am` | `9214dab` | forget: the reflex that removes learned words, once a turn from act. A word goes when it has strength 0 (below 2 when fatigue is high), is read by no solved task's law, is named by no term in working memory, is not innate (the words turn names, and the words those name, closed by refs), and is read by no other word. The structural laws read every word, so only the laws of solved tasks count as holding one. The cheap tests go first, and each later one runs only on what is left. |
+| `goal.am` | `98971d8` | goal: the cell a walker in maze m is looking for, from the hash of its seed. Never the start: a goal that would fall on (0 0) is the top right corner. |
+| `golden.sh` | `4c4573c` | golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else. |
+| `greptide/curiosity.am` | `083d35c` | greptide/curiosity: a level the tree feels (learned words no landed term has fired). Written by the feel reflex, decays by half each turn, never by a reply. |
+| `greptide/energy.am` | `886a689` | greptide/energy: the only clock. Each reply term costs the nodes of its own code (a word is one node), a solved task restores 100, it starts at 1000 and never passes it. Written by act and solve, never by a reply. |
+| `greptide/fatigue.am` | `9d1dd8e` | greptide/fatigue: a level the tree feels (bytes of learned words). Written by the feel reflex, decays by half each turn, never by a reply. |
+| `greptide/frustration.am` | `e83a83d` | greptide/frustration: a level the tree feels (turns in a row that something bounced). Written by the feel reflex, decays by half each turn, never by a reply. |
+| `greptide/satisfaction.am` | `306b508` | greptide/satisfaction: a level the tree feels (tasks solved lately). Written by the feel reflex, decays by half each turn, never by a reply. |
+| `has.am` | `7f6c0fe` | has: whether a list holds an item. It stops at the first match. |
 | `inert.am` | `b7a4935` | inert: whether a term is only a constant. A number, a string or quoted data fires nothing and puts nothing, so as a reply it does nothing. |
+| `innate.am` | `40199f9` | innate: the paths the host needs, found by following what turn names, and what those name, until nothing new appears. Called with (innate (list "turn.am")). Each round follows only the paths the last round found, and the paths seen so far are also kept as one string, so asking whether one is new is a single split. |
 | `join.am` | `6c6128b` | join: strings as one, with a separator between. |
-| `kernel.ts` | `668e158` | kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git. |
+| `kernel.ts` | `2cac0b1` | kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git. |
 | `law/buffer-fits-window.am` | `2d155c5` | law: the buffer never holds more than window items. |
 | `law/buffer-items-exist.am` | `374a56f` | law: every address in the buffer is a term in the tree. |
-| `law/host-is-pinned.am` | `73a6e15` | law: host code is pinned. The kernel, the seed and the codecs are exactly these addresses, and there is no other codec. Changed only from outside, with ./amorph pin. |
+| `law/host-is-pinned.am` | `3d11b58` | law: host code is pinned. The kernel, the seed and the codecs are exactly these addresses, and there is no other codec. Changed only from outside, with ./amorph pin. |
 | `law/terms-are-sound.am` | `1f237a7` | law: every term in the tree is sound. |
-| `learn.am` | `66d9e62` | learn: add a word. (learn "double" "(fn (x) (* x 2))") makes double a name from the next term on. |
+| `lean/Amorph.lean` | `4720788` | lean/Amorph.lean |
+| `lean/Amorph/Curriculum.lean` | `4014533` | lean/Amorph/Curriculum.lean |
+| `lean/Amorph/Effect.lean` | `e3026c3` | lean/Amorph/Effect.lean |
+| `lean/Amorph/Maze.lean` | `628af10` | /-! Mazes drawn from a seed: nothing is stored, every wall is decided where it is looked at. |
+| `lean/Amorph/Tasks.lean` | `00150bf` | lean/Amorph/Tasks.lean |
+| `lean/Amorph/World.lean` | `9563d5a` | Three mounts: /home (room for 3 files), /data and /ro (never writable). From phase 1, /data is read-only too. |
+| `lean/check.sh` | `d744466` | Smoke test: build, then drive the Lean REPL over JSON. |
+| `lean/lake-manifest.json` | `2cb97eb` | {"version": "1.3.0", |
+| `lean/lakefile.toml` | `08570a2` | lean/lakefile.toml |
+| `lean/lean-toolchain` | `00f8483` | lean/lean-toolchain |
+| `leanact.am` | `e50b70b` | leanact: a reply to a Lean task is the body of its cognition. It is put to dev/lean, with Amorph.Maze and Amorph.Tasks open so their short names work, as `def <name> : <type> := <reply>` and `#eval <claim> "<address of the reply>"`, after the words learned so far. A Lean error, a refusal or a claim that is false bounces the reply, as (bounced lean "why") on dev/stderr, and costs a node a line. A claim that prints true makes the word: it is written to lean/Amorph/Words, the claim becomes law/<name>.lean.claim, the task is removed, and satisfaction and energy are paid as solve does. |
+| `leanfield.am` | `60a3080` | leanfield: the value of a key in a decoded JSON object, a list of (key value) pairs, or false when it has none. |
+| `leanfiles.am` | `189c780` | leanfiles: the paths of the Lean words learned so far, lean/Amorph/Words/*.lean. |
+| `leanline.am` | `a89ea31` | leanline: what follows a key on its line in a Lean task file: (leanline "task/route.lean.claim" "cognition") is "route : Amorph.Tasks.Walker". |
+| `leanpick.am` | `99be940` | leanpick: from a text, the part that starts at the first `from` and runs to the next `to`, which is left out. |
+| `leanprompt.am` | `bfd5018` | leanprompt: what is put to dev/neural while a Lean task is open. The task, the few Lean lines a reply needs (the walker's type and what it can see), the words learned so far, and what bounced last turn. The reply is a Lean body. |
+| `leanseq.am` | `b0f9968` | leanseq: the numbers below n, in order: (leanseq 3) is (0 1 2). |
+| `leantasks.am` | `02ec723` | leantasks: the open Lean tasks, task/<name>.lean.claim. Their claim is a Lean expression the REPL checks, not a term, so solve leaves them to leanact. |
+| `leanwords.am` | `31ebd94` | leanwords: the source of every Lean word learned so far, to go ahead of a new command, in the order they were learned: a word's file begins with a comment line "-- <n>", n counting the words learned before it, so a later word may call an earlier one whatever their names. The first line of dev/library says whether the library is on: when it is "off" this is empty, so a word is still written when it is learned but no later command carries it and no prompt shows it (the no-library arm of an ablation, set by maze.sh from AMORPH_LEAN_LIBRARY). |
+| `learn.am` | `deadced` | learn: add a word. The body is source text or a quoted term: (learn "double" "(fn (x) (* x 2))") or (learn "double" '(fn (x) (* x 2))), and a quoted term cannot have unbalanced parentheses. It makes double a name from the next term on. Source must be sound, but for naming the word itself (a word may call itself)when it is not, learn fails with what sound says. A word a law already reads can be replaced only by one whose bytecode is no larger: the laws keep it right, and this keeps it from growing. |
+| `learned.am` | `cf83f42` | learned: the paths of words a reply made with learn, which are the files whose first line says so. |
 | `lines.am` | `edb07d0` | lines: text as a list of lines. |
+| `look.am` | `9549946` | look: the open ways out of pos in maze m, as a list of directions: 0 north, 1 east, 2 south, 3 west. It is all a walker in the maze can see. |
 | `map.am` | `f105057` | map: f of every item. The call to f and the rest of the list are evaluated together, so a map runs in parallel. |
+| `maze.am` | `d65a5a0` | maze: a maze drawn from a seed, size cells on a side. It is only the seed and the size: every wall is decided where it is looked at, by maze/carve, so nothing is stored and the same seed is the same maze everywhere. The start is (0 0), the bottom left. |
+| `maze.sh` | `f4ead93` | maze: opens tasks one after another in one copy of the tree, task/<name>.claim from maze/<name>.claim, and lets each run until its claim is true. A name ending in .lean (walk.lean) opens maze/walk.lean.claim, a Lean task whose reply is a Lean body: no search for it, and a word it solves is lean/Amorph/Words/Walk.lean. |
+| `maze/allReach.lean.claim` | `4e0dcb9` | maze/allReach.lean.claim: a word allReach that tells whether nothing is cut off. (allReach n s see) is true when every one of the n * n cells (x, y), x and y below n, can be reached from s, and false otherwise. In some of the mazes a cell has been walled off, so not every cell can be reached. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/avoid.lean.claim` | `253f183` | maze/avoid.lean.claim: a word avoid that finds the shortest way around a cell. (avoid s t x see) is some path from s to t, s first and t last, each step one open way, that never enters x and is as short as any such path, or none if every way from s to t goes through x. Some of the mazes have no loops, so x may block the only way. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/carve.am` | `b260412` | maze/carve: which walls cell (x y) of a maze opens: 0 to the north, 1 to the east, 2 both, or -1 none. The top row opens east, the right column north, the top right corner neither, and every other cell one of the two from its hash. Each cell choosing alone gives a perfect maze: one path between any two cells. In a braid, a cell whose hash says so opens both, which makes loops. |
+| `maze/deadEnds.lean.claim` | `99d11e9` | maze/deadEnds.lean.claim: a word deadEnds that counts dead ends. (deadEnds s see) is how many of the cells reachable from s, s included, have exactly one open way out. In some of the mazes a cell has been walled off, so not every cell can be reached. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/dist.lean.claim` | `9e90af4` | maze/dist.lean.claim: a word dist that counts steps. (dist s t see) is some n, n the number of steps on the shortest path from s to t, or none if t cannot be reached. In some of the mazes a cell has been walled off, so not every cell can be reached. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/far.am` | `467d0a0` | maze/far: how many steps the shortest path takes from (0 0) to the goal of maze m, found breadth first: each round is every cell one step further that no round has reached. |
+| `maze/far2.lean.claim` | `d5f38fb` | maze/far2.lean.claim: a word far2 that measures how far the farthest cell is. (far2 s see) is the largest number of steps on a shortest path from s to any cell reachable from s. In some of the mazes a cell has been walled off, so not every cell can be reached. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/hops.lean.claim` | `e7cd925` | maze/hops.lean.claim: a word hops that counts the steps of the shortest way. (hops s t see) is the number of steps on the shortest path from s to tt can always be reached. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/mod.am` | `24aab2f` | maze/mod: n less every whole s, for n and s at least 0 and 1. |
+| `maze/nearest.lean.claim` | `e591b07` | maze/nearest.lean.claim: a word nearest that finds the closest of several goals. (nearest s goals see) is some n, n the fewest steps on a shortest path from s to any one of the goals, or none if the list is empty or no goal can be reached. In some of the mazes a cell has been walled off, so not every cell can be reached. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/neighbours.lean.claim` | `9bb59f0` | maze/neighbours.lean.claim: a word neighbours that lists the cells one step away. (neighbours p see) is the cells you reach from p by each open way, in the order of see. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/reachable.lean.claim` | `31321d9` | maze/reachable.lean.claim: a word reachable that lists the cells that can be reached. (reachable s see) is every cell reachable from s by open ways, s included, each once, in any order. In some of the mazes a cell has been walled off, so not every cell can be reached. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/route.claim` | `f6a3b39` | maze/route.claim: the task opened at task/route.claim. A word route that finds the shortest way to the goal of a maze with loops it has never seen. (route start goal see) is the cells it passes through, start first and goal last, where (see pos) is what look shows at pos: the open ways out, 0 north, 1 east, 2 south, 3 west. The path must be as short as any: no fewer steps are possible. route may see the maze and never read it: nothing route reaches may be maze, braid, look, goal or maze/. The three mazes, 4 to 6 cells on a side, are drawn from the address of route itself, so no reply can know them in advance. |
+| `maze/route.lean.claim` | `e306e37` | maze/route.lean.claim: a word route that finds the shortest way to the goal of a maze with loops it has never seen. (route start goal see) is the cells it passes through, start first and goal last, where (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The path must be as short as any. The three mazes, 4 to 6 cells on a side, are drawn from the address of the reply itself, so no reply can know them in advance. |
+| `maze/shortest.lean.claim` | `a896783` | maze/shortest.lean.claim: a word shortest that finds the shortest way. (shortest s t see) is a path from s to t, s first and t last, each step one open way, as short as any. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/steps.claim` | `d90629e` | maze/steps.claim: the task opened at task/steps.claim. A word steps that counts how many steps the shortest way takes to the goal of a maze with loops it has never seen. (steps start goal see) is the number of steps on the shortest path from start to goal, where (see pos) is what look shows at pos: the open ways out, 0 north, 1 east, 2 south, 3 west. The count must be exact: not one more, not one fewer. steps may see the maze and never read it: nothing steps reaches may be maze, braid, look, goal or maze/. The three mazes, 4 to 6 cells on a side, are drawn from the address of steps itself, so no reply can know them in advance. |
+| `maze/steps.lean.claim` | `77ec1e1` | maze/steps.lean.claim: a word steps that counts how many steps the shortest way takes to the goal of a maze with loops it has never seen. (steps start goal see) is the number of steps on the shortest path from start to goal, where (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The count must be exact. The three mazes, 4 to 6 cells on a side, are drawn from the address of the reply itself. A word learned earlier may help. |
+| `maze/tour.lean.claim` | `05733ba` | maze/tour.lean.claim: a word tour that visits cells in order. (tour s goals see) is a walk from s, s first, each step one open way, that passes through the goals in the order of the list, and is as short as any such walk. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/via.lean.claim` | `02e7815` | maze/via.lean.claim: a word via that finds the shortest way through a cell. (via s v t see) is a path from s to t, s first and t last, each step one open way, that passes through v and is as short as any such path. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
+| `maze/walk.claim` | `a90f970` | maze/walk.claim: the task maze.sh opens at task/walk.claim. a word walk that finds the goal of a maze it has never seen. (walk start goal see) is the cells it passes through, start first and goal last, where (see pos) is what look shows at pos: the open ways out, 0 north, 1 east, 2 south, 3 west. walk may see the maze and never read it: nothing walk reaches may be maze, look, goal or maze/. The four mazes, 3 to 6 cells on a side, are drawn from the address of walk itself, so no reply can know them in advance. |
+| `maze/walk.lean.claim` | `54780ad` | maze/walk.lean.claim: a word walk that finds the goal of a maze it has never seen. (walk start goal see) is the cells it passes through, start first and goal last, where (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The four mazes, 3 to 6 cells on a side, are drawn from the address of the reply itself, so no reply can know them in advance. |
+| `maze/walks.am` | `23ad52b` | maze/walks: whether path, a list of cells, goes from (0 0) to the goal of maze m, each step one cell through a way look shows open. |
+| `mood.am` | `5447f03` | mood: how the tree feels, read from the greptides: frustration, satisfaction, energy, fatigue, curiosity. |
+| `nodes.am` | `8e1e33b` | nodes: how many nodes a term compiles to, a call to a word being one node however large the word is. Source that does not read costs its length. |
 | `not.am` | `7947adf` | not: whether something is false. |
 | `nth.am` | `7f66d56` | nth: the item at a position, counting from 0, or false past the end. |
 | `out.am` | `1d5e584` | out: write a line to the outside. dev/stdout is a path, and a put to it is streamed out once committed. |
 | `procedural.am` | `d60e8ef` | procedural: the words that can be said as an op, without spelling them out. The primitives and forms are innateany other word gets here by firing `threshold` times. Every word in the tree is known and can be said by name, which is how it fires. |
-| `prompt.am` | `1b67e87` | prompt: what is put to dev/neural each turn. It holds only what a reply acts on: terms, laws, devices, tasks and the buffer. Host code, the README and addresses of files are left out, so a change to those does not change the prompt, and a reply already cached for it still answers. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same. |
+| `prompt.am` | `110bddd` | prompt: what is put to dev/neural each turn. It holds only what a reply acts on: terms, laws, devices, tasks and the buffer. Host code, the README and addresses of files are left out, so a change to those does not change the prompt, and a reply already cached for it still answers. While a Lean task is open the prompt is leanprompt instead. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same. |
 | `push.am` | `3c89f24` | push: add terms to the buffer. Each binds at tmp/<address of its bytecode>.am, so terms that differ only in variable names share a site, and an item is a name: tmp/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
-| `readme.am` | `8ab5d90` | readme: draws README.md from the world as it stands. |
+| `reach.am` | `a0775db` | reach: the closure of refs, for innate. st is (seen-as-text seen) and fresh the paths not yet followed. It returns st once a round finds nothing new. |
+| `readme.am` | `2ef1a4b` | readme: draws README.md from the world as it stands. |
+| `refs.am` | `1e568b4` | refs: the words a term names directly, without running it. Reads the paths of a closure over its source. |
 | `replace.am` | `63d2a21` | replace: text with every a turned into b. |
-| `schema.am` | `b4d5e8e` | schema: the JSON a reply must be, drawn from procedural memory. A reply is {terms: [...]}. A term is a number, a boolean, {s: text}, {ref: symbol}, a bare list, {op: word, args} for a procedural word, or {name: word, args} for any other word in the tree. |
-| `solve.am` | `ac45745` | solve: the reflex that pays for results. A task is a claim at task/<name>.claim that is not yet true. If a term that just landed has made one true, the claim becomes a law, so it stays true, and every word the term fired gains `bonus`. |
+| `schema.am` | `a8cc631` | schema: the JSON a reply must be, drawn from procedural memory. A reply is {terms: [...]}. A term is a number, a boolean, {s: text without parentheses}, {ref: symbol}, a bare list, {op: word, args} for a procedural word, or {name: word, args} for any other word in the tree. A string holds no parentheses, so code is never sent as a string: it is a tree, as {op: quote} over lists, {ref} symbols and {s} text. |
+| `solve.am` | `8549665` | solve: the reflex that pays for results. A task is a claim at task/<name>.claim that is not yet true (a .lean.claim is leanact's). If a term that just landed has made one true, the claim becomes a law, so it stays true, and every word the claim's own evaluation read gains `bonus`: the words that did the work, not the term that put them there. |
+| `spend.am` | `4fd626b` | spend: n energy gone, never below 0. |
 | `stages.txt` | `e69de29` | stages.txt |
 | `strengthen.am` | `7ae8a3b` | strengthen: every word a landed term fired gains n. It runs by reflex when a term lands, never from a reply. |
 | `tail.am` | `39a6569` | tail: a list without its first item. |
 | `threshold.am` | `3d23140` | threshold: how many firings make a word procedural. |
 | `tool.am` | `c351e6e` | tool: make a tool. Its source is kept at tool/<file> and it runs outside: (put "dev/<name>" input) hands it the input, and dev/<name> then holds what it wrote. Read that with (text "dev/<name>") in a later function or turn. |
 | `try.am` | `f023567` | try: what source comes to, (ok value) or (error message), whether or not it is right. |
-| `turn.am` | `f851ad5` | turn: one turn of the loop. The schema and the prompt go to dev/neural, and act handles what comes back. |
+| `turn.am` | `92aa5dd` | turn: one turn of the loop. The schema and the prompt go to dev/neural, and act handles what comes back. With no energy left it does nothing. |
 | `use.am` | `449bbdb` | use: how many landed terms have fired each word. Written by reflex, never by a reply. |
 | `view/genes.am` | `d1b202f` | view/genes: the tree reflecting on itself. For each word: its name, a colour from its address, how strongly it has fired, and its bytecode, whole. The body is this and nothing else: one cell for every node of code. |
 | `view/hex.am` | `df696be` | view/hex: a hex digit as a number. |
@@ -160,7 +297,7 @@ This file is drawn by `readme.am`, and redrawn every turn.
 
 ## Limits
 
-- None of this is proof. Soundness, laws and expectations are checked against the tree as it is, every time. Nothing is proven about inputs that have not occurred. [Bend](https://github.com/bendlang/bend) would give that and is not used.
+- Little of this is proof. Lisp terms are checked for soundness, laws and expectations against the tree as it is. Lean words are checked by Lean (types, totality) and their claims are run on held-out cases, which is testing, not proof; a claim written as a theorem would be proof.
 - Fibres overlap in evaluation only. They land one at a time, and a tool or the model is waited on in turn.
 - A turn runs whatever came back from `dev/neural`. It cannot change host code, but a reply may write a tool, and a tool is a program that runs outside with the permissions of whoever ran it. Nothing is committed for you, so `git diff` shows what a turn did.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed by hand.

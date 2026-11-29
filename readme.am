@@ -15,6 +15,77 @@ sh golden.sh                      # every property, in a scratch copy
 
 Needs Node 22.18 or later. Nothing to install.
 
+## Results
+
+What has been measured so far, with small samples (one run per arm unless stated). Every model reply is kept in the repo under the address of its prompt, so each run replays for free.
+
+```mermaid
+flowchart LR
+  T[\"task: a typed hole<br/>cognition route : Walker<br/>+ a claim\"] --> P[\"prompt, drawn by the tree<br/>from its own source\"]
+  P --> M[\"model<br/>(Haiku via claude -p)\"]
+  M --> R[\"reply: a Lean body\"]
+  R --> L{\"Lean REPL<br/>types, totality,<br/>claim on held-out mazes\"}
+  L -- \"error or false\" --> S[\"dev/stderr:<br/>one bounce, with the reason\"]
+  S --> P
+  L -- \"true\" --> W[\"word saved in lean/Amorph/Words<br/>claim becomes a law\"]
+  W --> P
+```
+
+### A library of learned words compounds
+
+Twelve related maze tasks (neighbours, reachable, dist, shortest, hops, deadEnds, via, far2, nearest, avoid, allReach, tour), each checked against a reference on held-out mazes. One arm keeps learned words and shows them to later tasks; the other solves every task from scratch. The prompts differ only in that section.
+
+```mermaid
+xychart-beta
+  title \"Last 6 tasks: model seconds and characters of code / 20\"
+  x-axis [\"seconds, library\", \"seconds, no library\", \"chars/20, library\", \"chars/20, no library\"]
+  y-axis \"value\" 0 --> 200
+  bar [57, 176, 48, 186]
+```
+
+| arm | tasks | solved | calls | model seconds | characters written |
+|---|---|---|---|---|---|
+| library | first 6 | 6 | 8 | 92 | 1,811 |
+| no library | first 6 | 6 | 6 | 86 | 2,695 |
+| library | last 6 | 6 | 6 | 57 | 961 |
+| no library | last 6 | 6 | 9 | 176 | 3,721 |
+
+Every later task in the library arm called an earlier word: `hops` is 49 characters over `dist`, against 757 written from scratch. Reliability did not change (both arms solved 12 of 12); cost did, about 3x in model time and 4x in code. The same effect was reported for Voyager's skill library; this shows it holds when every word is typed, checked and held by a law.
+
+### The language matters more than the loop
+
+The first version used a homemade Lisp. Its failures were almost all syntax, not reasoning.
+
+| setup | result |
+|---|---|
+| homemade Lisp, code as JSON strings | route took 1 to 7 calls; every failure was one misplaced parenthesis |
+| a word to repair its own parentheses (`mend`) | 0 of 10: 8 replies had the right design and bounced on a parenthesis inside `mend` itself |
+| code forced into JSON trees | no parenthesis errors, but 30 to 120 s a call, and long words timed out |
+| one-line source, plus a five-line grammar as system prompt | walk and route solved in one call in 3 of 3 trials |
+| Lean 4, 8 words of rising difficulty | 8 of 8 checked on the first try, 6 to 14 s a call |
+| Lean, the maze curriculum | 9 of 9 tasks solved after a word-order bug was fixed, 9 to 35 s a call |
+
+### A memory that is checked cannot silently go stale, but the model must be shown it
+
+A tiny file system in Lean (`Amorph.World`) whose `/data` turns read-only at task 6. Arm A keeps memories as Lean facts checked against every observation; a contradicted fact is dropped and named. Arm B keeps prose notes.
+
+| arm | tasks done | stale writes after the change | turns to recover |
+|---|---|---|---|
+| laws, broken memory shown once | 6 | 3 | 5 |
+| laws, broken memory kept in view | 8 | 1 | 1 |
+| notes | 6 | 3 | 5 |
+
+Detection is exact: `broken memory: writable \"/data/a.txt\" = true (contradicted by observation 6: write /data/notes.txt -> EROFS)`. Acting on it is not automatic: with the notice shown once, the arms tied. The second run changed the prompt after seeing the first, so it is one tuned sample, a weak signal. The notes arm never recorded the change: its last note reads \"wrote final.txt to /data (persistent mount), per earlier notes.\"
+
+### Replays are free
+
+A model reply is kept under the address of its prompt, so a run that has happened before costs nothing: the full walk, route and steps curriculum replays in 6.9 s with 0 model calls, against about 95 s live.
+
+### Not yet shown
+
+- Whether the tree's own reflexes (strength, forgetting, greptides) help any measure: they have never been switched off and compared.
+- Any standard benchmark. The next candidates are MQuAKE (multi-hop questions whose answers change when one fact is edited, which tests stale tracking) and the DreamCoder list tasks (skill reuse).
+
 ## Two tests
 
 Every evaluation records what it read and the address it saw there. That record is its trace, and it either still matches the tree or it does not. A claim is a term that is either true in a tree or not. Everything below is one of those two tests.
@@ -102,7 +173,7 @@ This file is drawn by `readme.am`, and redrawn every turn.
 
 ## Limits
 
-- None of this is proof. Soundness, laws and expectations are checked against the tree as it is, every time. Nothing is proven about inputs that have not occurred. [Bend](https://github.com/bendlang/bend) would give that and is not used.
+- Little of this is proof. Lisp terms are checked for soundness, laws and expectations against the tree as it is. Lean words are checked by Lean (types, totality) and their claims are run on held-out cases, which is testing, not proof; a claim written as a theorem would be proof.
 - Fibres overlap in evaluation only. They land one at a time, and a tool or the model is waited on in turn.
 - A turn runs whatever came back from `dev/neural`. It cannot change host code, but a reply may write a tool, and a tool is a program that runs outside with the permissions of whoever ran it. Nothing is committed for you, so `git diff` shows what a turn did.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed by hand.
