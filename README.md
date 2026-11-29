@@ -49,10 +49,10 @@ The tree is the program and the language is the interface. One turn is `./amorph
 
 1. `prompt.am` draws the prompt, and all of it is code: the tree as addresses and names, the source of every term, the address of the input, and the buffer. There is no prose system prompt. What the loop is and how to use it are read from the terms that implement it.
 2. The prompt is put to `dev/neural`. Whatever is wired to that path replies with one term, and the path then holds the reply.
-3. `sound` checks the reply before it runs: it must parse, every name must exist, and every call of a known function must have the right number of arguments. An unsound reply is sent back with the reason, up to three times, and is never evaluated. If none is sound, `dev/neural` has changed and nothing else has.
-4. The term is evaluated. Its puts, the turn pushed to the buffer and the redrawn README go in as one commit.
+3. `act` lets the reply land or loops it back. To land it must be sound (it parses, every name exists, every call of a known function has the right number of arguments), evaluate without failing, leave every law true, and meet its own expectation if it declared one.
+4. A reply that lands is pushed to the buffer as `(clean turn said got)`. One that does not changes nothing and is pushed as `(dirty turn said why)`. There is no other error channel and no retry: the next prompt shows the dirty term, and working out what went wrong costs a turn like anything else.
 
-Nothing is kept in any other form. The buffer is a ring of the last `window` items and every item is a term, stored at `buffer/<its address>.am`, so an item is a name and `buffer/<address>` evaluates it. A finished turn is pushed as a quoted term holding what was said and what came of it. An item that leaves the ring leaves the tree and stays in history, where `AMORPH_AT` can run any earlier state.
+Nothing is kept in any other form. The buffer is a ring of the last `window` items and every item is a term, stored at `buffer/<its address>.am`, so an item is a name and `buffer/<address>` evaluates it. A finished turn is pushed as a quoted term, clean or dirty. An item that leaves the ring leaves the tree and stays in history, where `AMORPH_AT` can run any earlier state.
 
 ## Input and output
 
@@ -72,7 +72,9 @@ A law is a term at `law/<name>.am` that must evaluate to true. Laws gate every c
 
 The laws in the tree say that every term is sound, that the buffer fits its window and points only at terms that exist, that the budget is not negative, and that the inside checks hold. So an unsound term cannot be committed by a turn, by `put`, or by anyone else going through `step`.
 
-In a turn the reply's puts are wrapped in `attempt`. If they would break a law they are rolled back, and a `refused` term naming the broken laws is pushed to the buffer instead, where the next prompt shows it.
+In a turn the reply's puts are wrapped in `attempt`. If they would break a law they are rolled back and the reply comes back dirty, naming the laws.
+
+A reply can also state its own expectation. `(expect '(= (double 2) 4) (learn "double" "(fn (x) (* x 2))"))` says what will be true once the effects have landed. The claim is evaluated in the tree they make; if it is not true they are rolled back and the reply comes back dirty with the claim that failed.
 
 A law is checked against the tree as it is, at every commit. It is an enforced invariant, not a theorem about all inputs. Laws can be changed only from outside, with git.
 
@@ -82,12 +84,12 @@ What answers is not in the tree. `dev/neural` is wired with `git config amorph.n
 
 Replies are cached under the address of the prompt, in `refs/amorph/neural`, with no expiry. The same prompt is never sent twice, in the same turn or a year later, so replaying history costs nothing.
 
-## World at generation 10
+## World at generation 11
 
 | name | hash | what |
 |---|---|---|
 | `absorb.am` | `92d3ab3` | absorb: pipe a path into the buffer, chunk by chunk. Input is not in the prompt until a reply does (absorb "dev/stdin"). |
-| `act.am` | `4dee2a6` | act: evaluate a sound reply and attempt what it puts. If that would break a law it is rolled back and the refusal is pushed instead. Its puts, the spent budget and the turn pushed to the buffer as a term are one commit. |
+| `act.am` | `1378f64` | act: let a reply land, or loop it back. A reply that is unsound, fails, breaks a law or misses its own expectation changes nothing, and returns to the buffer as (dirty turn said why). One that lands is pushed as (clean turn said got). |
 | `all.am` | `3901750` | all: whether f holds for every item of a list. |
 | `amorph` | `b0300fc` | seed: the only code read from disk. It finds the kernel in the git object store and becomes it. |
 | `budget.am` | `3641fad` | budget: turns left. New input adds five. |
@@ -100,13 +102,13 @@ Replies are cached under the address of the prompt, in `refs/amorph/neural`, wit
 | `dev/stdin` | `e69de29` | dev/stdin |
 | `dev/stdout` | `e69de29` | dev/stdout |
 | `doc.am` | `18b1507` | doc: the line a path describes itself with, looked for in its first two lines. |
+| `expect.am` | `91a2f1e` | expect: say what will be true once something has landed. (expect '(= (double 2) 4) (learn "double" "(fn (x) (* x 2))")) The claim is evaluated in the tree the effects make. If it is not true, nothing lands and the reply comes back dirty. |
 | `fib.am` | `f5ee38c` | fib: the nth Fibonacci number. It refers to itself by name. |
 | `fib20.am` | `940d387` | fib20: a value worth caching. |
-| `gen.am` | `591d1fc` | gen: how many times this world has ticked. |
-| `golden.sh` | `8ea906b` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
+| `gen.am` | `fbea1ca` | gen: how many times this world has ticked. |
+| `golden.sh` | `3dc501b` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
 | `heard.am` | `fb9bc2d` | heard: the address of the last input that was credited. |
-| `infer.am` | `456ad3c` | infer: put the prompt to dev/neural and act on the reply if it is sound. Unsound replies are sent back, at most `tries` times. |
-| `kernel.ts` | `740d36b` | kernel: the evaluator. The seed loads this file from the git object store, never from disk. |
+| `kernel.ts` | `c095b2e` | kernel: the evaluator. The seed loads this file from the git object store, never from disk. |
 | `law/budget-not-negative.am` | `92645c4` | law: the budget never goes below zero. |
 | `law/buffer-fits-window.am` | `2d155c5` | law: the buffer never holds more than window items. |
 | `law/buffer-items-exist.am` | `1664ee2` | law: every address in the buffer is a term in the tree. |
@@ -116,11 +118,11 @@ Replies are cached under the address of the prompt, in `refs/amorph/neural`, wit
 | `out.am` | `1d5e584` | out: write a line to the outside. dev/stdout is a path, and a put to it is streamed out once committed. |
 | `prompt.am` | `2087e9d` | prompt: what is put to dev/neural each turn. The tree, the source of every term, the address of the input, the buffer. All of it is code, and the reply is one term of the same. |
 | `push.am` | `684aea8` | push: add terms to the buffer, each at buffer/<its address>.am, so an item is a name: buffer/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
-| `readme.am` | `8ed62d0` | readme: draws README.md from the world as it stands. |
+| `readme.am` | `869d335` | readme: draws README.md from the world as it stands. |
 | `teach.am` | `4f808b2` | teach: add a primitive to the world, written in the host language. |
 | `tick.am` | `98481dd` | tick: one self-mutation. Bump gen, then redraw the README in the world that made. |
 | `tool.am` | `c351e6e` | tool: make a tool. Its source is kept at tool/<file> and it runs outside: (put "dev/<name>" input) hands it the input, and dev/<name> then holds what it wrote. Read that with (text "dev/<name>") in a later function or turn. |
-| `turn.am` | `80c7191` | turn: one turn of the loop. It costs 1 budget, and at 0 nothing happens until there is new input. |
+| `turn.am` | `31df6a9` | turn: one turn of the loop. The prompt goes to dev/neural and act handles what comes back. It costs 1 budget, and at 0 nothing happens until there is new input. |
 | `window.am` | `16302de` | window: how many items the buffer holds. |
 
 This file is drawn by `readme.am`. `tick` redraws it.
@@ -131,7 +133,7 @@ This file is drawn by `readme.am`. `tick` redraws it.
 - `step` can run arbitrary host code, since a term may write a tool, a `.ts` file or the kernel. A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. Each turn is one commit, there to be read before the next.
 - The blind spot holds for terms. A tool is a program running outside with the user's permissions, so one added by a turn could go looking.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed with git.
-- `sound` is a gate and not a proof. A sound term can still fail when it runs (a list is shorter than expected, a device is not connected), and that failure is what the turn records. Types on terms would close most of that gap and are not built.
+- None of this is proof. `sound`, laws and expectations are checked against the tree as it is, every time, and a failure lands nothing. Nothing is proven about inputs that have not occurred. Bend 2 would give that and is not used.
 - Streaming stops at the store's edge. Inside the language a value is whole; only opaque blobs pass through as streams.
 - A term may refer to itself. Two terms that wait on each other are reported and not resolved.
 - The language is in the spirit of [Bend](https://github.com/bendlang/bend) but is not Bend, which is not used here.
