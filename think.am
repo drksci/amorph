@@ -1,0 +1,8 @@
+; think: ask the cortex until what it says is sound, at most `tries` times. Unsound speech is never a thought.
+(fn (tries complaint)
+  (if (< tries 1) false
+    (let (said (use "cortex" (str prompt complaint)))
+      (let (verdict (sound said))
+        (if (= verdict true) said
+          (think (- tries 1)
+            (str "\nYou said " said "\nThat is not a term you can think: " verdict ". Speak one sound term.\n")))))))

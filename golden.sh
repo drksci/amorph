@@ -61,17 +61,21 @@ is "the result is remembered" "$(./amorph run '(nth (nth memory 1) 2)')" "(ok 55
 cortex '(put "organ/clock.ts" "export default () => 42;")' >/dev/null
 cortex '(use "clock")' >/dev/null
 is "it grows an organ and uses it" "$(./amorph run '(nth (nth memory 3) 2)')" "(ok 42)"
-cortex '(((' >/dev/null
-./amorph run '(nth (nth memory 4) 2)' | grep -q '^(error' && ok "a wrong thought is a remembered error" || die "error lost"
+is "unsound speech never becomes a thought" "$(cortex '(nope (fib 1 2)')" "nothing changed"
+is "and leaves no memory" "$(./amorph run '(len memory)')" "4"
+printf 'cat >> "%s/asked"; if [ -f "%s/once" ]; then echo "(+ 1 2)"; else touch "%s/once"; echo "(fib 1 2)"; fi\n' "$tmp" "$tmp" "$tmp" > "$tmp/cortex"
+AMORPH_CORTEX="sh $tmp/cortex" ./amorph step beat >/dev/null
+grep -q "fib takes 1, was given 2" "$tmp/asked" && ok "the cortex is told why and asked again" || die "no complaint"
+is "the sound second answer is the thought" "$(./amorph run '(nth (nth memory 4) 2)')" "(ok 3)"
 echo "stay up" | ./amorph put ear.md >/dev/null
 first=$(git rev-parse HEAD~5)
-for i in 1 2 3 4 5 6; do echo more | ./amorph put ear.md >/dev/null; cortex "$i" >/dev/null; done
+for i in 1 2 3 4 5 6; do cortex "$i" >/dev/null; done
 is "working memory is a ring" "$(./amorph run '(len memory)')" "$(./amorph run span)"
 is "what fell off the ring is still in history" "$(AMORPH_AT=$first ./amorph run '(nth (nth memory 0) 1)')" '(use "mouth" "hello")'
 while [ "$(./amorph run energy)" -gt 0 ]; do cortex 0 >/dev/null; done
 is "out of energy, it sleeps" "$(cortex 0)" "nothing changed"
-echo wake | ./amorph put ear.md >/dev/null
-cortex 1 | grep -q README && ok "being spoken to wakes it" || die "did not wake"
+printf 'cat >/dev/null; echo 1\n' > "$tmp/cortex"
+AMORPH_CORTEX="sh $tmp/cortex" ./amorph say wake up | grep -q README && ok "being spoken to wakes it" || die "did not wake"
 
 # lazy: a bare clone with no blobs fetches only what a run touches
 git clone -q --bare "$here" "$tmp/origin.git" && git -C "$tmp/origin.git" config uploadpack.allowFilter true

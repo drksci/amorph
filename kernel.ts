@@ -123,11 +123,30 @@ function compile(x: Value, scope: string[] = []): Code {
   }
   if (!Array.isArray(x) || !x.length) return ['k', x];
   const head = isSym(x[0]) && !scope.includes(x[0].sym) ? x[0].sym : null;
-  if (head === 'quote') return ['k', x[1]];
+  const [, a, b] = x as any[];
+  if (head === 'quote') return x.length === 2 ? ['k', a] : fail('quote takes one thing');
+  if (head === 'fn' && !(x.length === 3 && Array.isArray(a) && a.every(isSym))) fail('fn is (fn (names) body)');
+  if (head === 'let' && !(x.length === 3 && Array.isArray(a) && a.length === 2 && isSym(a[0]))) fail('let is (let (name value) body)');
+  if (head === 'if' && x.length !== 3 && x.length !== 4) fail('if is (if test then else)');
   if (head === 'fn') return ['fn', (x[1] as Sym[]).length, compile(x[2], [...scope, ...(x[1] as Sym[]).map(s => s.sym)])];
   if (head === 'let') return compile([[S('fn'), [(x[1] as Value[])[0]], x[2]], (x[1] as Value[])[1]], scope);
   if (head === 'if') return ['if', ...x.slice(1).map(e => compile(e, scope))];
   return ['ap', ...x.map(e => compile(e, scope))];
+}
+
+// ---- bytecode, before it runs ----
+// Sound means it could be a thought at all: it compiled, every name exists, and every call of a
+// function known by name or written in place has the right number of arguments. Not a type system.
+async function check(c: Code, ctx: Ctx): Promise<void> {
+  if (c[0] === '@') {
+    ctx.trace[c[1] + '.am'] = now(c[1] + '.am');
+    if (!world[c[1] + '.am'] && !world[c[1] + '.ts']) fail('unknown name: ' + c[1]);
+  }
+  if (c[0] === 'ap') {
+    const f = c[1][0] === '@' && world[c[1][1] + '.am'] ? compile(read(await blob(c[1][1] + '.am'))) : c[1];
+    if (f[0] === 'fn' && f[1] !== c.length - 2) fail(`${c[1][0] === '@' ? c[1][1] : 'that fn'} takes ${f[1]}, was given ${c.length - 2}`);
+  }
+  for (const part of c[0] === 'fn' ? [c[2]] : c[0] === 'if' || c[0] === 'ap' ? c.slice(1) : []) await check(part, ctx);
 }
 
 // ---- bytecode -> value ----
@@ -208,6 +227,10 @@ const prims: Record<string, Function> = {
   replace: P((s: string, a: string, b: string) => s.split(a).join(b)),
   show: P(show), read: P(read), code: P((x: Value) => JSON.stringify(compile(x))),
   eval: (ctx: Ctx, x: Value) => run(compile(x), [], ctx),
+  // sound is true, or the reason this source cannot be a thought.
+  sound: async (ctx: Ctx, src: string) => {
+    try { await check(compile(read(src)), ctx); return true; } catch (e: any) { return e.message; }
+  },
   // try runs source that may be wrong, and returns (ok value) or (error message) either way.
   try: async (ctx: Ctx, src: string) => {
     try { return [S('ok'), await run(compile(read(src)), [], ctx)]; } catch (e: any) { return [S('error'), e.message]; }
@@ -270,7 +293,10 @@ try {
     if (isBlob(value)) await git(['cat-file', 'blob', value.blob], '', {}, process.stdout);
     else console.log(typeof value === 'string' ? value : show(value));
   } else if (verb === 'step') console.log(await step((await evaluate(await source())).value, 'step ' + arg));
-  else if (verb === 'put') console.log(await step([S('put'), arg, process.stdin], 'put ' + arg));
+  else if (verb === 'say') {
+    await step([S('put'), 'ear.md', arg + '\n'], 'heard');
+    console.log(await step((await evaluate(await blob('beat.am'))).value, 'step beat'));
+  } else if (verb === 'put') console.log(await step([S('put'), arg, process.stdin], 'put ' + arg));
   else if (verb === 'show') {
     const e = await evaluate(await source());
     if (world[arg + '.am']) console.log('source ' + world[arg + '.am'].hash);
@@ -280,7 +306,7 @@ try {
   } else if (verb === 'ls') {
     for (const p of Object.keys(world).sort()) console.log(world[p].hash.slice(0, 7) + ' ' + p);
     console.log((await git(['rev-parse', at + '^{tree}'])).trim().slice(0, 7) + ' (fingerprint)');
-  } else console.log('amorph run <name|expr> | step <name|expr> | show <name|expr> | put <path> < bytes | ls');
+  } else console.log('amorph run <name|expr> | step <name|expr> | show <name|expr> | put <path> < bytes | say <words> | ls');
 } catch (e: any) {
   console.error('error: ' + e.message);
   process.exitCode = 1;
