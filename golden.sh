@@ -83,9 +83,9 @@ echo '(((' | ./amorph put junk.am 2>&1 | grep -q 'refused: terms-are-sound' && o
 ./amorph step '(put "law/gen-is-a-number.am" "(= gen (+ gen 0))")' >/dev/null 2>&1
 kept2=$(git rev-parse HEAD~1)
 is "a law can be added" "$kept2" "$kept"
-n '(put "window.am" "1")' >/dev/null 2>&1
-is "a reply that would break a law is rolled back" "$(./amorph run window)" "7"
-last | grep -q '(dirty .*buffer-fits-window' && ok "and comes back dirty, naming the law" || die "not dirty"
+n '(list (put "note.md" "x") (put "budget.am" "-5"))' >/dev/null 2>&1
+git cat-file -e HEAD:note.md 2>/dev/null && die "law-breaking reply landed" || ok "a reply that would break a law is rolled back whole"
+last | grep -q '(dirty .*budget-not-negative' && ok "and comes back dirty, naming the law" || die "not dirty"
 n '(nope (fib 1 2)' >/dev/null 2>&1
 last | grep -q '(dirty .*missing )' && ok "a reply that does not parse lands nothing and comes back dirty" || die "unparsed"
 n '(fib 1 2)' >/dev/null 2>&1
