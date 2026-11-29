@@ -54,34 +54,36 @@ The repository is the body and the language is how it thinks. One heartbeat is `
 
 Working memory is `memory.am`, a ring of the last `span` beats. A beat that falls off the ring is forgotten by the organism and kept by git: `AMORPH_AT` runs any earlier self.
 
-An organ is host code at `organ/<name>.ts` and `(use "mouth" "hello")` reaches one. Organs are the only place anything crosses the edge, and a value that used one is never cached. The organism can write a new organ with a put and use it on a later beat.
+Speech and hearing are two paths, `dev/stdin` and `dev/stdout`, wired outward. `say` streams the outside into `dev/stdin`. A term speaks by returning `(put "dev/stdout" "hello")`, and the kernel streams that blob to stdout once its commit exists. Both sides of a conversation are therefore content-addressed and in history, and speaking stays a value.
 
-Talking to it is `./amorph say what is fib 10?`, which puts the words in `ear.md` and beats once. It answers through the mouth if it chooses to. Thinking costs one unit of `energy` and being spoken to adds five. At zero it sleeps until it hears something, so it cannot run on unattended.
+An organ is host code at `organ/<name>.ts` and `(use "clock")` reaches one. Organs are the only other way across the edge, and a value that used one is never cached. The cortex is an organ. The organism can write a new organ with a put and use it on a later beat.
+
+Talking to it is `./amorph say what is fib 10?` (or pipe anything in: `./amorph say < notes.md`), which fills `dev/stdin` and beats once. What it says back is the only thing on stdout; commit summaries go to stderr. Thinking costs one unit of `energy` and being spoken to adds five. At zero it sleeps until it hears something, so it cannot run on unattended.
 
 `AMORPH_CORTEX` names any command that reads the prompt on stdin and writes a term on stdout. The default is `claude -p`.
 
-## World at generation 3
+## World at generation 4
 
 | name | hash | what |
 |---|---|---|
 | `amorph` | `b0300fc` | seed: the only code read from disk. It finds the kernel in the git object store and becomes it. |
-| `beat.am` | `2af1d91` | beat: one heartbeat. Hear, think a sound thought, act, remember. Thinking costs energy and being heard restores it. |
+| `beat.am` | `52db284` | beat: one heartbeat. Hear, think a sound thought, act, remember. Thinking costs energy and being heard restores it. |
 | `check.am` | `50d4558` | check: the properties that can be tested from inside the world. |
 | `codec/json.ts` | `d21bfbb` | codec/json: JSON as data. An object becomes a list of (key value) pairs. |
+| `dev/stdin` | `e69de29` | dev/stdin |
+| `dev/stdout` | `e69de29` | dev/stdout |
 | `doc.am` | `18b1507` | doc: the line a path describes itself with, looked for in its first two lines. |
-| `ear.md` | `e69de29` | ear.md |
 | `energy.am` | `ddedbf4` | energy: beats left before sleep. Being spoken to adds five. |
 | `fib.am` | `f5ee38c` | fib: the nth Fibonacci number. It refers to itself by name. |
 | `fib20.am` | `940d387` | fib20: a value worth caching. |
-| `gen.am` | `154484d` | gen: how many times this world has ticked. |
-| `golden.sh` | `d61f671` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
-| `kernel.ts` | `4a56c4b` | kernel: the evaluator. The seed loads this file from the git object store, never from disk. |
+| `gen.am` | `5bfa299` | gen: how many times this world has ticked. |
+| `golden.sh` | `a7253ba` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
+| `kernel.ts` | `6096f81` | kernel: the evaluator. The seed loads this file from the git object store, never from disk. |
 | `memory.am` | `1afd51e` | memory: working memory, a ring of the last few beats. Older ones live on in git history. |
 | `organ/cortex.ts` | `ad222e8` | organ/cortex: where thinking happens. Shows the prompt to a language model and returns the term it speaks. |
-| `organ/mouth.ts` | `5a96843` | organ/mouth: says something to whoever is there, on stdout. |
-| `prompt.am` | `958e4c7` | prompt: what the cortex is shown each beat. Self, body, energy, what was heard, working memory. |
-| `readme.am` | `de70b40` | readme: draws README.md from the world as it stands. |
-| `self.md` | `59c6ef8` | self.md |
+| `prompt.am` | `7b982b8` | prompt: what the cortex is shown each beat. Self, body, energy, what was heard, working memory. |
+| `readme.am` | `f379503` | readme: draws README.md from the world as it stands. |
+| `self.md` | `3d8b3ff` | self.md |
 | `span.am` | `eeb0f77` | span: how many beats working memory holds. |
 | `teach.am` | `4f808b2` | teach: add a primitive to the world, written in the host language. |
 | `think.am` | `a105d06` | think: ask the cortex until what it says is sound, at most `tries` times. Unsound speech is never a thought. |
