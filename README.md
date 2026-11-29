@@ -60,7 +60,7 @@ Nothing is kept in any other form. The buffer is a ring of the last `window` ite
 
 Input is not put in front of the model. The prompt carries only the address of `dev/stdin` and whether it is new. To take it in, the model has to emit a term that does so: `(absorb "dev/stdin")` decomposes the input into chunks and pushes each to the buffer under its own address. A chunk that is a sound term is kept as that term and can be run by name; any other becomes a string, which is also a term. So a reply to a question takes at least two turns, one to read and one to answer. `send` runs turns until something is written to `dev/stdout`, at most four; commit summaries go to stderr and stdout carries only what was written.
 
-A tool is host code at `tool/<name>.ts`, called with `(use "clock")`. A value that used one is never cached. `(tool "clock" "() => Date.now()")` adds one, and a later turn can use it.
+Evaluation never leaves the tree, so a term cannot call out. A tool is something built outside it: `(tool "clock.sh" "date -u")` keeps a program's source at `tool/clock.sh`, and from then on `dev/clock` is a device. A put to it runs the program outside with the content on stdin, and the path then holds what it wrote. The tool is used and observed only through paths, like everything else.
 
 A turn costs one unit of `budget` and new input adds five. At zero the loop stops until there is new input, so it cannot run on unattended.
 
@@ -68,7 +68,9 @@ A turn costs one unit of `budget` and new input adds five. At zero the loop stop
 
 What answers is not in the tree. `dev/neural` is wired with `git config amorph.neural '<command>'`, where the command reads a prompt on stdin and writes one term on stdout. Git config is not content: it is not in the tree, has no address and is never pushed. A term can read every path, the kernel included, and find only that one path leads out.
 
-## World at generation 7
+Replies are cached under the address of the prompt, in `refs/amorph/neural`, with no expiry. The same prompt is never sent twice, in the same turn or a year later, so replaying history costs nothing.
+
+## World at generation 8
 
 | name | hash | what |
 |---|---|---|
@@ -87,18 +89,18 @@ What answers is not in the tree. `dev/neural` is wired with `git config amorph.n
 | `doc.am` | `18b1507` | doc: the line a path describes itself with, looked for in its first two lines. |
 | `fib.am` | `f5ee38c` | fib: the nth Fibonacci number. It refers to itself by name. |
 | `fib20.am` | `940d387` | fib20: a value worth caching. |
-| `gen.am` | `fd417a3` | gen: how many times this world has ticked. |
-| `golden.sh` | `4a655cb` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
+| `gen.am` | `7f25ab8` | gen: how many times this world has ticked. |
+| `golden.sh` | `99f2acf` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
 | `heard.am` | `fb9bc2d` | heard: the address of the last input that was credited. |
 | `infer.am` | `456ad3c` | infer: put the prompt to dev/neural and act on the reply if it is sound. Unsound replies are sent back, at most `tries` times. |
-| `kernel.ts` | `d54ceb4` | kernel: the evaluator. The seed loads this file from the git object store, never from disk. |
+| `kernel.ts` | `06a3c06` | kernel: the evaluator. The seed loads this file from the git object store, never from disk. |
 | `out.am` | `1d5e584` | out: write a line to the outside. dev/stdout is a path, and a put to it is streamed out once committed. |
 | `prompt.am` | `2087e9d` | prompt: what is put to dev/neural each turn. The tree, the source of every term, the address of the input, the buffer. All of it is code, and the reply is one term of the same. |
 | `push.am` | `684aea8` | push: add terms to the buffer, each at buffer/<its address>.am, so an item is a name: buffer/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
-| `readme.am` | `fcefe22` | readme: draws README.md from the world as it stands. |
+| `readme.am` | `cc19bf0` | readme: draws README.md from the world as it stands. |
 | `teach.am` | `4f808b2` | teach: add a primitive to the world, written in the host language. |
 | `tick.am` | `98481dd` | tick: one self-mutation. Bump gen, then redraw the README in the world that made. |
-| `tool.am` | `b5abd94` | tool: add host code at tool/<name>.ts. (use "name" arguments) calls it, on a later turn. |
+| `tool.am` | `c351e6e` | tool: make a tool. Its source is kept at tool/<file> and it runs outside: (put "dev/<name>" input) hands it the input, and dev/<name> then holds what it wrote. Read that with (text "dev/<name>") in a later function or turn. |
 | `turn.am` | `80c7191` | turn: one turn of the loop. It costs 1 budget, and at 0 nothing happens until there is new input. |
 | `window.am` | `16302de` | window: how many items the buffer holds. |
 
@@ -107,9 +109,9 @@ This file is drawn by `readme.am`. `tick` redraws it.
 ## Limits
 
 - `HEAD` is the truth. An edit in the working tree does nothing until it is committed.
-- `step` can run arbitrary host code, since a term may write a `.ts` file or the kernel. A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. Each turn is one commit, there to be read before the next.
-- The blind spot holds for terms. A tool is host code, so one added by a turn could go looking.
-- `sound` is a gate and not a proof. A sound term can still fail when it runs (a tool throws, a list is shorter than expected), and that failure is what the turn records. Types on terms would close most of that gap and are not built.
+- `step` can run arbitrary host code, since a term may write a tool, a `.ts` file or the kernel. A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. Each turn is one commit, there to be read before the next.
+- The blind spot holds for terms. A tool is a program running outside with the user's permissions, so one added by a turn could go looking.
+- `sound` is a gate and not a proof. A sound term can still fail when it runs (a list is shorter than expected, a device is not connected), and that failure is what the turn records. Types on terms would close most of that gap and are not built.
 - Streaming stops at the store's edge. Inside the language a value is whole; only opaque blobs pass through as streams.
 - A term may refer to itself. Two terms that wait on each other are reported and not resolved.
 - The language is in the spirit of [Bend](https://github.com/bendlang/bend) but is not Bend, which is not used here.
