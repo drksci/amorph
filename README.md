@@ -62,6 +62,8 @@ Input is not put in front of the model. The prompt carries only the address of `
 
 Evaluation never leaves the tree, so a term cannot call out. A tool is something built outside it: `(tool "clock.sh" "date -u")` keeps a program's source at `tool/clock.sh`, and from then on `dev/clock` is a device. A put to it runs the program outside with the content on stdin, and the path then holds what it wrote. The tool is used and observed only through paths, like everything else.
 
+The language grows the same way. `(learn "double" "(fn (x) (* x 2))")` puts a sound term at `double.am`, and `double` is a word from the next turn on. The primitives are still a fixed table in the kernel; starting from a smaller one and learning the rest is not done.
+
 A turn costs one unit of `budget` and new input adds five. At zero the loop stops until there is new input, so it cannot run on unattended.
 
 ## Blind spot
@@ -70,7 +72,7 @@ What answers is not in the tree. `dev/neural` is wired with `git config amorph.n
 
 Replies are cached under the address of the prompt, in `refs/amorph/neural`, with no expiry. The same prompt is never sent twice, in the same turn or a year later, so replaying history costs nothing.
 
-## World at generation 8
+## World at generation 9
 
 | name | hash | what |
 |---|---|---|
@@ -89,15 +91,16 @@ Replies are cached under the address of the prompt, in `refs/amorph/neural`, wit
 | `doc.am` | `18b1507` | doc: the line a path describes itself with, looked for in its first two lines. |
 | `fib.am` | `f5ee38c` | fib: the nth Fibonacci number. It refers to itself by name. |
 | `fib20.am` | `940d387` | fib20: a value worth caching. |
-| `gen.am` | `7f25ab8` | gen: how many times this world has ticked. |
-| `golden.sh` | `99f2acf` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
+| `gen.am` | `84deff9` | gen: how many times this world has ticked. |
+| `golden.sh` | `b279647` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
 | `heard.am` | `fb9bc2d` | heard: the address of the last input that was credited. |
 | `infer.am` | `456ad3c` | infer: put the prompt to dev/neural and act on the reply if it is sound. Unsound replies are sent back, at most `tries` times. |
 | `kernel.ts` | `06a3c06` | kernel: the evaluator. The seed loads this file from the git object store, never from disk. |
+| `learn.am` | `9a75641` | learn: add a word to the language. (learn "double" "(fn (x) (* x 2))") makes double a name from the next term on. Source that is not sound is refused. |
 | `out.am` | `1d5e584` | out: write a line to the outside. dev/stdout is a path, and a put to it is streamed out once committed. |
 | `prompt.am` | `2087e9d` | prompt: what is put to dev/neural each turn. The tree, the source of every term, the address of the input, the buffer. All of it is code, and the reply is one term of the same. |
 | `push.am` | `684aea8` | push: add terms to the buffer, each at buffer/<its address>.am, so an item is a name: buffer/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
-| `readme.am` | `cc19bf0` | readme: draws README.md from the world as it stands. |
+| `readme.am` | `46c4246` | readme: draws README.md from the world as it stands. |
 | `teach.am` | `4f808b2` | teach: add a primitive to the world, written in the host language. |
 | `tick.am` | `98481dd` | tick: one self-mutation. Bump gen, then redraw the README in the world that made. |
 | `tool.am` | `c351e6e` | tool: make a tool. Its source is kept at tool/<file> and it runs outside: (put "dev/<name>" input) hands it the input, and dev/<name> then holds what it wrote. Read that with (text "dev/<name>") in a later function or turn. |
