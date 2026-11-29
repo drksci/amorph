@@ -50,9 +50,9 @@ The tree is the program and the language is the interface. One turn is `./amorph
 1. `prompt.am` draws the prompt, and all of it is code: the tree as addresses and names, the source of every term, the address of the input, and the buffer. There is no prose system prompt. What the loop is and how to use it are read from the terms that implement it.
 2. The prompt is put to `dev/neural`. Whatever is wired to that path replies with one term, and the path then holds the reply.
 3. `act` lets the reply land or loops it back. To land it must be sound (it parses, every name exists, every call of a known function has the right number of arguments), evaluate without failing, leave every law true, and meet its own expectation if it declared one.
-4. A reply that lands is pushed to the buffer as `(clean turn said got)`. One that does not changes nothing and is pushed as `(dirty turn said why)`. There is no other error channel and no retry: the next prompt shows the dirty term, and working out what went wrong costs a turn like anything else.
+4. A reply that lands becomes code: its puts are committed and the term itself joins the buffer, live. One that does not changes nothing and comes back as input, `(dirty turn said why)`. Coming back is what marks it out; everything else has morphed into the tree. There is no other error channel and no retry: the next prompt shows the dirty term, and working out what went wrong costs a turn like anything else.
 
-Nothing is kept in any other form. The buffer is a ring of the last `window` items and every item is a term, stored at `buffer/<its address>.am`, so an item is a name and `buffer/<address>` evaluates it. A finished turn is pushed as a quoted term, clean or dirty. An item that leaves the ring leaves the tree and stays in history, where `AMORPH_AT` can run any earlier state.
+Nothing is kept in any other form. The buffer is a ring of the last `window` items and every item is a term. It binds at `buffer/<address of its bytecode>.am`, so two terms that differ only in variable names share a site, and `buffer/<address>` evaluates it. The buffer holds no stored results: the prompt shows each term with what it evaluates to now, so recalling a thought re-runs it in the present tree. An item that leaves the ring leaves the tree and stays in history, where `AMORPH_AT` can run any earlier state.
 
 ## Input and output
 
@@ -84,12 +84,12 @@ What answers is not in the tree. `dev/neural` is wired with `git config amorph.n
 
 Replies are cached under the address of the prompt, in `refs/amorph/neural`, with no expiry. The same prompt is never sent twice, in the same turn or a year later, so replaying history costs nothing.
 
-## World at generation 11
+## World at generation 12
 
 | name | hash | what |
 |---|---|---|
 | `absorb.am` | `92d3ab3` | absorb: pipe a path into the buffer, chunk by chunk. Input is not in the prompt until a reply does (absorb "dev/stdin"). |
-| `act.am` | `1378f64` | act: let a reply land, or loop it back. A reply that is unsound, fails, breaks a law or misses its own expectation changes nothing, and returns to the buffer as (dirty turn said why). One that lands is pushed as (clean turn said got). |
+| `act.am` | `e8c71ab` | act: let a reply land, or loop it back. One that lands becomes code: its puts are committed and the term itself joins the buffer, live. One that is unsound, fails, breaks a law or misses its own expectation changes nothing, and comes back as input: (dirty turn said why). |
 | `all.am` | `3901750` | all: whether f holds for every item of a list. |
 | `amorph` | `b0300fc` | seed: the only code read from disk. It finds the kernel in the git object store and becomes it. |
 | `budget.am` | `3641fad` | budget: turns left. New input adds five. |
@@ -105,8 +105,8 @@ Replies are cached under the address of the prompt, in `refs/amorph/neural`, wit
 | `expect.am` | `91a2f1e` | expect: say what will be true once something has landed. (expect '(= (double 2) 4) (learn "double" "(fn (x) (* x 2))")) The claim is evaluated in the tree the effects make. If it is not true, nothing lands and the reply comes back dirty. |
 | `fib.am` | `f5ee38c` | fib: the nth Fibonacci number. It refers to itself by name. |
 | `fib20.am` | `940d387` | fib20: a value worth caching. |
-| `gen.am` | `fbea1ca` | gen: how many times this world has ticked. |
-| `golden.sh` | `3dc501b` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
+| `gen.am` | `f1e71d0` | gen: how many times this world has ticked. |
+| `golden.sh` | `c0a301f` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
 | `heard.am` | `fb9bc2d` | heard: the address of the last input that was credited. |
 | `kernel.ts` | `c095b2e` | kernel: the evaluator. The seed loads this file from the git object store, never from disk. |
 | `law/budget-not-negative.am` | `92645c4` | law: the budget never goes below zero. |
@@ -116,9 +116,9 @@ Replies are cached under the address of the prompt, in `refs/amorph/neural`, wit
 | `law/terms-are-sound.am` | `1f237a7` | law: every term in the tree is sound. |
 | `learn.am` | `9a75641` | learn: add a word to the language. (learn "double" "(fn (x) (* x 2))") makes double a name from the next term on. Source that is not sound is refused. |
 | `out.am` | `1d5e584` | out: write a line to the outside. dev/stdout is a path, and a put to it is streamed out once committed. |
-| `prompt.am` | `2087e9d` | prompt: what is put to dev/neural each turn. The tree, the source of every term, the address of the input, the buffer. All of it is code, and the reply is one term of the same. |
-| `push.am` | `684aea8` | push: add terms to the buffer, each at buffer/<its address>.am, so an item is a name: buffer/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
-| `readme.am` | `869d335` | readme: draws README.md from the world as it stands. |
+| `prompt.am` | `3d690e1` | prompt: what is put to dev/neural each turn. The tree, the source of every term, the address of the input, the buffer. All of it is code, and the reply is one term of the same. |
+| `push.am` | `44e4fb7` | push: add terms to the buffer. Each binds at buffer/<address of its bytecode>.am, so terms that differ only in variable names share a site, and an item is a name: buffer/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
+| `readme.am` | `90dbdc0` | readme: draws README.md from the world as it stands. |
 | `teach.am` | `4f808b2` | teach: add a primitive to the world, written in the host language. |
 | `tick.am` | `98481dd` | tick: one self-mutation. Bump gen, then redraw the README in the world that made. |
 | `tool.am` | `c351e6e` | tool: make a tool. Its source is kept at tool/<file> and it runs outside: (put "dev/<name>" input) hands it the input, and dev/<name> then holds what it wrote. Read that with (text "dev/<name>") in a later function or turn. |
