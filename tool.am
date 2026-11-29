@@ -1,0 +1,2 @@
+; tool: add host code at tool/<name>.ts. (use "name" arguments) calls it, on a later turn.
+(fn (name ts) (put (str "tool/" name ".ts") (str "export default " ts ";\n")))

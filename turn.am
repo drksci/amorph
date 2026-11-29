@@ -1,2 +1,2 @@
-; turn: one turn of the loop, if there is budget for it.
+; turn: one turn of the loop. It costs 1 budget, and at 0 nothing happens until there is new input.
 (if (< credit 1) 'spent (infer 3 ""))

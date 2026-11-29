@@ -1,2 +1,2 @@
-; buffer: the ring, oldest first, as addresses of items under buffer/.
+; buffer: the ring, oldest first, as addresses of terms under buffer/.
 (quote ())

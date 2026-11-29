@@ -1,10 +1,11 @@
-; prompt: what is put to dev/neural each turn, one term per line. Input appears only as an address.
-(join (map show (list
-  (list 'system (text "system.md"))
-  (list 'tree (map (fn (p) (list (slice (hash p) 0 7) (doc p)))
-                   (filter (fn (p) (not (= (slice p 0 7) "buffer/"))) (names))))
-  (list 'prims (prims))
-  (list 'budget budget)
-  (list 'stdin (hash "dev/stdin") (if (= (hash "dev/stdin") heard) 'seen 'new))
-  (list 'buffer (map (fn (a) (let (c (text (str "buffer/" a))) (list a (if (= (sound c) true) 'term 'text) c))) buffer))
-  "Reply with one term.")) "\n")
+; prompt: what is put to dev/neural each turn. The tree, the source of every term, the address of the input, the buffer. All of it is code, and the reply is one term of the same.
+(let (terms (filter (fn (p) (= (slice p -3) ".am"))
+              (filter (fn (p) (not (= (slice p 0 7) "buffer/")))
+                (filter (fn (p) (not (= p "readme.am"))) (names)))))
+  (str
+    "; tree\n" (show (list 'quote (map (fn (p) (list (slice (hash p) 0 7) p)) (names)))) "\n"
+    (join (map (fn (p) (str "\n; " p "\n" (text p))) terms) "")
+    "\n; input\n" (show (list 'quote (list 'stdin (hash "dev/stdin") (if (= (hash "dev/stdin") heard) 'seen 'new)))) "\n"
+    "\n; buffer, oldest first\n"
+    (join (map (fn (a) (str "; buffer/" a "\n" (text (str "buffer/" a ".am")))) buffer) "\n")
+    "\n\n; reply: one term\n"))

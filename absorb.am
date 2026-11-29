@@ -1,2 +1,2 @@
-; absorb: pipe a path into the buffer, chunk by chunk. (absorb "dev/stdin") is how input is taken in.
+; absorb: pipe a path into the buffer, chunk by chunk. Input is not in the prompt until a reply does (absorb "dev/stdin").
 (fn (path) (push (chunks (text path))))

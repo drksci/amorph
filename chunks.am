@@ -1,2 +1,2 @@
-; chunks: text decomposed into items, one per non-empty line.
-(fn (s) (filter (fn (l) (not (= l ""))) (lines s)))
+; chunks: text decomposed into terms, one per non-empty line. A line that is a sound term is kept as that term, any other becomes a string.
+(fn (s) (map (fn (l) (if (= (sound l) true) l (show l))) (filter (fn (l) (not (= l ""))) (lines s))))

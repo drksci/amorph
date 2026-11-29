@@ -1,0 +1,2 @@
+; out: write a line to the outside. dev/stdout is a path, and a put to it is streamed out once committed.
+(fn (s) (put "dev/stdout" (str s "\n")))

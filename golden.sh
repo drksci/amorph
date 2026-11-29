@@ -49,25 +49,25 @@ is "copying a blob is a new name for one hash" "$(git rev-parse HEAD:m.bin)" "$(
 
 # a model in the loop: a script wired to dev/neural stands in for whatever answers
 n() { printf 'cat > "%s/prompt"; cat <<"T"\n%s\nT\n' "$tmp" "$1" > "$tmp/neural"; AMORPH_NEURAL="sh $tmp/neural" ./amorph step turn; }
-last() { ./amorph run '(text (str "buffer/" (nth buffer (- (len buffer) 1))))'; }
+last() { ./amorph run '(text (str "buffer/" (nth buffer (- (len buffer) 1)) ".am"))'; }
 age=$(./amorph run gen)
-n '(put "dev/stdout" "hello\n")' 2>/dev/null | grep -q '^hello$' && ok "a put to dev/stdout is output" || die "silent"
+n '(out "hello")' 2>/dev/null | grep -q '^hello$' && ok "a put to dev/stdout is output" || die "silent"
 first=$(git rev-parse HEAD)
 is "the output is a blob in the tree" "$(git show HEAD:dev/stdout)" "hello"
-last | grep -q '(turn .*hello' && ok "the turn is an item in the buffer" || die "turn not recorded"
+last | grep -q '^(quote (turn .*(out "hello")' && ok "the turn is a term in the buffer" || die "turn not recorded"
 is "a turn ages the world" "$(./amorph run gen)" "$((age + 1))"
 printf 'what is fib 10?\n\n(fib 10)\n' | ./amorph put dev/stdin >/dev/null 2>&1
 n '1' >/dev/null 2>&1
 grep -q "what is fib 10?" "$tmp/prompt" && die "input leaked into the prompt" || ok "input is not in the prompt, only its address"
-grep -q "$(git rev-parse HEAD:dev/stdin) new" "$tmp/prompt" && ok "the address is marked new" || die "not marked new"
+grep -q "$(git rev-parse HEAD:dev/stdin)\" new" "$tmp/prompt" && ok "the address is marked new" || die "not marked new"
 n '(absorb "dev/stdin")' >/dev/null 2>&1
 n '2' >/dev/null 2>&1
-grep -q 'text "what is fib 10?"' "$tmp/prompt" && ok "a term piped it into the buffer" || die "not absorbed"
-git cat-file -e "HEAD:buffer/$(printf '(fib 10)' | git hash-object --stdin)" && ok "each chunk sits at its own address" || die "chunk path"
-grep -q 'term "(fib 10)"' "$tmp/prompt" && ok "a chunk that is a sound term is marked as one" || die "term not marked"
-n '(try (text (str "buffer/" (address "(fib 10)"))))' >/dev/null 2>&1
-last | grep -q '(ok (ok 55))' && ok "and can be run from the buffer" || die "chunk did not run"
-n '(put "tool/clock.ts" "export default () => 42;")' >/dev/null 2>&1
+grep -q '^"what is fib 10?"$' "$tmp/prompt" && ok "a term piped it into the buffer" || die "not absorbed"
+git cat-file -e "HEAD:buffer/$(printf '(fib 10)' | git hash-object --stdin).am" && ok "each chunk sits at its own address" || die "chunk path"
+grep -q '^(fib 10)$' "$tmp/prompt" && ok "a chunk that is a sound term is kept as that term" || die "term not kept"
+n "buffer/$(printf '(fib 10)' | git hash-object --stdin)" >/dev/null 2>&1
+last | grep -q '(ok 55)' && ok "and is a name that evaluates" || die "chunk did not run"
+n '(tool "clock" "() => 42")' >/dev/null 2>&1
 n '(use "clock")' >/dev/null 2>&1
 last | grep -q '(ok 42)' && ok "a turn adds a tool and a later turn uses it" || die "tool"
 n '(nope (fib 1 2)' >/dev/null 2>&1
@@ -78,7 +78,8 @@ grep -q "fib takes 1, was given 2" "$tmp/asked" && ok "an unsound reply is sent 
 last | grep -q '(ok 3)' && ok "the sound second reply is the one evaluated" || die "retry"
 is "the buffer is a ring" "$(./amorph run '(len buffer)')" "$(./amorph run window)"
 is "items outside the ring have left the tree" "$(git ls-tree -r --name-only HEAD buffer/ | wc -l | tr -d ' ')" "$(./amorph run window)"
-AMORPH_AT=$first ./amorph run '(text (str "buffer/" (nth buffer 0)))' | grep -q hello && ok "and are still in history" || die "history"
+AMORPH_AT=$first ./amorph run '(text (str "buffer/" (nth buffer 0) ".am"))' | grep -q hello && ok "and are still in history" || die "history"
+grep -q "; turn.am" "$tmp/prompt" && ! grep -qi "you are" "$tmp/prompt" && ok "the prompt is the tree's own source, with no prose" || die "prose in prompt"
 grep -rq "$tmp" . --exclude-dir=.git && die "the tree mentions its wiring" || ok "nothing in the tree says what answers"
 while [ "$(./amorph run budget)" -gt 0 ]; do n 0 >/dev/null 2>&1; done
 is "out of budget, turns stop" "$(n 0 2>&1)" "nothing changed"
