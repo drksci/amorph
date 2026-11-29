@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"last"},{"s":"(fn (p0) (fold (fn (a x) x) 0 p0))"}]}]}

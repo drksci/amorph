@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"midpoint"},{"s":"(fn (p0) (nth (sort p0) (len (filter (fn (j) (< (* 2 (+ j 1)) (len p0))) (range (len p0))))))"}]},{"op":"learn","args":[{"s":"median"},{"s":"(fn (p0) (midpoint p0))"}]}]}

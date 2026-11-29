@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"last"},{"s":"(fn (p0) (nth p0 (- (len p0) 1)))"}]}]}

@@ -1,0 +1,1 @@
+{"terms":[{"name":"learn","args":[{"s":"pick"},{"s":"(fn (a x) (if (< a x) x a))"}]},{"name":"learn","args":[{"s":"max"},{"s":"(fn (l) (fold pick (head l) l))"}]}]}

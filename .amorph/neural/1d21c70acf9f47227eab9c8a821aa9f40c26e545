@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"top"},{"s":"(fn (k l) (let (s (reverse (sort l))) (if (< k 1) (list) (if (= (len s) 0) (list) (cons (head s) (top (- k 1) (tail s)))))))"}]}]}
