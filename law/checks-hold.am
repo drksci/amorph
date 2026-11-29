@@ -1,2 +1,0 @@
-; law: every inside check is true.
-(all (fn (c) (= (nth c 1) true)) check)

@@ -1,8 +1,0 @@
-; check: the properties that can be tested from inside the world.
-(list
-  (list "fib 20 is 6765" (= fib20 6765))
-  (list "variable names do not change the bytecode" (= (code '(fn (x) x)) (code '(fn (y) y))))
-  (list "emitted code runs" (= (eval (read (show '(+ 1 2)))) 3))
-  (list "gen reads back as itself" (= (read (text "gen.am")) gen))
-  (list "a name is its path through the term codec" (= (get "gen.am") gen))
-  (list "a put is a value, not an act" (= (head (put "x" "y")) 'put)))

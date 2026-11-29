@@ -12,7 +12,9 @@ copy "$here" "$tmp/w" && cd "$tmp/w"
 mkdir "$tmp/nogit" && printf '#!/bin/sh\ntouch "%s/git-called"\nexit 99\n' "$tmp" > "$tmp/nogit/git" && chmod +x "$tmp/nogit/git"
 PATH="$tmp/nogit:$PATH"
 
-./amorph run check | grep -q false && die "check has a false" || ok "every inside check holds"
+is "a term evaluates" "$(./amorph run '(fib 20)')" "6765"
+is "variable names do not change the bytecode" "$(./amorph run "(= (code '(fn (x) x)) (code '(fn (y) y)))")" "true"
+is "emitted code runs" "$(./amorph run "(eval (read (show '(+ 1 2))))")" "3"
 
 # cached by trace, and the cache is disposable
 fp=$(./amorph ls | tail -1)
@@ -22,17 +24,12 @@ rm -rf .amorph/memo
 is "cache deleted, same value" "$(./amorph show fib20 | grep '^value' | cut -c8-)" "$first  (computed)"
 is "cache deleted, same fingerprint" "$(./amorph ls | tail -1)" "$fp"
 
-# one self-mutation, and what it did not touch stays cached
-before=$(./amorph run gen); ./amorph step tick >/dev/null 2>&1
-is "tick bumps gen" "$(./amorph run gen)" "$((before + 1))"
-grep -q "generation $((before + 1))" README.md && ok "README drawn in the world tick made" || die "stale README"
-./amorph show fib20 | grep -q '(cached)' && ok "fib20 untouched by tick, still cached" || die "tick spoiled fib20"
-
-# a term extends the system, and rewrites the kernel that evaluated it
-./amorph step '(teach "sq" "(x: number) => x * x")' >/dev/null 2>&1
-is "a taught primitive works" "$(./amorph run '(sq 7)')" "49"
+# a step lands whole, and what it did not touch stays cached
+./amorph step '(list (put "a.am" "1") (put "b.am" "(+ a 1)"))' >/dev/null 2>&1
+is "a step can add terms that use each other" "$(./amorph run b)" "2"
+./amorph show fib20 | grep -q '(cached)' && ok "fib20 untouched by it, still cached" || die "step spoiled fib20"
 ./amorph step '(put "kernel.ts" (replace (text "kernel.ts") "amorph run <name" "mutated: run <name"))' >/dev/null 2>&1
-./amorph | grep -q '^mutated' && ok "the next run is the rewritten kernel" || die "kernel unchanged"
+./amorph | grep -q '^mutated' && ok "a term rewrites the kernel that evaluated it" || die "kernel unchanged"
 
 # content types: a codec from the world, and opaque content that is never decoded
 echo '{"a":[1,2]}' | ./amorph put d.json >/dev/null 2>&1
@@ -49,19 +46,19 @@ cmp -s m.bin n.bin && ok "a handle copies content it never decoded" || die "copy
 n() { printf 'cat > "%s/prompt"; cat <<"T"\n%s\nT\n' "$tmp" "$1" > "$tmp/neural"; AMORPH_NEURAL="sh $tmp/neural" ./amorph step turn; }
 last() { ./amorph run '(text (str "tmp/" (nth buffer (- (len buffer) 1)) ".am"))'; }
 err() { cat dev/stderr; }
-age=$(./amorph run gen)
 copy . "$tmp/snap"
 n '(out "hello")' 2>/dev/null | grep -q '^hello$' && ok "a put to dev/stdout is output" || die "silent"
 find . -mindepth 1 -maxdepth 1 ! -name .amorph -exec rm -rf {} + && copy "$tmp/snap" .
 is "the same prompt is answered from the cache" "$(n '(out "something else")' 2>/dev/null)" "hello"
 is "the output is a file in the tree" "$(cat dev/stdout)" "hello"
 is "a reply that lands joins the buffer as itself" "$(last)" '(out "hello")'
-is "a turn ages the world" "$(./amorph run gen)" "$((age + 1))"
+grep -q 'tmp/' README.md && ok "the turn redrew the README" || die "README not redrawn"
 printf 'what is fib 10?\n\n(fib 10)\n' | ./amorph put dev/stdin >/dev/null 2>&1
 n '1' >/dev/null 2>&1
 grep -q "what is fib 10?" "$tmp/prompt" && die "input leaked into the prompt" || ok "input is not in the prompt, only its address"
-grep -q "$(./amorph run '(hash "dev/stdin")')\" new" "$tmp/prompt" && ok "the address is marked new" || die "not marked new"
+grep -q "$(./amorph run '(hash "dev/stdin")')\" 26)" "$tmp/prompt" && ok "with how much is waiting" || die "no waiting count"
 n '(absorb "dev/stdin")' >/dev/null 2>&1
+is "reading dev/stdin empties it" "$(cat dev/stdin)" ""
 n '2' >/dev/null 2>&1
 grep -q '^"what is fib 10?"$' "$tmp/prompt" && ok "a term piped it into the buffer" || die "not absorbed"
 site=$(./amorph run '(address (code (read "(fib 10)")))')
@@ -71,43 +68,48 @@ grep -q '^; = (ok 55)$' "$tmp/prompt" && ok "and is shown with what it evaluates
 is "an item is a name that evaluates" "$(./amorph run "tmp/$site")" "55"
 n '(tool "clock.sh" "echo 42")' >/dev/null 2>&1
 is "a tool runs outside and is reached through its path" "$(n '(list (put "dev/clock" "") (fn () (out (text "dev/clock"))))' 2>/dev/null)" "42"
-echo "more" | ./amorph put dev/stdin >/dev/null 2>&1
 n '(learn "double" "(fn (x) (* x 2))")' >/dev/null 2>&1
 n '(double 21)' >/dev/null 2>&1
 is "a word learned in one turn is spoken in the next" "$(./amorph run "$(last)")" "42"
 
+# fibres: the terms of one reply fly together and land or bounce on their own
+is "one reply, two fibres: one lands" "$(n '(out "one")
+(nope 1)' 2>/dev/null)" "one"
+err | grep -q '(bounced "(nope 1)" ("unknown name: nope"))' && ok "and the other bounces to dev/stderr" || die "no bounce"
+./amorph step '(put "count.am" "0")' >/dev/null 2>&1
+n '(put "count.am" (+ count 1))
+(put "count.am" (+ count 1))' >/dev/null 2>&1
+is "a fibre whose reads changed under it flies again" "$(./amorph run count)" "2"
+n '(fib 3)' >/dev/null 2>&1
+grep -q '^(bounced ' "$tmp/prompt" && die "stale stderr in prompt" || ok "a turn where everything lands leaves dev/stderr empty"
+
 # laws gate every change
 is "a step that breaks a law is refused" "$(./amorph step '(put "window.am" "1")' 2>&1)" "refused: buffer-fits-window"
 echo '(((' | ./amorph put junk.am 2>&1 | grep -q 'refused: terms-are-sound' && [ ! -f junk.am ] && ok "an unsound term cannot be written by anyone" || die "junk got in"
-./amorph step '(put "law/budget-not-negative.am" "true")' 2>&1 | grep -q 'is fixed' && ok "a law cannot be changed or removed" || die "law changed"
-./amorph step '(put "law/gen-is-a-number.am" "(= gen (+ gen 0))")' >/dev/null 2>&1
-[ -f law/gen-is-a-number.am ] && ok "a law can be added" || die "law not added"
+./amorph step '(put "law/buffer-fits-window.am" "true")' 2>&1 | grep -q 'is fixed' && ok "a law cannot be changed or removed" || die "law changed"
+./amorph step '(put "law/count-is-a-number.am" "(= count (+ count 0))")' >/dev/null 2>&1
+[ -f law/count-is-a-number.am ] && ok "a law can be added" || die "law not added"
+n '(list (put "note.md" "x") (put "window.am" "0"))' >/dev/null 2>&1
+[ -f note.md ] && die "law-breaking reply landed" || ok "a reply that would break a law leaves nothing"
+err | grep -q 'buffer-fits-window' && ok "and the law is named on dev/stderr" || die "no stderr"
 
 # a reply lands, or loops back
-n '(list (put "note.md" "x") (put "budget.am" "-5"))' >/dev/null 2>&1
-[ -f note.md ] && die "law-breaking reply landed" || ok "a reply that would break a law is rolled back whole"
-err | grep -q 'budget-not-negative' && ok "and the law is named on dev/stderr" || die "no stderr"
 n '(nope (fib 1 2)' >/dev/null 2>&1
-err | grep -q 'missing )' && ok "a reply that does not parse lands nothing, and dev/stderr says why" || die "unparsed"
-is "it stays in dev/neural" "$(cat dev/neural)" "(nope (fib 1 2)"
+err | grep -q 'missing )' && ok "a reply that does not parse bounces whole" || die "unparsed"
 n '(fib 1 2)' >/dev/null 2>&1
 err | grep -q 'fib takes 1, was given 2' && ok "so does one that is unsound" || die "unsound"
 n '(fib 3)' >/dev/null 2>&1
-grep -q '^(fib 1 2)$' "$tmp/prompt" && grep -q 'fib takes 1, was given 2' "$tmp/prompt" && ok "the next prompt shows the reply looping back, and why" || die "no loopback"
-is "a reply that lands empties dev/stderr" "$(err)" ""
-echo "again" | ./amorph put dev/stdin >/dev/null 2>&1
+grep -q '^(bounced "(fib 1 2)" ("fib takes 1, was given 2"))' "$tmp/prompt" && ok "the next prompt shows what bounced, and why" || die "no loopback"
 is "a missed expectation writes nothing" "$(n '(expect (quote (= (double 2) 5)) (out "five"))' 2>/dev/null)" ""
 err | grep -q 'expected (= (double 2) 5)' && ok "and the claim is on dev/stderr" || die "expectation"
 is "a met expectation lands" "$(n '(expect (quote (= (double 2) 4)) (out "four"))' 2>/dev/null)" "four"
 
 # working memory is a ring, the prompt is code, the wiring is not in the world
 is "the buffer is a ring" "$(./amorph run '(len buffer)')" "$(./amorph run window)"
-is "items outside the ring have left the tree" "$(ls tmp | wc -l | tr -d ' ')" "$(./amorph run window)"
+is "tmp holds exactly the terms in the ring, one file per distinct term" "$(ls tmp | wc -l | tr -d ' ')" "$(./amorph run buffer | tr -d '()"' | tr ' ' '\n' | sort -u | wc -l | tr -d ' ')"
 grep -q "; turn.am" "$tmp/prompt" && ! grep -qi "you are" "$tmp/prompt" && ok "the prompt is the tree's own source, with no prose" || die "prose in prompt"
 grep -rq "$tmp" . --exclude-dir=.amorph && die "the tree mentions its wiring" || ok "nothing in the tree says what answers"
-while [ "$(./amorph run budget)" -gt 0 ]; do n 0 >/dev/null 2>&1; done
-is "out of budget, turns stop" "$(n 0 2>&1)" "nothing changed"
-printf 'cat >/dev/null; echo 1\n' > "$tmp/neural"
-AMORPH_NEURAL="sh $tmp/neural" ./amorph send wake up 2>&1 | grep -q README && ok "new input restarts them" || die "did not restart"
+printf 'cat >/dev/null; echo "(out (fib 10))"\n' > "$tmp/neural"
+is "send is input, then turns until there is output" "$(AMORPH_NEURAL="sh $tmp/neural" ./amorph send what is fib 10 2>/dev/null)" "55"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
 echo "golden"

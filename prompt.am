@@ -1,14 +1,13 @@
-; prompt: what is put to dev/neural each turn. The tree, the source of every term, the address of the input, the buffer, and the last reply if it did not land. All of it is code, and the reply is one term of the same.
+; prompt: what is put to dev/neural each turn. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same.
 (let (terms (filter (fn (p) (= (slice p -3) ".am"))
               (filter (fn (p) (not (= (slice p 0 4) "tmp/")))
                 (filter (fn (p) (not (= p "readme.am"))) (names)))))
   (str
     "; tree\n" (show (list 'quote (map (fn (p) (list (slice (hash p) 0 7) p)) (names)))) "\n"
     (join (map (fn (p) (str "\n; " p "\n" (text p))) terms) "")
-    "\n; dev/stdin\n" (show (list 'quote (list (hash "dev/stdin") (if (= (hash "dev/stdin") heard) 'seen 'new)))) "\n"
+    "\n; dev/stdin: its address and how many characters are waiting\n" (show (list 'quote (list (hash "dev/stdin") (len (text "dev/stdin"))))) "\n"
     "\n; tmp, oldest first, each term with what it evaluates to now\n"
     (join (map (fn (a) (let (src (text (str "tmp/" a ".am")))
                  (str "; tmp/" a "\n" src "\n; = " (slice (show (try src)) 0 300)))) buffer) "\n")
-    (if (= (text "dev/stderr") "") ""
-      (str "\n\n; dev/neural: the last reply. It did not land.\n" (text "dev/neural") "\n; dev/stderr\n" (text "dev/stderr")))
-    "\n\n; reply: one term\n"))
+    (if (= (text "dev/stderr") "") "" (str "\n\n; dev/stderr: what did not land last turn, and why\n" (text "dev/stderr")))
+    "\n\n; reply: one or more terms\n"))

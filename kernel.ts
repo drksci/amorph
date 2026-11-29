@@ -75,7 +75,7 @@ const isBlob = (x: any): x is Blob => isObj(x) && 'blob' in x;
 const isFn = (x: any) => typeof x === 'function' || (isObj(x) && 'body' in x);
 const isBytes = (x: any): x is Bytes => isObj(x) && Symbol.asyncIterator in x;
 
-function read(src: string): Value {
+function readAll(src: string): Value[] {
   const t = (src.match(/"(?:[^"\\]|\\.)*"|[()']|;[^\n]*|[^\s()';"]+/g) || []).filter(x => x[0] !== ';');
   let i = 0;
   const one = (): Value => {
@@ -94,9 +94,11 @@ function read(src: string): Value {
     if (/^#[0-9a-f]{40}$/.test(x)) return { blob: x.slice(1) };
     return x === 'true' ? true : x === 'false' ? false : S(x);
   };
-  const first = one();
-  return i < t.length ? fail('expected one expression') : first;
+  const all: Value[] = [];
+  while (i < t.length) all.push(one());
+  return all;
 }
+const read = (src: string): Value => { const all = readAll(src); return all.length === 1 ? all[0] : fail('expected one term, found ' + all.length); };
 const show = (x: Value): string => typeof x === 'string' ? JSON.stringify(x)
   : Array.isArray(x) ? '(' + x.map(show).join(' ') + ')'
   : isSym(x) ? x.sym : isBlob(x) ? '#' + x.blob : isFn(x) ? '<fn>' : isBytes(x) ? '<bytes>' : String(x);
@@ -184,8 +186,8 @@ async function run(c: Code, env: Value[], ctx: Ctx): Promise<Value> {
 const apply = (f: Value, a: Value[], ctx: Ctx): Value | Promise<Value> => typeof f === 'function' ? f(ctx, ...a)
   : isFn(f) ? run((f as Closure).body, [...(f as Closure).env, ...a], ctx) : fail('not a function: ' + show(f));
 
-// A free symbol is a name in the world: a term at name.am, or failing that host code at name.ts.
-const places = (n: string) => [n + '.am', n + '.ts'];
+// A free symbol is a name in the world: the term at name.am.
+const places = (n: string) => [n + '.am'];
 const where = (n: string) => places(n).find(p => world[p]);
 function name(n: string, ctx: Ctx) {
   for (const p of places(n)) {
@@ -263,7 +265,10 @@ const prims: Record<string, Function> = {
   text: (ctx: Ctx, p: string) => { ctx.trace[p] = now(p); return blob(p); },
   hash: (ctx: Ctx, p: string) => (ctx.trace[p] = now(p)) ?? false,
   put: P((p: string, c: Value) => [S('put'), p, c]),
-  attempt: P((effects: Value, otherwise: Value) => [S('attempt'), effects, otherwise]),
+  // split is the terms of a reply, each as source. A reply that does not parse stays whole.
+  split: P((src: string) => { try { return readAll(src).map(show); } catch { return [src]; } }),
+  // fibre starts evaluating a term now and returns it in flight; see step for how it lands.
+  fibre: (_: Ctx, src: string, landed: Value, bounced: Value) => [S('fibre'), src, landed, bounced, flight(src)],
   fail: P((why: string) => fail(why)),
 };
 
@@ -303,9 +308,21 @@ async function device(name: string, sent: string | Bytes) {
 }
 // Laws are terms at law/<name>.am that must evaluate to true. They gate every commit: a step whose
 // result breaks one is refused whole, and a step may add a law but never change or remove one.
-// (attempt effects otherwise) tries effects on their own: if the world they make breaks a law, or
-// they fail, it is rolled back and (otherwise broken) is enacted in their place.
-const isAttempt = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'attempt';
+// A fibre is a term in flight. Fibres made together are evaluated together, each against the
+// tree as it stood, and land one at a time. Landing uses the same trace that caching does: if
+// anything the fibre read has since changed, it flies again. Then its effects, and (landed), are
+// enacted as one. If it is unsound, fails or breaks a law, nothing of it remains and
+// (bounced why) is enacted in its place.
+type Flight = { value?: Value; error?: string; trace: Trace };
+const isFibre = (x: Value): x is any[] => Array.isArray(x) && x.length === 5 && isSym(x[0]) && x[0].sym === 'fibre';
+async function flight(src: string): Promise<Flight> {
+  const ctx: Ctx = { trace: {}, stack: [] };
+  try {
+    const code = compile(read(src));
+    await check(code, ctx);
+    return { value: await run(code, [], ctx), trace: ctx.trace };
+  } catch (e: any) { return { error: e.message, trace: ctx.trace }; }
+}
 const reset = (to: typeof world) => {
   for (const k in world) delete world[k];
   for (const k in to) if (to[k]) world[k] = to[k];
@@ -325,14 +342,16 @@ async function step(value: Value, message: string) {
   const base = { ...world }, said: string[] = [], erred: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
   const enact = async (x: Value): Promise<void> => {
     if (isFn(x)) return typeof x === 'function' || (x as Closure).n ? undefined : enact(await apply(x, [], ctx));
-    if (isAttempt(x)) {
+    if (isFibre(x)) {
+      let f: Flight = await x[4];
+      if (Object.entries(f.trace).some(([p, h]) => now(p) !== h)) f = await flight(x[1]);
       const before = { ...world }, heard = said.length, errs = erred.length;
-      const why = await enact(x[1]).then(() => broken(base), (e: Error) => [e.message]);
+      const why = f.error ? [f.error] : await enact([f.value!, x[2]]).then(() => broken(base), (e: Error) => [e.message]);
       if (!why.length) return;
       reset(before);
       said.length = heard;
       erred.length = errs;
-      return enact(await apply(x[2], [why], ctx));
+      return enact(await apply(x[3], [why], ctx));
     }
     if (!isPut(x)) { if (Array.isArray(x)) for (const part of x) await enact(part); return; }
     const [, p, c] = x as [Sym, string, Value];

@@ -1,2 +1,0 @@
-; credit: budget for this turn. New input adds five.
-(if (= (hash "dev/stdin") heard) budget (+ budget 5))
