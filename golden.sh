@@ -56,7 +56,7 @@ git reset -q --hard HEAD~1
 is "the same prompt is answered from the cache" "$(n '(out "something else")' 2>/dev/null)" "hello"
 first=$(git rev-parse HEAD)
 is "the output is a blob in the tree" "$(git show HEAD:dev/stdout)" "hello"
-last | grep -q '^(quote (clean .*(out "hello")' && ok "a reply that lands is a clean term in the buffer" || die "turn not recorded"
+is "a reply that lands joins the buffer as itself" "$(last)" '(out "hello")' || die "turn not recorded"
 is "a turn ages the world" "$(./amorph run gen)" "$((age + 1))"
 printf 'what is fib 10?\n\n(fib 10)\n' | ./amorph put dev/stdin >/dev/null 2>&1
 n '1' >/dev/null 2>&1
@@ -65,16 +65,17 @@ grep -q "$(git rev-parse HEAD:dev/stdin)\" new" "$tmp/prompt" && ok "the address
 n '(absorb "dev/stdin")' >/dev/null 2>&1
 n '2' >/dev/null 2>&1
 grep -q '^"what is fib 10?"$' "$tmp/prompt" && ok "a term piped it into the buffer" || die "not absorbed"
-git cat-file -e "HEAD:buffer/$(printf '(fib 10)' | git hash-object --stdin).am" && ok "each chunk sits at its own address" || die "chunk path"
+site=$(./amorph run '(address (code (read "(fib 10)")))')
+git cat-file -e "HEAD:buffer/$site.am" && ok "each chunk binds at the address of its bytecode" || die "chunk path"
 grep -q '^(fib 10)$' "$tmp/prompt" && ok "a chunk that is a sound term is kept as that term" || die "term not kept"
-n "buffer/$(printf '(fib 10)' | git hash-object --stdin)" >/dev/null 2>&1
-last | grep -q '(ok 55)' && ok "and is a name that evaluates" || die "chunk did not run"
+grep -q '^; = (ok 55)$' "$tmp/prompt" && ok "and is shown with what it evaluates to now" || die "no present value"
+is "an item is a name that evaluates" "$(./amorph run "buffer/$site")" "55" || die "chunk did not run"
 n '(tool "clock.sh" "echo 42")' >/dev/null 2>&1
 is "a tool runs outside and is reached through its path" "$(n '(list (put "dev/clock" "") (fn () (out (text "dev/clock"))))' 2>/dev/null)" "42"
 echo "more" | ./amorph put dev/stdin >/dev/null 2>&1
 n '(learn "double" "(fn (x) (* x 2))")' >/dev/null 2>&1
 n '(double 21)' >/dev/null 2>&1
-last | grep -q '(double 21) (ok 42)' && ok "a word learned in one turn is spoken in the next" || die "learn"
+is "a word learned in one turn is spoken in the next" "$(./amorph run "$(last)")" "42"
 kept=$(git rev-parse HEAD)
 is "a step that breaks a law is refused" "$(./amorph step '(put "window.am" "1")' 2>&1)" "refused: buffer-fits-window"
 echo '(((' | ./amorph put junk.am 2>&1 | grep -q 'refused: terms-are-sound' && ok "an unsound term cannot be committed by anyone" || die "junk got in"

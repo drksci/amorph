@@ -1,8 +1,9 @@
-; push: add terms to the buffer, each at buffer/<its address>.am, so an item is a name: buffer/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree.
+; push: add terms to the buffer. Each binds at buffer/<address of its bytecode>.am, so terms that differ only in variable names share a site, and an item is a name: buffer/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree.
 (fn (items)
-  (let (ring (concat buffer (map address items)))
+  (let (site (fn (i) (address (code (read i)))))
+  (let (ring (concat buffer (map site items)))
     (let (keep (slice ring (- 0 window)))
       (list
-        (map (fn (i) (put (str "buffer/" (address i) ".am") i)) items)
+        (map (fn (i) (put (str "buffer/" (site i) ".am") i)) items)
         (map (fn (a) (put (str "buffer/" a ".am") false)) (filter (fn (a) (not (has keep a))) ring))
-        (put "buffer.am" (str "; buffer: the ring, oldest first, as addresses of terms under buffer/.\n" (show (list 'quote keep)) "\n"))))))
+        (put "buffer.am" (str "; buffer: the ring, oldest first, as addresses of terms under buffer/.\n" (show (list 'quote keep)) "\n")))))))
