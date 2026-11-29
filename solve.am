@@ -1,9 +1,10 @@
-; solve: the reflex that pays for results. A task is a claim at task/<name>.claim that is not yet true. If a term that just landed has made one true, the claim becomes a law, so it stays true, and every word the term fired gains `bonus`.
+; solve: the reflex that pays for results. A task is a claim at task/<name>.claim that is not yet true. If a term that just landed has made one true, the claim becomes a law, so it stays true, and every word the claim's own evaluation read gains `bonus`: the words that did the work, not the term that put them there.
 (fn (fired)
   (map (fn (p)
-         (if (= (head (trace (text p))) '(ok true))
-           (list (put (str "law/" (slice p 5 -6) ".am") (str "; law: a task that was solved, and stays solved.\n" (text p)))
-                 (put p false)
-                 (fn () (strengthen fired bonus)))
-           (list)))
+         (let (seen (trace (text p)))
+           (if (= (head seen) '(ok true))
+             (list (put (str "law/" (slice p 5 -6) ".am") (str "; law: a task that was solved, and stays solved.\n" (text p)))
+                   (put p false)
+                   (fn () (strengthen (map (fn (q) (slice q 0 -3)) (filter (fn (q) (= (slice q -3) ".am")) (nth seen 1))) bonus)))
+             (list))))
        (filter (fn (p) (= (slice p 0 5) "task/")) (names))))

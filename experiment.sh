@@ -7,7 +7,7 @@ out=${1:?usage: sh experiment.sh <scratch dir>}
 mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude .) | (cd "$out" && tar xf -)
 cp "$here/.amorph/dev/neural" "$out/.amorph/dev/neural"
 # start from the replies this repo already holds, so a run that has happened before costs nothing
-mkdir -p "$here/.amorph/neural" && cp -R "$here/.amorph/neural" "$out/.amorph/neural"
+for k in neural failed; do mkdir -p "$here/.amorph/$k" && cp -R "$here/.amorph/$k" "$out/.amorph/$k"; done
 cd "$out" && mkdir -p task
 # no tools in an unattended run
 printf '; law: nothing is kept under tool/, so no reply can make a program that runs outside.\n(= (len (filter (fn (p) (= (slice p 0 5) "tool/")) (names))) 0)\n' > law/no-tools.am
@@ -52,4 +52,4 @@ echo "--- words it made"; for w in max reverse range sum sort top min last produ
 echo "--- strength"; ./amorph run use
 echo "--- model calls"; [ -f .amorph/ledger ] && wc -l < .amorph/ledger || echo 0
 # keep the replies, so the same run can be replayed from the repo
-mkdir -p .amorph/neural && cp -R .amorph/neural/. "$here/.amorph/neural/"
+for k in neural failed; do mkdir -p .amorph/$k && cp -R .amorph/$k/. "$here/.amorph/$k/"; done

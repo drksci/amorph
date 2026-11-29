@@ -1,2 +1,10 @@
-; learn: add a word. (learn "double" "(fn (x) (* x 2))") makes double a name from the next term on.
-(fn (name source) (put (str name ".am") (str "; " name ": learned.\n" source "\n")))
+; learn: add a word. (learn "double" "(fn (x) (* x 2))") makes double a name from the next term on. A word a law already reads can be replaced only by one whose bytecode is no larger: the laws keep it right, and this keeps it from growing.
+(fn (name source)
+  (let (p (str name ".am"))
+    (if (if (has (names) p)
+          (if (< (len (code (read (text p)))) (len (code (read source))))
+            (< 0 (len (filter (fn (l) (has (nth (trace (text l)) 1) p)) (filter (fn (q) (= (slice q 0 4) "law/")) (names)))))
+            false)
+          false)
+      (fail (str name " is held by a law and the new body is larger"))
+      (put p (str "; " name ": learned.\n" source "\n")))))

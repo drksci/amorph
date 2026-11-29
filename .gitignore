@@ -2,5 +2,7 @@
 .amorph/*
 # shared: replies from dev/neural, keyed by the address of the prompt, so a replay costs nothing anywhere
 !.amorph/neural/
+# shared: searches that found nothing, keyed by the claim and the words searched with
+!.amorph/failed/
 # other tools' folders
 .claude/

@@ -146,9 +146,13 @@ strength() { ./amorph run "(nth (head (filter (fn (e) (= (head e) \"$1\")) use))
 before=$(strength learn)
 n '(learn "twice" "(fn (x) (* x 2))")' >/dev/null 2>&1
 [ ! -f task/twice.claim ] && [ -f law/twice.am ] && ok "a reply that makes the claim true turns the task into a law" || die "task not solved"
-[ $(( $(strength learn) - before )) -gt 1 ] && ok "the words that solved it gain more than use alone gives" || die "no reward"
+[ "$(strength twice)" -gt 1 ] && [ $(( $(strength learn) - before )) -eq 1 ] && ok "the reward goes to the words the claim reads, not the one that wrote them" || die "reward misplaced"
 n '(put "twice.am" "(fn (x) x)")' >/dev/null 2>&1
 err | grep -q '("twice")' && ok "and what was solved cannot be undone" || die "solved task was broken"
+n '(learn "twice" "(fn (x) (+ (* x 1) (* x 1)))")' >/dev/null 2>&1
+err | grep -q 'larger' && ok "a word a law holds cannot be replaced by a larger one" || die "bloat landed"
+n '(learn "twice" "(fn (x) (+ x x))")' >/dev/null 2>&1
+grep -q '(+ x x)' twice.am && ok "but one no larger can" || die "same-size replacement refused"
 
 # the tree draws itself from its own code
 ./amorph run "(view/portrait 'plain)" | head -1 | grep -q ' nodes' && ok "the tree draws itself as one body, from its bytecode" || die "no portrait"
