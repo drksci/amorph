@@ -6,6 +6,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: sh experiment.sh <scratch dir>}
 mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph .) | (cd "$out" && tar xf -)
 cp "$here/.amorph/dev/neural" "$out/.amorph/dev/neural"
+# start from the replies this repo already holds, so a run that has happened before costs nothing
+mkdir -p "$here/.amorph/neural" && cp -R "$here/.amorph/neural" "$out/.amorph/neural"
 cd "$out" && mkdir -p task
 # no tools in an unattended run
 printf '; law: nothing is kept under tool/, so no reply can make a program that runs outside.\n(= (len (filter (fn (p) (= (slice p 0 5) "tool/")) (names))) 0)\n' > law/no-tools.am
@@ -13,7 +15,7 @@ printf 'task\tturn\tsolved\treply\tstderr\n' > log.tsv
 
 task() {
   name=$1; printf '%s\n' "$2" > "task/$name.claim"; turns=0
-  while [ -f "task/$name.claim" ] && [ "$turns" -lt 5 ]; do
+  while [ -f "task/$name.claim" ] && [ "$turns" -lt 3 ]; do
     turns=$((turns + 1))
     ./amorph step turn >/dev/null 2>>run.err || true
     printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$turns" "$([ -f "task/$name.claim" ] && echo no || echo yes)" \
@@ -41,4 +43,6 @@ task bottom  "$(cases '(bottom (head (head c)) (nth (head c) 1))' '(((2 (3 9 1 7
 
 echo "--- words it made"; for w in max reverse range sum sort top min last product sortdown median bottom; do [ -f "$w.am" ] && { echo "; $w"; tail -n +2 "$w.am"; }; done
 echo "--- strength"; ./amorph run use
-echo "--- model calls"; wc -l < .amorph/ledger
+echo "--- model calls"; [ -f .amorph/ledger ] && wc -l < .amorph/ledger || echo 0
+# keep the replies, so the same run can be replayed from the repo
+cp -R .amorph/neural/. "$here/.amorph/neural/"
