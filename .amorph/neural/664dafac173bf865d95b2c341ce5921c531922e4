@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"sort"},{"s":"(fn (l) (if (= (len l) 0) (list) (let (x (head l)) (let (s (sort (tail l))) (concat (filter (fn (y) (< y x)) s) (cons x (filter (fn (y) (not (< y x))) s))))))))"}]},{"op":"=","args":[{"name":"sort","args":[[3,1,2]]},[1,2,3]]}]}

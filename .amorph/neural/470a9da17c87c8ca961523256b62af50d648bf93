@@ -1,0 +1,1 @@
+{"terms":[{"name":"learn","args":[{"s":"reverse"},{"s":"(fn (l) (if (= (len l) 0) (list) (concat (reverse (tail l)) (list (head l)))))"}]}]}

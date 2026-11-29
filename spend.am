@@ -1,0 +1,2 @@
+; spend: n energy gone, never below 0.
+(fn (n) (felt "energy" (fn () (let (e (- greptide/energy n)) (if (< e 0) 0 e)))))

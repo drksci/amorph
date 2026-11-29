@@ -1,0 +1,1 @@
+{"terms":[{"name":"learn","args":[{"s":"range"},{"s":"(fn (n) (if (< n 1) (list) (concat (range (- n 1)) (list (- n 1)))))"}]}]}

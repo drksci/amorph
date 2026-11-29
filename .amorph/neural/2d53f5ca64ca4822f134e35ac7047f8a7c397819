@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"insert"},{"s":"(fn (x l) (if (= (len l) 0) (list x) (if (< x (head l)) (cons x l) (cons (head l) (insert x (tail l))))))"}]},{"op":"learn","args":[{"s":"sort"},{"s":"(fn (l) (fold (fn (a x) (insert x a)) (list) l))"}]},{"name":"sort","args":[[3,1,2]]}]}

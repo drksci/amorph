@@ -1,0 +1,2 @@
+; felt: write a greptide. The level is a function, called in the world the earlier puts made, so several writers in one turn add up.
+(fn (name level) (put (str "greptide/" name ".am") (fn () (str "; greptide/" name ": a level the tree feels. Written by reflex, never by a reply.\n" (level) "\n"))))

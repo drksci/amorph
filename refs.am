@@ -1,0 +1,2 @@
+; refs: the words a term names directly, without running it. Reads the paths of a closure over its source.
+(fn (p) (nth (trace (str "(fn () " (text p) ")")) 1))

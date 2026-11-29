@@ -1,0 +1,1 @@
+{"terms":[{"name":"learn","args":[{"s":"max"},{"s":"(fn (l) (if (< (len (tail l)) 1) (head l) (let (m (max (tail l))) (if (< m (head l)) (head l) m))))"}]}]}

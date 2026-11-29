@@ -154,6 +154,32 @@ err | grep -q 'larger' && ok "a word a law holds cannot be replaced by a larger 
 n '(learn "twice" "(fn (x) (+ x x))")' >/dev/null 2>&1
 grep -q '(+ x x)' twice.am && ok "but one no larger can" || die "same-size replacement refused"
 
+# greptides: levels the tree feels, written by reflex; they shape attention and forgetting
+gt() { ./amorph run "greptide/$1"; }
+up() { awk "BEGIN{exit !($1 > $2)}"; }
+n '(fib 3)' >/dev/null 2>&1; mood0=$(./amorph run mood); f0=$(gt frustration)
+n '(nope 1)' >/dev/null 2>&1; n '(nope 2)' >/dev/null 2>&1
+up "$(gt frustration)" "$f0" && ok "a bounce streak raises greptide/frustration" || die "frustration did not rise"
+[ "$(./amorph run mood)" != "$mood0" ] && ok "and mood changes with it" || die "mood unchanged"
+n '(put "greptide/energy.am" "0")' >/dev/null 2>&1
+err | grep -q 'greptides are felt, not written' && [ "$(gt energy)" != "0" ] && ok "a reply that puts to greptide/ bounces" || die "greptide written by a reply"
+n '(learn "dbl" "(fn (x) (* x 2))")' >/dev/null 2>&1
+e0=$(gt energy); n '((fn (x) (* x 2)) 21)' >/dev/null 2>&1; e1=$(gt energy)
+s0=$(./amorph run '(view/strength "dbl.am")'); n '(dbl 21)' >/dev/null 2>&1; e2=$(gt energy); s1=$(./amorph run '(view/strength "dbl.am")')
+up "$(awk "BEGIN{print $e0 - $e1}")" "$(awk "BEGIN{print $e1 - $e2}")" && ok "a term that calls a learned word costs less energy than the same term spelled out" || die "no saving: $e0 $e1 $e2"
+up "$s1" "$s0" && ok "and the learned word gains strength from the nodes it saved" || die "no reward for saving"
+printf '(= (solo 3) 5)\n' > task/solo.claim
+printf '; solo: a word the claim reads.\n(fn (x) (+ x 1))\n' > solo.am
+printf '; idle: learned.\n(fn (x) x)\n' > idle.am
+printf '; held: learned.\n(fn (x) x)\n' > held.am
+printf '; law: a task that was solved, and stays solved.\n(= (held 2) 2)\n' > law/held-law.am
+n '(fib 3)' >/dev/null 2>&1
+grep -q '^; solo.am$' "$tmp/prompt" && ! grep -q '^; idle.am$' "$tmp/prompt" && ok "with a task open the prompt shows a word its claim reads and omits an unrelated one" || die "attention"
+[ ! -f idle.am ] && ok "an unused learned word is forgotten" || die "idle kept"
+[ -f held.am ] && ok "and one a law holds is not" || die "held forgotten"
+[ -f turn.am ] && [ -f feel.am ] && [ -f forget.am ] && ok "innate words stay" || die "innate forgotten"
+rm -f task/solo.claim solo.am held.am law/held-law.am
+
 # the tree draws itself from its own code
 ./amorph run "(view/portrait 'plain)" | head -1 | grep -q ' nodes' && ok "the tree draws itself as one body, from its bytecode" || die "no portrait"
 ./amorph run "(view/stages 'plain 3)" | grep -q '^stage 1 ' && ok "and keeps a stage for every turn" || die "no stages"

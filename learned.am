@@ -1,0 +1,2 @@
+; learned: the paths of words a reply made with learn, which are the files whose first line says so.
+(filter (fn (p) (= (head (lines (text p))) (str "; " (slice p 0 -3) ": learned."))) (filter (fn (p) (= (slice p -3) ".am")) (names)))

@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"median"},{"s":"(fn (p0) (last (top (head (filter (fn (k) (= (* 2 k) (+ (len p0) 1))) (range (+ (len p0) 1)))) p0)))"}]}]}

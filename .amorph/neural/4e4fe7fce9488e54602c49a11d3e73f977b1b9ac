@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"median"},{"s":"(fn (p0) (if (< (len p0) 2) (head p0) (median (slice (sort p0) 1 -1))))"}]}]}

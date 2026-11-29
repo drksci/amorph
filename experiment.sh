@@ -12,25 +12,29 @@ cd "$out" && mkdir -p task
 # no tools in an unattended run
 printf '; law: nothing is kept under tool/, so no reply can make a program that runs outside.\n(= (len (filter (fn (p) (= (slice p 0 5) "tool/")) (names))) 0)\n' > law/no-tools.am
 printf 'task\tturn\tsolved\treply\tstderr\n' > log.tsv
-printf 'task\tsolved\thow\tmodel_calls\tterm_size\tcandidates\n' > summary.tsv
+printf 'task\tsolved\thow\tmodel_calls\tterm_size\tcandidates\tenergy\n' > summary.tsv
 
 # each task has two claims: name.claim, example cases search can read, and name-prop.claim, a property over generated inputs that a lookup table of the cases cannot satisfy. Both must hold.
-# each task: search first, which needs no model; then at most 3 model turns. summary.tsv says how each was solved.
+# each task: search first, which needs no model; then act while the task is open, until its energy allowance is spent (or a reply spends nothing). summary.tsv says how each was solved.
+allowance=12
+energy() { ./amorph run greptide/energy; }
 calls() { [ -f .amorph/ledger ] && wc -l < .amorph/ledger | tr -d ' ' || echo 0; }
 task() {
   name=$1; printf '%s\n' "$2" > "task/$name.claim"; printf '%s\n' "$3" > "task/$name-prop.claim"; turns=0; start=$(calls); how=-; size=-; tried=-
   found=$(./amorph search "task/$name.claim" 2>>run.err | tail -1 || true)
   [ -n "$found" ] && tried=$(printf '%s' "$found" | cut -f3)
   if [ ! -f "task/$name.claim" ] && [ ! -f "task/$name-prop.claim" ]; then how=search; size=$(printf '%s' "$found" | cut -f2); fi
-  while { [ -f "task/$name.claim" ] || [ -f "task/$name-prop.claim" ]; } && [ "$turns" -lt 3 ]; do
-    turns=$((turns + 1))
+  e0=$(energy); e=$e0
+  while { [ -f "task/$name.claim" ] || [ -f "task/$name-prop.claim" ]; } && [ "$(awk "BEGIN{print $e0 - $e}")" -lt "$allowance" ] && [ "$(energy)" -gt 0 ]; do
+    turns=$((turns + 1)); before=$(energy)
     ./amorph step turn >/dev/null 2>>run.err || true
+    e=$(energy); [ "$e" = "$before" ] && e=$(awk "BEGIN{print $e0 - $allowance}")
     printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$turns" "$([ -f "task/$name.claim" ] || [ -f "task/$name-prop.claim" ] && echo no || echo yes)" \
       "$(tr '\n\t' '  ' < dev/neural | cut -c1-900)" "$(tr '\n\t' '  ' < dev/stderr | cut -c1-400)" >> log.tsv
   done
   if [ -f "task/$name.claim" ] || [ -f "task/$name-prop.claim" ]; then rm -f "task/$name.claim" "task/$name-prop.claim"; ok=no; how=-
   else ok=yes; [ "$how" = search ] || how=model; fi
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$ok" "$how" "$(( $(calls) - start ))" "$size" "$tried" | tee -a summary.tsv
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$ok" "$how" "$(( $(calls) - start ))" "$size" "$tried" "$(energy)" | tee -a summary.tsv
 }
 cases() { printf "(all (fn (c) (= %s (nth c 1))) '%s)" "$1" "$2"; }
 # property claims: inputs are built in the claim (map and filter over a seed), then every one must satisfy the property.
@@ -75,6 +79,7 @@ task bottom  "$(cases '(bottom (head (head c)) (nth (head c) 1))' '(((2 (3 9 1 7
 
 echo "--- words it made"; for w in max reverse range sum sort top min last product sortdown median bottom; do [ -f "$w.am" ] && { echo "; $w"; tail -n +2 "$w.am"; }; done
 echo "--- strength"; ./amorph run use
+echo "--- greptides (frustration satisfaction energy fatigue curiosity)"; ./amorph run mood
 echo "--- model calls"; [ -f .amorph/ledger ] && wc -l < .amorph/ledger || echo 0
 # keep the replies, so the same run can be replayed from the repo
 for k in neural failed; do mkdir -p .amorph/$k && cp -R .amorph/$k/. "$here/.amorph/$k/"; done

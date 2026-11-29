@@ -1,0 +1,2 @@
+; mood: how the tree feels, read from the greptides: frustration, satisfaction, energy, fatigue, curiosity.
+(list greptide/frustration greptide/satisfaction greptide/energy greptide/fatigue greptide/curiosity)

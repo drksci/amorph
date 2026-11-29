@@ -1,0 +1,2 @@
+; nodes: how many nodes a term compiles to, a call to a word being one node however large the word is. Source that does not read costs its length.
+(fn (src) (let (r (try (str "(len (split (code (quote " src ")) \"[\"))"))) (if (= (head r) 'ok) (- (nth r 1) 1) (len src))))

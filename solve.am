@@ -5,6 +5,8 @@
            (if (= (head seen) '(ok true))
              (list (put (str "law/" (slice p 5 -6) ".am") (str "; law: a task that was solved, and stays solved.\n" (text p)))
                    (put p false)
+                   (felt "satisfaction" (fn () (+ greptide/satisfaction 2)))
+                   (felt "energy" (fn () (let (e (+ greptide/energy 100)) (if (< 1000 e) 1000 e))))
                    (fn () (strengthen (map (fn (q) (slice q 0 -3)) (filter (fn (q) (= (slice q -3) ".am")) (nth seen 1))) bonus)))
              (list))))
        (filter (fn (p) (= (slice p 0 5) "task/")) (names))))

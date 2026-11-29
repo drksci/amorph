@@ -1,0 +1,4 @@
+; innate: the paths the host needs, found by following what turn names, and what those name, until nothing new appears. Called with (innate (list "turn.am")).
+(fn (seen)
+ (let (next (fold (fn (a p) (concat a (filter (fn (q) (not (has a q))) (refs p)))) seen (filter (fn (p) (= (slice p -3) ".am")) seen)))
+  (if (= (len next) (len seen)) seen (innate next))))

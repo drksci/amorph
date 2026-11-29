@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"top"},{"s":"(fn (k l) (let (d (reverse (sort l))) (let (n (if (< k (len l)) k (len l))) (map (fn (i) (nth d i)) (range n)))))"}]}]}

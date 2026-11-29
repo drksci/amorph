@@ -1,0 +1,13 @@
+; attend: which terms the prompt shows. With no task open, all of them. With one open: the words its claim reads and the words those name, the strongest words (k of them, narrower when frustrated or low on energy, wider when satisfied), the greptides and the words that read them, learn, and, when curious and satisfied, the learned words nothing has fired.
+(fn (cands)
+ (let (open (filter (fn (p) (= (slice p 0 5) "task/")) (names)))
+  (if (= (len open) 0) cands
+   (let (m mood)
+    (let (k (- (+ 10 (if (< 0.99 (nth m 1)) 4 0)) (+ (if (< 0.99 (nth m 0)) 4 0) (if (< (nth m 2) 500) 4 0))))
+     (let (reads (filter (fn (p) (if (= (slice p -3) ".am") (has (names) p) false)) (fold (fn (a p) (concat a (nth (trace (text p)) 1))) (list) open)))
+      (let (keep (concat (concat reads (fold (fn (a p) (concat a (refs p))) (list) reads))
+                 (concat (list "mood.am" "feel.am" "attend.am" "forget.am" "learn.am")
+                   (concat (filter (fn (p) (= (slice p 0 9) "greptide/")) cands)
+                     (if (if (< 3 (nth m 4)) (< 0.99 (nth m 1)) false) (filter (fn (p) (= (view/strength p) 0)) learned) (list))))))
+       (let (score (map (fn (p) (list p (view/strength p))) cands))
+        (filter (fn (p) (if (has keep p) true (let (s (view/strength p)) (if (< 0 s) (< (len (filter (fn (e) (< s (nth e 1))) score)) k) false)))) cands)))))))))

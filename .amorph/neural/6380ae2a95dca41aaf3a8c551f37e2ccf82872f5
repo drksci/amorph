@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"half"},{"s":"(fn (p0) (head (filter (fn (k) (= (* 2 k) (+ (len p0) 1))) (range (+ (len p0) 1)))))"}]},{"op":"learn","args":[{"s":"median"},{"s":"(fn (p0) (last (top (half p0) p0)))"}]}]}

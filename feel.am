@@ -1,0 +1,8 @@
+; feel: the reflex that lets the greptides fade, once for every landed term and by how much energy it cost: the dearer, the faster. Frustration and satisfaction only fade (they rise on a bounce and on a solve); fatigue is drawn towards half the bytes of learned words and curiosity towards the count of learned words nothing has fired.
+(fn (cost)
+ (let (d (if (< cost 20) 0.875 (if (< cost 100) 0.75 0.5)))
+  (list
+    (felt "frustration" (fn () (* d greptide/frustration)))
+    (felt "satisfaction" (fn () (* d greptide/satisfaction)))
+    (felt "fatigue" (fn () (+ (* d greptide/fatigue) (* (- 1 d) (fold + 0 (map (fn (p) (len (text p))) learned))))))
+    (felt "curiosity" (fn () (+ (* d greptide/curiosity) (* (- 1 d) (len (filter (fn (p) (= (view/strength p) 0)) learned)))))))))
