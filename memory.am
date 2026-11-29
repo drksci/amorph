@@ -1,0 +1,2 @@
+; memory: working memory, a ring of the last few beats. Older ones live on in git history.
+(quote ())

@@ -1,0 +1,10 @@
+; prompt: what the cortex is shown each beat. Self, body, energy, what was heard, working memory.
+(str (text "self.md")
+  "\n## Body\n" (join (map (fn (p) (str "- " (doc p))) (filter (fn (p) (not (= p "ear.md"))) (names))) "\n")
+  "\n\n## Primitives\n" (join (prims) " ")
+  "\n\n## Energy\n" energy
+  "\n\n## Heard\n" (if (= (text "ear.md") "") "(nothing)" (text "ear.md"))
+  "\n\n## Working memory, oldest first, at most " span " beats\n"
+  (if (= (len memory) 0) "(empty)"
+    (join (map (fn (m) (str "- beat " (nth m 0) ": you said " (nth m 1) " and got " (nth m 2))) memory) "\n"))
+  "\n\nSpeak one term.\n")

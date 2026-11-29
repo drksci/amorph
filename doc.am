@@ -1,0 +1,4 @@
+; doc: the line a path describes itself with, looked for in its first two lines.
+(fn (p)
+  (let (hits (filter (fn (l) (not (= (replace l ": " "") l))) (slice (lines (text p)) 0 2)))
+    (if (< 0 (len hits)) (replace (replace (replace (head hits) "// " "") "; " "") "# " "") p)))

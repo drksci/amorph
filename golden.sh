@@ -47,6 +47,32 @@ head -c 300000 /dev/urandom > "$tmp/noise"
 ./amorph step '(put "m.bin" (get "n.bin"))' >/dev/null
 is "copying a blob is a new name for one hash" "$(git rev-parse HEAD:m.bin)" "$(git rev-parse HEAD:n.bin)"
 
+# an organism: a scripted cortex stands in for the model
+cortex() { printf 'cat > "%s/prompt"; cat <<"T"\n%s\nT\n' "$tmp" "$1" > "$tmp/cortex"; AMORPH_CORTEX="sh $tmp/cortex" ./amorph step beat; }
+age=$(./amorph run gen)
+cortex '(use "mouth" "hello")' | grep -q '^hello$' && ok "a thought reaches the mouth" || die "mouth silent"
+is "the beat is remembered" "$(./amorph run '(nth (nth memory 0) 1)')" '(use "mouth" "hello")'
+is "a beat ages the world" "$(./amorph run gen)" "$((age + 1))"
+echo "what is fib 10?" | ./amorph put ear.md >/dev/null
+cortex '(fib 10)' >/dev/null
+grep -q "what is fib 10?" "$tmp/prompt" && ok "what was said to the ear is in the prompt" || die "not heard"
+is "hearing is consumed" "$(git show HEAD:ear.md)" ""
+is "the result is remembered" "$(./amorph run '(nth (nth memory 1) 2)')" "(ok 55)"
+cortex '(put "organ/clock.ts" "export default () => 42;")' >/dev/null
+cortex '(use "clock")' >/dev/null
+is "it grows an organ and uses it" "$(./amorph run '(nth (nth memory 3) 2)')" "(ok 42)"
+cortex '(((' >/dev/null
+./amorph run '(nth (nth memory 4) 2)' | grep -q '^(error' && ok "a wrong thought is a remembered error" || die "error lost"
+echo "stay up" | ./amorph put ear.md >/dev/null
+first=$(git rev-parse HEAD~5)
+for i in 1 2 3 4 5 6; do echo more | ./amorph put ear.md >/dev/null; cortex "$i" >/dev/null; done
+is "working memory is a ring" "$(./amorph run '(len memory)')" "$(./amorph run span)"
+is "what fell off the ring is still in history" "$(AMORPH_AT=$first ./amorph run '(nth (nth memory 0) 1)')" '(use "mouth" "hello")'
+while [ "$(./amorph run energy)" -gt 0 ]; do cortex 0 >/dev/null; done
+is "out of energy, it sleeps" "$(cortex 0)" "nothing changed"
+echo wake | ./amorph put ear.md >/dev/null
+cortex 1 | grep -q README && ok "being spoken to wakes it" || die "did not wake"
+
 # lazy: a bare clone with no blobs fetches only what a run touches
 git clone -q --bare "$here" "$tmp/origin.git" && git -C "$tmp/origin.git" config uploadpack.allowFilter true
 git clone -q --bare --filter=blob:none "file://$tmp/origin.git" "$tmp/lazy.git" 2>/dev/null && cd "$tmp/lazy.git"

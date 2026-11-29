@@ -50,7 +50,7 @@ const blob = (p: string) => world[p] ? (blobs[world[p].hash] ??= git(['cat-file'
 let digest: string | null = null;
 const now = (p: string) => p === ''
   ? (digest ??= blobHash(Object.keys(world).sort().map(k => k + ' ' + world[k].hash).join('\n')))
-  : world[p]?.hash ?? null;
+  : world[p]?.hash ?? null;   // '!' is never a path, so a trace that used an organ never matches again
 
 // ---- source <-> data ----
 const S = (sym: string): Sym => ({ sym });
@@ -183,7 +183,7 @@ async function evaluate(src: string, stack: string[] = []): Promise<Result> {
   }
   const ctx: Ctx = { trace: {}, stack };
   const value = await run(code, [], ctx);
-  if (pure(value)) await git(['update-ref', ref, await store(JSON.stringify({ deps: ctx.trace, value: show(value) }))]);
+  if (pure(value) && !('!' in ctx.trace)) await git(['update-ref', ref, await store(JSON.stringify({ deps: ctx.trace, value: show(value) }))]);
   return { value, deps: ctx.trace, key, text, hit: false };
 }
 
@@ -195,6 +195,7 @@ const prims: Record<string, Function> = {
   '<': P((a: number, b: number) => a < b), '=': P((a: Value, b: Value) => show(a) === show(b)), not: P((a: Value) => a === false),
   list: P((...a: Value[]) => a), cons: P((a: Value, l: Value[]) => [a, ...l]),
   head: P((l: Value[]) => l[0]), tail: P((l: Value[]) => l.slice(1)), len: P((l: Value[]) => l.length),
+  nth: P((l: Value[], i: number) => l[i] ?? false),
   map: (ctx: Ctx, f: Value, l: Value[]) => Promise.all(l.map(x => apply(f, [x], ctx))),
   filter: async (ctx: Ctx, f: Value, l: Value[]) => {
     const keep = await Promise.all(l.map(x => apply(f, [x], ctx)));
@@ -207,6 +208,17 @@ const prims: Record<string, Function> = {
   replace: P((s: string, a: string, b: string) => s.split(a).join(b)),
   show: P(show), read: P(read), code: P((x: Value) => JSON.stringify(compile(x))),
   eval: (ctx: Ctx, x: Value) => run(compile(x), [], ctx),
+  // try runs source that may be wrong, and returns (ok value) or (error message) either way.
+  try: async (ctx: Ctx, src: string) => {
+    try { return [S('ok'), await run(compile(read(src)), [], ctx)]; } catch (e: any) { return [S('error'), e.message]; }
+  },
+  // use reaches an organ: host code at organ/<name>.ts, the one place anything gets in or out.
+  use: async (ctx: Ctx, n: string, ...a: Value[]) => {
+    ctx.trace['!'] = 'organ';
+    return (await apply(await get(`organ/${n}.ts`, ctx), a, ctx)) ?? false;
+  },
+  prims: () => Object.keys(prims).sort(),
+  concat: P((...l: Value[][]) => l.flat()),
   names: (ctx: Ctx) => { ctx.trace[''] = now(''); return Object.keys(world).sort(); },
   get: (ctx: Ctx, p: string) => get(p, ctx),
   text: (ctx: Ctx, p: string) => { ctx.trace[p] = now(p); return blob(p); },
@@ -216,13 +228,14 @@ const prims: Record<string, Function> = {
 
 // ---- value -> mutation ----
 // A term cannot write. It returns (put path content) values and step applies them, in order,
-// as one commit. Content that is a function is called in the world the earlier puts made.
+// as one commit, wherever they sit in the value. Content that is a function is called in the world the earlier puts made.
 // A string or a byte stream is stored as it is, a handle is reused, anything else goes through the codec.
 const isPut = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'put';
+const puts = (x: Value): Value[][] => isPut(x) ? [x] : Array.isArray(x) ? x.flatMap(puts) : [];
 async function step(value: Value, message: string) {
   if (at !== 'HEAD') fail('the past is read-only');
   const changed: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
-  for (const [, p, c] of (isPut(value) ? [value] : Array.isArray(value) ? value.filter(isPut) : []) as [Sym, string, Value][]) {
+  for (const [, p, c] of puts(value) as [Sym, string, Value][]) {
     const made = isFn(c) ? await apply(c, [], ctx) : c;
     const hash = isBlob(made) ? made.blob
       : await store(typeof made === 'string' || isBytes(made) ? made : ((await codecOf(p, ctx))?.encode ?? show)(made));
