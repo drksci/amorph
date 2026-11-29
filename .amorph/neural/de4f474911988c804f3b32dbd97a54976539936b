@@ -1,0 +1,11 @@
+route := fun start goal see => (bfs goal see 1000 [[start]] [start]).reverse
+where
+  bfs (goal : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+    | 0, _, _ => []
+    | _ + 1, [], _ => []
+    | n + 1, [] :: queue, seen => bfs goal see n queue seen
+    | n + 1, (p :: rest) :: queue, seen =>
+      if p = goal then p :: rest
+      else
+        let next := [0, 1, 2, 3].filter (fun d => (see p).contains d && !seen.contains (Amorph.Maze.step p d))
+        bfs goal see n (queue ++ next.map (fun d => Amorph.Maze.step p d :: p :: rest)) (seen ++ next.map (fun d => Amorph.Maze.step p d))

@@ -1,0 +1,1 @@
+fun start goal see => (Amorph.Words.walk start goal see).length - 1

@@ -1,0 +1,13 @@
+fun start goal see => go 1000 goal see [start] [start] 0
+where
+  go : Nat → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat → Nat
+    | 0, _, _, _, _, _ => 0
+    | n + 1, g, s, fr, vis, d =>
+      if fr.contains g then d
+      else if fr.isEmpty then 0
+      else
+        let ext := fr.foldl (fun (acc : List Amorph.Maze.Pos × List Amorph.Maze.Pos) (p : Amorph.Maze.Pos) =>
+          (s p).foldl (fun (a : List Amorph.Maze.Pos × List Amorph.Maze.Pos) (dir : Nat) =>
+            let q := Amorph.Maze.step p dir
+            if a.2.contains q then a else (q :: a.1, q :: a.2)) acc) ([], vis)
+        go n g s ext.1 ext.2 (d + 1)

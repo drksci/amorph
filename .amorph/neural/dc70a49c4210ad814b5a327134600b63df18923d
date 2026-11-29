@@ -1,0 +1,10 @@
+fun start goal see => go goal see 64 [start] [start] 0
+where
+  go (goal : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat → Nat
+    | 0, _, _, _ => 0
+    | _ + 1, [], _, _ => 0
+    | n + 1, f, vis, d =>
+      if f.elem goal then d
+      else
+        let nx := f.foldl (fun acc p => (see p).foldl (fun a dir => let q := Amorph.Maze.step p dir; if a.elem q || vis.elem q then a else q :: a) acc) []
+        go goal see n nx (nx ++ vis) (d + 1)

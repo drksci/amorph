@@ -1,0 +1,15 @@
+fun start goal see =>
+  bfs goal see 400 [[start]] [start]
+where
+  bfs (goal : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | 0, _, _ => []
+  | _ + 1, [], _ => []
+  | n + 1, (path :: queue), seen =>
+    match path with
+    | [] => []
+    | cur :: _ =>
+      if cur = goal then path.reverse
+      else
+        let next := [0, 1, 2, 3].filter (fun d => (see cur).contains d && !seen.contains (Amorph.Maze.step cur d))
+        let cells := next.map (fun d => Amorph.Maze.step cur d)
+        bfs goal see n (queue ++ cells.map (fun c => c :: path)) (seen ++ cells)

@@ -1,0 +1,10 @@
+fun start goal see => (go 4000 start goal see [start]).getD [start]
+where
+  go : Nat → Amorph.Maze.Pos → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos → Option (List Amorph.Maze.Pos)
+    | 0, _, _, _, _ => none
+    | n + 1, p, g, s, vis =>
+      if p = g then some [p]
+      else (s p).findSome? fun d =>
+        let q := Amorph.Maze.step p d
+        if vis.contains q then none
+        else (go n q g s (q :: vis)).map (p :: ·)

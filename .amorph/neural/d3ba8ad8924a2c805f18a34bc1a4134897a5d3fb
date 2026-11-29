@@ -1,0 +1,13 @@
+fun start goal see => search goal see 40 [(start, [start])] [start]
+where
+  expandOne (see : Amorph.Maze.Pos → List Nat) (it : Amorph.Maze.Pos × List Amorph.Maze.Pos) (st : List Amorph.Maze.Pos × List (Amorph.Maze.Pos × List Amorph.Maze.Pos)) : List Amorph.Maze.Pos × List (Amorph.Maze.Pos × List Amorph.Maze.Pos) :=
+    (see it.1).foldl (fun acc d => let q := Amorph.Maze.step it.1 d; if acc.1.elem q then acc else (q :: acc.1, (q, q :: it.2) :: acc.2)) st
+  search (goal : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List (Amorph.Maze.Pos × List Amorph.Maze.Pos) → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+    | 0, _, _ => []
+    | _ + 1, [], _ => []
+    | n + 1, f, vis =>
+      match f.find? (fun it => it.1 == goal) with
+      | some it => it.2.reverse
+      | none =>
+        let r := f.foldl (fun st it => expandOne see it st) (vis, [])
+        search goal see n r.2 r.1

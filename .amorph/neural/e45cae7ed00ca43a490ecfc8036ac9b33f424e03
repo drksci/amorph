@@ -1,0 +1,1 @@
+fun start goal see => (Amorph.Words.route start goal see).length - 1

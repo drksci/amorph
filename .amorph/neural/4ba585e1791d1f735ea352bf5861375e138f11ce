@@ -1,0 +1,9 @@
+fun start goal see => go goal see 100 [start] [start] 0
+where
+  go (goal : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat → Nat
+  | 0, _, _, _ => 0
+  | n + 1, f, vis, d =>
+    if f.elem goal then d
+    else
+      let nxt := (((f.flatMap (fun p => (see p).map (fun k => Amorph.Maze.step p k))).filter (fun q => !(vis.elem q))).eraseDups)
+      go goal see n nxt (vis ++ nxt) (d + 1)

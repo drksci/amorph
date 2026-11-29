@@ -1,0 +1,10 @@
+fun start goal see => go goal see 200 [(start, 0)] [start]
+where
+  go (goal : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List (Amorph.Maze.Pos × Nat) → List Amorph.Maze.Pos → Nat
+  | 0, _, _ => 0
+  | _ + 1, [], _ => 0
+  | n + 1, (q, d) :: rest, vis =>
+    if q = goal then d
+    else
+      let nexts := ((see q).map (fun k => Amorph.Maze.step q k)).filter (fun p => !(vis.contains p))
+      go goal see n (rest ++ nexts.map (fun p => (p, d + 1))) (vis ++ nexts)

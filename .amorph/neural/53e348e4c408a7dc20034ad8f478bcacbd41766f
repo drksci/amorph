@@ -1,0 +1,13 @@
+fun start goal see =>
+  match search goal see 400 [start] [start] with
+  | some path => path.reverse
+  | none => [start]
+where
+  search (goal : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Option (List Amorph.Maze.Pos)
+    | 0, _, _ => none
+    | _ + 1, [], _ => none
+    | n + 1, p :: rest, seen =>
+      if p = goal then some (p :: rest)
+      else
+        ([0, 1, 2, 3].filter (fun d => (see p).contains d && !seen.contains (Amorph.Maze.step p d))).findSome? (fun d =>
+          search goal see n (Amorph.Maze.step p d :: p :: rest) (Amorph.Maze.step p d :: seen))

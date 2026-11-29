@@ -1,0 +1,18 @@
+fun start goal see =>
+  if start = goal then [start]
+  else (go goal see 400 [[start]] [start]).getD [start]
+where
+  go : Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → Nat → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → Option (List Amorph.Maze.Pos)
+    | _, _, 0, _, _ => none
+    | _, _, _ + 1, [], _ => none
+    | g, s, n + 1, fr, vis =>
+      let ext := fr.foldl (fun (acc : List (List Amorph.Maze.Pos) × List Amorph.Maze.Pos) path =>
+        match path with
+        | [] => acc
+        | p :: _ =>
+          (s p).foldl (fun a d =>
+            let q := Amorph.Maze.step p d
+            if a.2.contains q then a else ((q :: path) :: a.1, q :: a.2)) acc) ([], vis)
+      match ext.1.find? (fun path => decide (path.head? = some g)) with
+      | some path => some path.reverse
+      | none => go g s n ext.1 ext.2

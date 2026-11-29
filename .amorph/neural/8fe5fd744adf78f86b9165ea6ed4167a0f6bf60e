@@ -1,0 +1,12 @@
+fun start goal see => go see goal 1000 [start] [start] 0
+where
+  add (seen : Amorph.Maze.Pos × Amorph.Maze.Pos) (q : Amorph.Maze.Pos) : Amorph.Maze.Pos × Amorph.Maze.Pos :=
+    if seen.2.elem q then seen else (q :: seen.1, q :: seen.2)
+  go (see : Amorph.Maze.Pos → List Nat) (goal : Amorph.Maze.Pos) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat → Nat
+    | 0, _, _, _ => 0
+    | _ + 1, [], _, _ => 0
+    | n + 1, f, vis, d =>
+      if f.elem goal then d
+      else
+        let r := f.foldl (fun acc p => ((see p).map (Amorph.Maze.step p)).foldl add acc) ([], vis)
+        go see goal n r.1 r.2 (d + 1)
