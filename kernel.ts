@@ -311,7 +311,66 @@ const prims: Record<string, Function> = {
 // runs outside, with what was put on stdin.
 const isPut = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'put';
 const calls = { neural: 0, tool: 0 };
+// dev/lean sends a Lean command to one long-running `lake exe repl`, started when first needed in
+// lean/ (or $AMORPH_LEAN_DIR). Every command runs in the same base environment, which has
+// `import Amorph` and a heartbeat cap, so commands do not leak into each other. Words that would
+// escape totality or the sandbox are refused before the REPL sees them. Lean is deterministic for
+// a fixed toolchain, so a reply is kept under the hash of the command and never computed twice.
+// A call that outruns deviceMs kills the REPL; the next call starts a fresh one.
+const leanBanned = /(?<![\w#])(partial|unsafe|sorry|axiom|IO)(?!\w)|#exit/;
+let repl: { send: (cmd: object) => Promise<any>; stop: () => void; base: number } | null = null;
+let leanQueue: Promise<unknown> = Promise.resolve();
+async function leanStart() {
+  const dir = process.env['AMORPH_LEAN_DIR'] || join(root, 'lean'), lake = join(process.env['HOME'] ?? '', '.elan/bin/lake');
+  if (!(await readdir(dir).catch(() => null)) || !(await readFile(lake).catch(() => null))) fail(`dev/lean: no Lean toolchain (needs ${lake} and ${dir})`);
+  const child = spawn(lake, ['exe', 'repl'], { cwd: dir, env: { ...process.env, PATH: `${dirname(lake)}:${process.env['PATH']}` }, stdio: ['pipe', 'pipe', 'pipe'] });
+  // The REPL must not keep the kernel alive, and must not outlive it.
+  child.unref();
+  for (const pipe of [child.stdin, child.stdout, child.stderr]) (pipe as any).unref?.();
+  process.once('exit', () => child.kill('SIGKILL'));
+  let buf = '', wake: (() => void) | null = null;
+  child.stdout.on('data', d => { buf += d; wake?.(); });
+  child.stderr.on('data', () => {});
+  child.on('error', () => {});
+  const send = async (cmd: object) => {
+    child.stdin.write(JSON.stringify(cmd) + '\n\n');
+    let at: number;
+    while ((at = buf.indexOf('\n\n')) < 0) {
+      if (child.exitCode !== null) fail('dev/lean: the REPL exited');
+      await new Promise<void>(r => { wake = r; child.once('exit', r); });
+    }
+    const text = buf.slice(0, at); buf = buf.slice(at + 2);
+    return JSON.parse(text);
+  };
+  const stop = () => { child.kill('SIGKILL'); repl = null; };
+  const first = await send({ cmd: 'import Amorph\nset_option maxHeartbeats 200000' });
+  if (typeof first.env !== 'number') { stop(); fail('dev/lean: could not load Amorph: ' + JSON.stringify(first)); }
+  return { send, stop, base: first.env as number };
+}
+async function lean(sent: string | Bytes) {
+  let cmd = '';
+  if (typeof sent === 'string') cmd = sent; else for await (const part of sent) cmd += Buffer.from(part).toString();
+  const banned = cmd.match(leanBanned);
+  if (banned) return JSON.stringify({ error: `refused: ${banned[1] ?? banned[0]} is not allowed in Lean words` });
+  const key = blobHash(cmd), cached = await kept('lean', key);
+  if (typeof cached === 'string') return cached;
+  const run = async () => {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const work = (async () => { repl ??= await leanStart(); return repl.send({ cmd, env: repl.base }); })();
+      work.catch(() => {});
+      const reply = await Promise.race([work, new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error(`dev/lean: timed out after ${limits.deviceMs} ms`)), limits.deviceMs); })]);
+      return JSON.stringify(reply, null, 1);
+    } catch (e) { repl?.stop(); throw e; } finally { clearTimeout(timer); }
+  };
+  const turn = leanQueue.then(run, run);
+  leanQueue = turn.catch(() => {});
+  const reply = await turn;
+  await keep('lean', key, reply);
+  return reply;
+}
 async function device(name: string, sent: string | Bytes) {
+  if (name === 'lean') return lean(sent);
   const wired = process.env['AMORPH_' + name.toUpperCase()] || ((await kept('dev', name)) ?? '').trim();
   const tool = name === 'neural' ? undefined : Object.keys(world).find(p => p === 'tool/' + name || p.startsWith(`tool/${name}.`));
   if (!wired && !tool) fail(`dev/${name} is not connected. Put the command that answers it in .amorph/dev/${name}`);

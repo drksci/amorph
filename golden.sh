@@ -242,5 +242,18 @@ rm -f task/route.claim route.am bfs.am
 rm -f task/walk.claim walk.am wall.am
 echo '{"steps":50000,"neuralPerDay":0}' > .amorph/limits.json
 n '(out "capped")' 2>&1 | grep -q 'daily call limit reached' && ok "past the daily cap the model is not called" || die "daily cap"
+# lean: dev/lean sends a command to one Lean REPL. Needs the toolchain; the scratch copy uses the project beside golden.sh.
+if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
+  # lake itself calls git, so the lean device runs with the real one.
+  export AMORPH_LEAN_DIR="$here/lean"
+  lean() { PATH="${PATH#$tmp/nogit:}" ./amorph step "(put \"dev/lean\" \"$1\")" >"$tmp/lean.out" 2>&1 || cat "$tmp/lean.out" >&2; cat dev/lean; }
+  lean 'def double (n : Nat) : Nat := n + n\n#eval double 21' | grep -q '"data": "42"' && ok "a total def runs through dev/lean" || die "lean eval"
+  lean 'def bad : Nat := \"x\"' | tr -d ' \n' | grep -q '"severity":"error".*"pos":{"line":1' && ok "a Lean error comes back with its position" || die "lean error"
+  lean 'partial def loop (n : Nat) : Nat := loop n' | grep -q 'refused: partial' && ok "a partial def is refused before the REPL" || die "partial allowed"
+  n=$(ls .amorph/lean | wc -l)
+  lean 'def double (n : Nat) : Nat := n + n\n#eval double 21' | grep -q '"data": "42"' && [ "$(ls .amorph/lean | wc -l)" = "$n" ] && ok "the same command is answered from the cache" || die "lean cache"
+else
+  ok "lean checks skipped: no toolchain"
+fi
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
 echo "golden"
