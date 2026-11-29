@@ -1,12 +1,9 @@
-; learn: add a word. The body is source text or a quoted term: (learn "double" "(fn (x) (* x 2))") or (learn "double" '(fn (x) (* x 2))), and a quoted term cannot have unbalanced parentheses. It makes double a name from the next term on. Source must be sound, but for naming the word itself (a word may call itself). When it is not, and a word mend.am has been learned, mend gets the first try at it (a mended source is kept only if it is sound); when its only fault is missing or extra ) at the end, balance evens it; otherwise learn fails and says what is wrong and where the parentheses go wrong. A word a law already reads can be replaced only by one whose bytecode is no larger: the laws keep it right, and this keeps it from growing.
+; learn: add a word. The body is source text or a quoted term: (learn "double" "(fn (x) (* x 2))") or (learn "double" '(fn (x) (* x 2))), and a quoted term cannot have unbalanced parentheses. It makes double a name from the next term on. Source must be sound, but for naming the word itself (a word may call itself); when it is not, learn fails with what sound says. A word a law already reads can be replaced only by one whose bytecode is no larger: the laws keep it right, and this keeps it from growing.
 (fn (name g)
- (let (given (if (= (str g) g) g (show g)))
- (let (ok (fn (s) (let (v (sound s)) (if (= v true) true (= v (str "unknown name: " name))))))
-  (let (source (if (ok given) given
-   (let (r (if (has (names) "mend.am") (try (str "((get \"mend.am\") " (show given) ")")) (list 'error)))
-    (if (if (= (head r) 'ok) (ok (str (nth r 1))) false) (str (nth r 1)) (balance given)))))
-   (if (not (ok source))
-    (fail (str name " is not sound: " (sound given) "; " (parens given)))
+ (let (source (if (= (str g) g) g (show g)))
+  (let (v (sound source))
+   (if (if (= v true) false (not (= v (str "unknown name: " name))))
+    (fail v)
     (let (p (str name ".am"))
      (if (if (has (names) p)
            (if (< (len (code (read (text p)))) (len (code (read source))))
@@ -14,4 +11,4 @@
              false)
            false)
        (fail (str name " is held by a law and the new body is larger"))
-       (put p (str "; " name ": learned.\n" source "\n")))))))))
+       (put p (str "; " name ": learned.\n" source "\n"))))))))

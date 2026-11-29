@@ -1,8 +1,0 @@
-; balance: source with its parentheses evened at the end, when that is all that is wrong: the missing ) are added, or the extra ) at the very end taken off. Parentheses in strings are counted too, so it is a guess, and learn keeps it only if it then reads.
-(fn (src)
- (let (d (- (len (split src "(")) (len (split src ")"))))
-  (let (rep (fn (self n) (if (< n 1) "" (str ")" (self self (- n 1))))))
-   (if (< 0 d) (str src (rep rep d))
-    (if (< d 0)
-     (if (= (slice src d) (rep rep (- 0 d))) (slice src 0 d) src)
-     src)))))

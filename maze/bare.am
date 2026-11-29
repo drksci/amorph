@@ -1,2 +1,0 @@
-; maze/bare: source with every "(", ")", space and newline taken out, so two sources are equal here when they differ only in where their parentheses and whitespace go.
-(fn (s) (fold (fn (a c) (join (split a c) "")) s (list "(" ")" " " "\n")))

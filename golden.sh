@@ -71,6 +71,7 @@ is "a reply can be JSON, saying a known word by name" "$(n '{"terms":[{"name":"o
 printf 'cat >/dev/null; cp "$AMORPH_SCHEMA" "%s/schema"; echo 1\n' "$tmp" > "$tmp/neural"
 AMORPH_NEURAL="sh $tmp/neural" ./amorph step turn >/dev/null 2>&1
 grep -q '"terms"' "$tmp/schema" && ! grep -q '"out"' "$tmp/schema" && ok "the schema reaches the device, without words not yet procedural" || die "schema"
+grep -q '"pattern":"^\[^()\]\*\$"' "$tmp/schema" && ok "and a string in it cannot hold parentheses, so code is a tree" || die "schema pattern"
 printf 'what is fib 10?\n\n(fib 10)\n' | ./amorph put dev/stdin >/dev/null 2>&1
 n '1' >/dev/null 2>&1
 grep -q "what is fib 10?" "$tmp/prompt" && die "input leaked into the prompt" || ok "input is not in the prompt, only its address"
@@ -91,10 +92,11 @@ grep -q '^; = (ok 55)$' "$tmp/prompt" && ok "and is shown with what it evaluates
 is "an item is a name that evaluates" "$(./amorph run "tmp/$site")" "55"
 n '(tool "clock.sh" "echo 42")' >/dev/null 2>&1
 is "a tool runs outside and is reached through its path" "$(n '(list (put "dev/clock" "") (fn () (out (text "dev/clock"))))' 2>/dev/null)" "42"
-n '(learn "half" "(fn (x) (* x 0.5)))")' >/dev/null 2>&1
-is "learn evens a ) too many at the end" "$(./amorph run '(half 8)')" "4"
 n '(learn "bent" "(fn (x) (+ x 1)) x)")' >/dev/null 2>&1
-err | grep -q 'bent is not sound: .*a ) at character' && ok "and says where the parentheses go wrong when it cannot" || die "no paren diagnosis"
+err | grep -q '("unexpected )"))$' && ok "learn of unsound source fails with what sound says, and nothing else" || die "learn unsound"
+[ -f bent.am ] && die "bent landed" || ok "and the word is not learned"
+n '(learn "half" "(fn (x) (* x 0.5)))")' >/dev/null 2>&1
+[ -f half.am ] && die "extra ) was evened" || ok "an extra ) is not evened"
 n '(learn "double" "(fn (x) (* x 2))")' >/dev/null 2>&1
 n '(double 21)' >/dev/null 2>&1
 is "a word learned in one turn is spoken in the next" "$(./amorph run "$(last)")" "42"
@@ -104,11 +106,6 @@ n '{"terms":[{"name":"learn","args":[{"s":"quad"},{"op":"quote","args":[[{"ref":
 is "a JSON reply carries a body as a quoted tree" "$(./amorph run '(quad 2)')" "8"
 
 # fibres: the terms of one reply fly together and land or bounce on their own
-is "prose around fenced code is not taken for terms" "$(n 'Here:
-```lisp
-(out "fenced")
-```
-done' 2>/dev/null)" "fenced"
 is "one reply, two fibres: one lands" "$(n '(out "one")
 (nope 1)' 2>/dev/null)" "one"
 err | grep -q '(bounced "(nope 1)" ("unknown name: nope"))' && ok "and the other bounces to dev/stderr" || die "no bounce"
@@ -130,8 +127,15 @@ n '(list (put "note.md" "x") (put "window.am" "0"))' >/dev/null 2>&1
 err | grep -q 'buffer-fits-window' && ok "and the law is named on dev/stderr" || die "no stderr"
 
 # a reply lands, or loops back
+tree() { ./amorph ls | grep -v -e ' dev/' -e ' greptide/' -e ' stages.txt$' -e ' README.md$' -e '(fingerprint)'; }
+tree > "$tmp/before"
 n '(nope (fib 1 2)' >/dev/null 2>&1
-err | grep -q 'missing )' && ok "a reply that does not parse bounces whole" || die "unparsed"
+a=$(./amorph run '(address "(nope (fib 1 2)")')
+is "a reply that does not read bounces whole, as one node with the address of the reply" "$(tail -n +2 dev/stderr)" "(malformed #$a \"missing )\")"
+tree | cmp -s - "$tmp/before" && ok "and changes nothing else in the tree" || die "malformed reply changed the tree"
+[ "$(wc -l < dev/stderr)" = 2 ] && ok "one entry after the streak line" || die "more than one entry"
+n '(a) (b' >/dev/null 2>&1
+grep -c '^(malformed #' dev/stderr | grep -q '^1$' && ok "a reply of several terms with one unread is still one node" || die "malformed split"
 n '(fib 1 2)' >/dev/null 2>&1
 err | grep -q 'fib takes 1, was given 2' && ok "so does one that is unsound" || die "unsound"
 n '(fib 3)' >/dev/null 2>&1
@@ -234,36 +238,6 @@ is "a steps that counts a breadth-first route is" "$(./amorph run '(head (trace 
 rm -f task/steps.claim steps.am
 rm -f task/route.claim route.am bfs.am
 rm -f task/walk.claim walk.am wall.am
-# mend: broken source taken from real replies, and a word that repairs it
-cp maze/mend.claim task/mend.claim
-cat > mend.am <<'T'
-; mend: learned.
-(fn (src)
- (let (ps (split src ")"))
-  (let (d (- (len (split src "(")) (len ps)))
-   (let (good (fn (c) (let (v (sound c)) (if (= v true) true (= (slice v 0 14) "unknown name: ")))))
-    (let (ends (tail (fold (fn (a p) (cons (+ (head a) (len p) 1) a)) (list -1) ps)))
-     (let (find (fn (self l)
-                 (if (= (len l) 0) src
-                  (let (p (head l))
-                   (let (c (if (< d 0) (str (slice src 0 p) (slice src (+ p 1)) ) (str (slice src 0 p) ")" (slice src p))))
-                    (if (< p 0) (self self (tail l)) (if (good c) c (self self (tail l)))))))))
-      (find find ends)))))))
-T
-is "a hand-made mend repairs the broken words of maze/broken: they read and find shortest ways" "$(./amorph run '(head (trace (text "task/mend.claim")))')" "(ok true)"
-printf '; mend: learned.\n(fn (src) src)\n' > mend.am
-[ "$(./amorph run '(head (trace (text "task/mend.claim")))')" != "(ok true)" ] && ok "a mend that gives the source back is not a repair" || die "identity mend passed"
-printf '; mend: learned.\n(fn (src) (str "(fn (start goal see) (fold (fn (a x) (cons x a)) (list) (bfs (list (list start)) (str \\"|\\" (show start) \\"|\\") goal see)))"))\n' > mend.am
-[ "$(./amorph run '(head (trace (text "task/mend.claim")))')" != "(ok true)" ] && ok "nor is a mend that gives one right route for every case (it may only move parentheses)" || die "fixed mend passed"
-printf '; mend: learned.\n(fn (src) (str src ") "))\n' > mend.am
-./amorph step '(learn "fixa" "(fn (x) (* x 2)")' >/dev/null 2>&1
-is "learn takes the source mend gives when it is sound" "$(tr -d '\n' < fixa.am)" '; fixa: learned.(fn (x) (* x 2)) '
-./amorph step '(learn "fixb" "(fn (x) (list x (* x 2)")' >/dev/null 2>&1
-is "and when it is not, balance still evens the end" "$(tr -d '\n' < fixb.am)" '; fixb: learned.(fn (x) (list x (* x 2)))'
-printf '; mend: learned.\n(fn (src) (fail "no"))\n' > mend.am
-./amorph step '(learn "fixc" "(fn (x) (* x 2)")' >/dev/null 2>&1
-is "a mend that fails does not stop learn" "$(./amorph run '(fixc 4)')" "8"
-rm -f mend.am fixa.am fixb.am fixc.am task/mend.claim
 echo '{"steps":50000,"neuralPerDay":0}' > .amorph/limits.json
 n '(out "capped")' 2>&1 | grep -q 'daily call limit reached' && ok "past the daily cap the model is not called" || die "daily cap"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"

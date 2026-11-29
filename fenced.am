@@ -1,6 +1,0 @@
-; fenced: the code in a reply. If it holds ``` fences, only what they hold, in order, each without its first line (the fence's own line, which may name a language); otherwise the reply whole.
-(fn (said)
- (let (parts (split said "```"))
-  (if (< (len parts) 3) said
-   (head (fold (fn (a part) (list (if (nth a 1) (str (head a) "\n" (join (tail (lines part)) "\n")) (head a)) (not (nth a 1))))
-               (list "" false) parts)))))

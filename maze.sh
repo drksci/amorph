@@ -33,7 +33,7 @@ for name in "$@"; do
     before=$(energy); t0=$(date +%s)
     ./amorph step turn >/dev/null 2>>run.err || true
     printf '%s\tturn\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(( $(date +%s) - t0 ))" "$(energy)" "$(calls)" "$(open && echo no || echo yes)" \
-      "$(tr '\n\t' '  ' < dev/neural | cut -c1-1500)" "$(tr '\n\t' '  ' < dev/stderr | cut -c1-600)" >> log.tsv
+      "$(tr '\n\t' '  ' < dev/neural | cut -c1-1500)" "$(tr '\n\t' '  ' < dev/stderr | tail -c 600)" >> log.tsv
     [ "$(energy)" = "$before" ] && break   # a reply that spends nothing changes nothing: the same prompt would come again
   done
   ok=yes; open && ok=no; [ $ok = yes ] && [ "$how" = - ] && how=model
