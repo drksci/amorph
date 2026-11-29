@@ -138,6 +138,18 @@ is "the buffer is a ring" "$(./amorph run '(len buffer)')" "$(./amorph run windo
 is "tmp holds exactly the terms in the ring, one file per distinct term" "$(ls tmp | wc -l | tr -d ' ')" "$(./amorph run buffer | tr -d '()"' | tr ' ' '\n' | sort -u | wc -l | tr -d ' ')"
 grep -q "; turn.am" "$tmp/prompt" && ! grep -qi "you are" "$tmp/prompt" && ok "the prompt is the tree's own source, with no prose" || die "prose in prompt"
 grep -rq "$tmp" . --exclude-dir=.amorph && die "the tree mentions its wiring" || ok "nothing in the tree says what answers"
+# tasks: a claim that is not yet true, a reward when it becomes true, and a law after
+mkdir -p task && echo "(= (twice 4) 8)" > task/twice.claim
+n '4' >/dev/null 2>&1
+grep -q '^; task/twice.claim$' "$tmp/prompt" && ok "an open task is in the prompt" || die "task not shown"
+strength() { ./amorph run "(nth (head (filter (fn (e) (= (head e) \"$1\")) use)) 1)"; }
+before=$(strength learn)
+n '(learn "twice" "(fn (x) (* x 2))")' >/dev/null 2>&1
+[ ! -f task/twice.claim ] && [ -f law/twice.am ] && ok "a reply that makes the claim true turns the task into a law" || die "task not solved"
+[ $(( $(strength learn) - before )) -gt 1 ] && ok "the words that solved it gain more than use alone gives" || die "no reward"
+n '(put "twice.am" "(fn (x) x)")' >/dev/null 2>&1
+err | grep -q '("twice")' && ok "and what was solved cannot be undone" || die "solved task was broken"
+
 is "a word that has fired enough is procedural" "$(./amorph run '(has procedural "out")')" "true"
 ./amorph run schema | grep -q '"out"' && ok "and is in the schema" || die "not in schema"
 is "and can be said as an op" "$(n '{"terms":[{"op":"out","args":[{"s":"now"}]}]}' 2>/dev/null)" "now"

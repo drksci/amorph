@@ -62,6 +62,12 @@ Nothing in a reply does the learning. When a term lands, the trace of its flight
 
 A reply is structured. `schema.am` draws a JSON schema from procedural memory, with the procedural words as the only values `op` may take, and `turn` hands it to `dev/neural` beside the prompt, as the file `$AMORPH_SCHEMA`. A harness that can enforce a schema then cannot emit an op the tree has not learned. `codec/reply.ts` decodes the JSON back to terms, and `act` checks the same rule itself, so an early op bounces whatever the harness does. As words fire, the schema grows.
 
+## Tasks
+
+A task is a law that is not true yet: a claim at `task/<name>.claim`. The prompt shows the open ones. When a term lands and a claim has become true, `solve` turns the claim into a law, so what was achieved cannot be undone, and every word that term fired gains `bonus` on top of ordinary use. That is the whole of reinforcement here: the trace of the term that got the result says which words to pay.
+
+`sh experiment.sh <dir>` gives a copy of the tree a short run of tasks, one at a time, and records how many turns each takes.
+
 ## Laws
 
 A law is a term at `law/<name>.am` that must evaluate to true. A step whose resulting tree breaks one is refused whole, whoever asked for it. A step may add a law and may not change or remove one. The laws here say that every term is sound and that the buffer fits its window and points only at terms that exist.

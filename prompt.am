@@ -12,5 +12,9 @@
                    (str "; tmp/" a "\n" src "\n; = "
                      (if (has (nth seen 1) "dev/stdin") "(reads dev/stdin)" (slice (show (head seen)) 0 300))))))
                buffer) "\n")
+    (let (open (filter (fn (p) (= (slice p 0 5) "task/")) (names)))
+      (if (= (len open) 0) ""
+        (str "\n\n; tasks: claims that are not yet true. A reply that makes one true is rewarded, and the claim becomes a law.\n"
+          (join (map (fn (p) (str "; " p "\n" (text p))) open) "\n"))))
     (if (= (text "dev/stderr") "") "" (str "\n\n; dev/stderr: what did not land last turn, and why\n" (text "dev/stderr")))
     "\n\n; reply: JSON in this shape. op is for procedural words; any other word in the tree is said by name.\n" schema "\n"))

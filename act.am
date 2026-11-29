@@ -9,6 +9,6 @@
                  (let (early (filter (fn (w) (not (has procedural w))) (nth r 1)))
                    (if (< 0 (len early))
                      ((bounce t) (map (fn (w) (str w " is not procedural yet: say it by name")) early))
-                     (fibre t (fn (fired) (list (push (list t)) (strengthen fired))) (bounce t))))))
+                     (fibre t (fn (fired) (list (push (list t)) (strengthen fired 1) (fn () (solve fired)))) (bounce t))))))
              replies)
         (put "README.md" (fn () readme))))))
