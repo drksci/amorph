@@ -154,6 +154,47 @@ err | grep -q 'larger' && ok "a word a law holds cannot be replaced by a larger 
 n '(learn "twice" "(fn (x) (+ x x))")' >/dev/null 2>&1
 grep -q '(+ x x)' twice.am && ok "but one no larger can" || die "same-size replacement refused"
 
+# a maze is a device: one cell in view, never the map, the same for the same seed
+export MAZE_STATE="$tmp/maze.json"
+walk='s
+e
+e
+s
+w
+n
+n
+e
+e
+e
+s
+s
+s
+e
+w
+w
+n
+s'
+a=$(node tool/maze.mjs init 5 5 3 && printf '%s\n' "$walk" | node tool/maze.mjs | tr '\n' '|')
+b=$(node tool/maze.mjs init 5 5 3 && printf '%s\n' "$walk" | node tool/maze.mjs | tr '\n' '|')
+is "the same seed gives the same maze, and the same moves the same views" "$a" "$b"
+c=$(node tool/maze.mjs init 5 5 4 && printf '%s\n' "$walk" | node tool/maze.mjs | tr '\n' '|')
+[ "$a" != "$c" ] && ok "another seed is another maze" || die "seeds do not differ"
+is "the shortest path of the first maze is fixed by its seed" "$(node tool/maze.mjs init 10 1 1)" "9"
+node tool/maze.mjs init 9 9 5 >/dev/null
+is "a view is the open directions, the goal and the steps, and never the map" "$(printf 'n\n' | node tool/maze.mjs | wc -l | tr -d ' ')" "4"
+is "a wall costs a step and does not move" "$(printf 'n\nw\n' | node tool/maze.mjs | tail -3 | tr '\n' ' ')" "open: s goal: no steps: 3 "
+node tool/maze.mjs init 10 1 1 >/dev/null
+# a wall-follower, written by hand and run with no model: keep the right hand on the wall
+follow='(let (right (fn (d) (if (= d "n") "e" (if (= d "e") "s" (if (= d "s") "w" "n")))))
+ (let (pick (fn (view h) (let (o (split (slice (nth (lines view) 1) 6) " "))
+     (if (has o (right h)) (right h) (if (has o h) h (if (has o (right (right (right h)))) (right (right (right h))) (right (right h))))))))
+  (list (put "heading" "s") (put "dev/maze" "")
+    (map (fn (i) (list (put "heading" (fn () (pick (text "dev/maze") (text "heading")))) (put "dev/maze" (fn () (text "heading")))))
+         (quote (1 2 3 4 5 6 7 8 9 10 11 12))))))'
+./amorph step "$follow" >/dev/null 2>&1 || true
+is "a wall-follower solves the corridor with no model" "$(sed -n 3,4p dev/maze | tr '\n' ' ')" "goal: yes steps: 9"
+unset MAZE_STATE
+
 # the tree draws itself from its own code
 ./amorph run "(view/portrait 'plain)" | head -1 | grep -q ' nodes' && ok "the tree draws itself as one body, from its bytecode" || die "no portrait"
 ./amorph run "(view/stages 'plain 3)" | grep -q '^stage 1 ' && ok "and keeps a stage for every turn" || die "no stages"

@@ -1,4 +1,4 @@
-; prompt: what is put to dev/neural each turn. It holds only what a reply acts on: terms, laws, devices, tasks and the buffer. Host code, the README and addresses of files are left out, so a change to those does not change the prompt, and a reply already cached for it still answers. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same.
+; prompt: what is put to dev/neural each turn. It holds only what a reply acts on: terms, laws, devices, tasks and the buffer. Host code, the README and addresses of files are left out, so a change to those does not change the prompt, and a reply already cached for it still answers. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, what each other device last answered, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same.
 (let (acts (filter (fn (p) (if (= (slice p -3) ".am") (not (has (list "tmp/" "view") (slice p 0 4))) (has (list "dev/" "task" "tool") (slice p 0 4)))) (names)))
  (let (laws (filter (fn (p) (= (slice p 0 4) "law/")) acts))
   (let (terms (filter (fn (p) (= (slice p -3) ".am"))
@@ -16,6 +16,8 @@
                    (str "; tmp/" a "\n" src "\n; = "
                      (if (has (nth seen 1) "dev/stdin") "(reads dev/stdin)" (slice (show (head seen)) 0 300))))))
                buffer) "\n")
+    (let (devs (filter (fn (p) (if (= (slice p 0 4) "dev/") (not (has (list "dev/neural" "dev/neural.schema" "dev/stdin" "dev/stdout" "dev/stderr") p)) false)) (names)))
+      (join (map (fn (p) (str "\n\n; " p ": what this device last answered. (put \"" p "\" input) asks it again\n" (text p))) devs) ""))
     (let (open (filter (fn (p) (= (slice p 0 5) "task/")) (names)))
       (if (= (len open) 0) ""
         (str "\n\n; tasks: claims that are not yet true. A reply that makes one true is rewarded, and the claim becomes a law.\n"
