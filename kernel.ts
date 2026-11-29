@@ -430,6 +430,128 @@ async function commit(changed: string[], _message: string) {
   return changed.join(' ');
 }
 
+// ---- search: inference is the last operator tried ----
+// A task claim shaped (all (fn (c) (= (w args..) expected)) 'cases), where w is a name the tree lacks, is a
+// synthesis problem: find a body for w. Terms are built bottom-up, smallest first, over the parameters, the
+// constants 0 1 (list), the data primitives, and every function-valued word that does no I/O. Two terms that
+// give the same values across the cases are one term, and only the smaller is kept. An error is a value
+// like any other. Every bound is a fixed constant, so the search is deterministic and ends. A claim that
+// does not fit, or a search that fails, costs nothing but the search, and a failure is recorded under
+// .amorph/failed against the vocabulary it failed with, so it is not repeated until the vocabulary grows.
+const SEARCH = { candidates: 40000, size: 8, steps: 3000 };
+const ERR: Sym = S('error!');
+type Leaf = { name: string; arity: number; fnPos: Set<number>; fv: Value };
+type Term = { src: string; vec: Value[]; kinds: string };
+async function search(claimPath: string) {
+  const out = (status: string, extra: object = {}) => ({ status, size: 0, tried: 0, word: '', source: '', ...extra });
+  const claim = read(await blob(claimPath)) as any, is = (x: any, s: string) => isSym(x) && x.sym === s;
+  if (!(Array.isArray(claim) && claim.length === 3 && is(claim[0], 'all') && Array.isArray(claim[1]) && is(claim[1][0], 'fn') && claim[1][1].length === 1
+    && Array.isArray(claim[2]) && is(claim[2][0], 'quote') && Array.isArray(claim[2][1]))) return out('skip');
+  const cv = claim[1][1][0].sym, body = claim[1][2], unknown = new Set<string>(), bound = new Set<string>([cv]);
+  const walk = (x: any): void => {
+    if (isSym(x)) { if (!(x.sym in prims) && !['fn', 'let', 'if', 'quote'].includes(x.sym)) unknown.add(x.sym); return; }
+    if (!Array.isArray(x) || is(x[0], 'quote')) return;
+    if (is(x[0], 'fn') && Array.isArray(x[1])) x[1].forEach((p: any) => bound.add(p.sym));
+    if (is(x[0], 'let') && Array.isArray(x[1]) && isSym(x[1][0])) bound.add(x[1][0].sym);
+    x.forEach(walk);
+  };
+  walk(body);
+  const missing = [...unknown].filter(n => !bound.has(n) && !where(n));
+  if (missing.length !== 1 || !Array.isArray(body) || body.length !== 3 || !is(body[0], '=')) return out('skip');
+  const W = missing[0], mentions = (x: any): boolean => isSym(x) ? x.sym === W : Array.isArray(x) && x.some(mentions);
+  const [call, want] = Array.isArray(body[1]) && is(body[1][0], W) ? [body[1], body[2]] : [body[2], body[1]];
+  if (!Array.isArray(call) || !is(call[0], W) || mentions(want) || call.slice(1).some(mentions)) return out('skip');
+  const cases = claim[2][1] as Value[], at = async (e: Value, q: Value) => {
+    const f = await flight(show([[S('fn'), [S(cv)], e], [S('quote'), q]]));
+    return f.error ? fail(f.error) : f.value!;
+  };
+  let args: Value[][], target: Value[];
+  try {
+    args = await Promise.all(call.slice(1).map((a: Value) => Promise.all(cases.map(q => at(a, q)))));
+    target = await Promise.all(cases.map(q => at(want as Value, q)));
+  } catch { return out('skip'); }
+  // the vocabulary: data primitives, and each word that is a function and reaches no I/O, even through other words
+  const reach = (c: any, to: Set<string>): void => {
+    if (Array.isArray(c) && c[0] !== 'k') { if ((c[0] === 'p' || c[0] === '@') && typeof c[1] === 'string') to.add(c[1]); c.forEach(x => reach(x, to)); }
+  };
+  const calledParams = (c: any, depth: number, n: number, to: Set<number>): void => {
+    if (!Array.isArray(c) || c[0] === 'k') return;
+    if (c[0] === 'fn') return calledParams(c[2], depth + c[1], n, to);
+    if (c[0] === 'ap' && c[1][0] === 'v' && c[1][1] - depth < n && c[1][1] >= depth) to.add(n - 1 - (c[1][1] - depth));
+    c.forEach(x => calledParams(x, depth, n, to));
+  };
+  const IO = new Set(['put', 'fibre', 'text', 'names', 'get', 'hash', 'decode', 'eval', 'trace', 'sound', 'fail']);
+  const codes: Record<string, Code> = {}, uses: Record<string, Set<string>> = {};
+  for (const p of Object.keys(world).sort().filter(p => /^[^/]+\.am$/.test(p))) {
+    const c = compile(read(await blob(p))), w = p.slice(0, -3);
+    if (c[0] === 'fn' && c[1] > 0 && w !== W) { codes[w] = c; reach(c, uses[w] = new Set()); }
+  }
+  for (let again = true; again;) {
+    again = false;
+    for (const w in codes) if ([...uses[w]].some(u => IO.has(u) || (u in uses && !codes[u]))) { delete codes[w]; again = true; }
+  }
+  const data: [string, number][] = [['+', 2], ['-', 2], ['*', 2], ['<', 2], ['=', 2], ['cons', 2], ['head', 1], ['len', 1], ['list', 1], ['slice', 2], ['slice', 3], ['str', 2], ['split', 2], ['if', 3]];
+  const leaves: Leaf[] = [...data.map(([name, arity]) => ({ name, arity, fnPos: new Set<number>(), fv: prims[name] ?? false })),
+    ...Object.keys(codes).map(name => {
+      const fnPos = new Set<number>();
+      calledParams(codes[name][2], 0, codes[name][1], fnPos);
+      return { name, arity: codes[name][1] as number, fnPos, fv: { n: codes[name][1], body: codes[name][2], env: [] } as Closure };
+    })];
+  const fnLeaves = leaves.filter((l, i) => l.name !== 'if' && leaves.findIndex(m => m.name === l.name) === i);
+  const sig = blobHash(JSON.stringify([SEARCH, leaves.map(l => l.name + l.arity + (world[l.name + '.am']?.hash ?? ''))]));
+  const failed = blobHash(blobHash(await blob(claimPath)) + ' ' + sig);
+  if (await kept('failed', failed) !== null) return out('cached');
+  const key = (vec: Value[]) => vec.map(show).join('\u0001'), goal = key(target), seen = new Set<string>();
+  const vals: Term[][] = [[], []], ctx: Ctx = { trace: {}, stack: [] };
+  let tried = 0, win: { src: string; size: number } | undefined;
+  // what a value is, by kind, per case. A function applied to a kind of argument that has failed three times and never worked is not tried again.
+  const kinds = (vec: Value[]) => vec.map(v => v === ERR ? 'e' : Array.isArray(v) ? 'l' : typeof v === 'number' ? 'n' : typeof v === 'string' ? 's' : typeof v === 'boolean' ? 'b' : 'f').join('');
+  const misses: Record<string, [number, number]> = {};
+  const add = (size: number, src: string, vec: Value[]) => {
+    const k = key(vec);
+    if (seen.has(k) || vec.every(v => v === ERR)) return;
+    seen.add(k);
+    vals[size].push({ src, vec, kinds: kinds(vec) });
+    if (k === goal && !win) win = { src, size };
+  };
+  const params = args.map((_, i) => 'p' + i);
+  args.forEach((vec, i) => add(1, params[i], vec));
+  for (const [src, v] of [['0', 0], ['1', 1], ['(list)', []]] as [string, Value][]) add(1, src, cases.map(() => v));
+  const apply1 = async (leaf: Leaf, a: Value[]): Promise<Value> => {
+    if (leaf.name === 'if') return a[0] === ERR ? ERR : a[0] !== false ? a[1] : a[2];
+    if (a.some(v => v === ERR)) return ERR;
+    try {
+      const v = await apply(leaf.fv, a, ctx);
+      return v === undefined || isFn(v) || (typeof v === 'number' && !Number.isFinite(v)) ? ERR : v;
+    } catch { return ERR; }
+  };
+  for (let s = 2; s <= SEARCH.size && !win; s++) {
+    vals[s] = [];
+    for (const f of leaves) {
+      const pick = async (i: number, left: number, chosen: Term[]): Promise<void> => {
+        if (win || tried >= SEARCH.candidates) return;
+        if (i === f.arity) {
+          if (left) return;
+          const shape = misses[f.name + f.arity + chosen.map(t => t.kinds).join('|')] ??= [0, 0];
+          if (shape[0] >= 3 && !shape[1]) return;
+          tried++;
+          const vec: Value[] = [];
+          // one count for the candidate, so one that never ends fails at the same point every time
+          await budget.run({ left: SEARCH.steps }, async () => { for (let k = 0; k < cases.length; k++) vec.push(await apply1(f, chosen.map(t => t.vec[k]))); });
+          vec.every(v => v === ERR) ? shape[0]++ : shape[1]++;
+          return add(s, `(${f.name} ${chosen.map(t => t.src).join(' ')})`, vec);
+        }
+        if (f.fnPos.has(i)) { if (left > f.arity - i - 1) for (const g of fnLeaves) await pick(i + 1, left - 1, [...chosen, { src: g.name, vec: cases.map(() => g.fv), kinds: 'f' }]); return; }
+        for (let z = 1; z <= left - (f.arity - i - 1); z++) for (const t of vals[z]) await pick(i + 1, left - z, [...chosen, t]);
+      };
+      await pick(0, s - 1, []);
+    }
+  }
+  if (!win) { await keep('failed', failed, `${claimPath} ${tried}\n`); return out('none', { tried, word: W }); }
+  const source = `(fn (${params.join(' ')}) ${win.src})`;
+  return out('found', { size: win.size, tried, word: W, source });
+}
+
 // ---- the verbs ----
 const [verb, ...rest] = process.argv.slice(2);
 const arg = rest.join(' ');
@@ -455,6 +577,11 @@ try {
     console.log('code   ' + e.key + '\n       ' + e.text);
     console.log('value  ' + blobHash(show(e.value)) + (e.hit ? '  (cached)' : '  (computed)'));
     for (const [p, h] of Object.entries(e.deps)) console.log('read   ' + (h || 'absent').slice(0, 7) + ' ' + (p || '(every name)'));
+  } else if (verb === 'search') {
+    // search <claim path>: try to solve a task with no model. A solution lands as a model's reply would, through act.
+    const r = await search(arg);
+    if (r.status === 'found') console.error(await step((await evaluate(`(act ${show(`(learn ${show(r.word)} ${show(r.source)})`)})`)).value, 'search ' + r.word));
+    console.log([r.status, r.size, r.tried, r.word, r.source].join('\t'));
   } else if (verb === 'ls') {
     for (const p of Object.keys(world).sort()) console.log(world[p].hash.slice(0, 7) + ' ' + p);
     console.log(now('').slice(0, 7) + ' (fingerprint)');
@@ -470,7 +597,7 @@ try {
     false))
 `);
     console.log(`pinned ${paths.length} paths`);
-  } else console.log('amorph run <name|expr> | step <name|expr> | show <name|expr> | put <path> < bytes | send <words> | ls | pin');
+  } else console.log('amorph run <name|expr> | step <name|expr> | show <name|expr> | put <path> < bytes | send <words> | search <claim> | ls | pin');
   });
 } catch (e: any) {
   console.error('error: ' + e.message);
