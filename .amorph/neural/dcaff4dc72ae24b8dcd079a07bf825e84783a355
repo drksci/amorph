@@ -1,0 +1,10 @@
+fun n s see =>
+  let vis := explore see (4 * n * n + 4) [s] []
+  (List.range n).flatMap (fun x => (List.range n).map (fun y => (x, y))) |>.all (fun c => decide (c ∈ vis))
+where
+  explore (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | 0, _, vis => vis
+  | _ + 1, [], vis => vis
+  | f + 1, p :: rest, vis =>
+    if p ∈ vis then explore see f rest vis
+    else explore see f ((see p).map (step p) ++ rest) (p :: vis)

@@ -1,0 +1,1 @@
+fun s t x see => if s == x || t == x then none else let path := Amorph.Words.shortest s t (fun p => (see p).filter (fun d => step p d != x)); if path.isEmpty then none else some path

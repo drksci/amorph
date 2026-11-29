@@ -1,0 +1,21 @@
+fun s v t see =>
+  match walk s v see, walk v t see with
+  | [], _ => []
+  | _, [] => []
+  | p, _ :: rest => p ++ rest
+where
+  walk (a b : Pos) (see : Pos → List Nat) : List Pos :=
+    bfs 64 b [[a]] [a] see
+  bfs : Nat → Pos → List (List Pos) → List Pos → (Pos → List Nat) → List Pos
+  | 0, _, _, _, _ => []
+  | fuel + 1, goal, frontier, seen, see =>
+    match frontier.find? (fun q => q.head? == some goal) with
+    | some q => q.reverse
+    | none =>
+      let ext := frontier.flatMap (fun q => match q with
+        | [] => []
+        | c :: _ => (see c).map (fun d => step c d :: q))
+      let fresh := ext.filter (fun q => match q.head? with
+        | some c => !seen.contains c
+        | none => false)
+      bfs fuel goal fresh (seen ++ fresh.filterMap List.head?) see

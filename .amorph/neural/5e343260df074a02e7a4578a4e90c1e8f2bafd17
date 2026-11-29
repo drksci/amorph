@@ -1,0 +1,1 @@
+fun s v t see => Amorph.Words.shortest s v see ++ (Amorph.Words.shortest v t see).tail

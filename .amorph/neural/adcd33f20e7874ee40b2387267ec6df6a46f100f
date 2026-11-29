@@ -1,0 +1,10 @@
+fun s see => go see 200 [s] []
+where
+  go (see : Pos → List Nat) : Nat → List Pos → List Pos → Nat
+  | 0, _, _ => 0
+  | _, [], _ => 0
+  | f + 1, p :: rest, seen =>
+    if seen.contains p then go see f rest seen
+    else
+      let ws := see p
+      (if ws.length == 1 then 1 else 0) + go see f (rest ++ ws.map (step p)) (p :: seen)

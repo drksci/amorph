@@ -1,0 +1,14 @@
+fun s goals see => walk see s goals
+where
+  bfs (see : Pos → List Nat) (fuel : Nat) (q : List (Pos × List Pos)) (seen : List Pos) (t : Pos) : List Pos :=
+    match fuel, q with
+    | 0, _ => []
+    | _, [] => []
+    | n+1, (p, acc) :: rest =>
+      if p = t then acc.reverse
+      else
+        let nxt := ((see p).map (step p)).filter (fun c => !seen.contains c)
+        bfs see n (rest ++ nxt.map (fun c => (c, c :: acc))) (seen ++ nxt) t
+  walk (see : Pos → List Nat) : Pos → List Pos → List Pos
+    | s, [] => [s]
+    | s, g :: gs => (bfs see 64 [(s, [s])] [s] g).dropLast ++ walk see g gs

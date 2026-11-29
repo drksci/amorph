@@ -1,0 +1,1 @@
+fun s see => ((Amorph.Words.reachable s see).map (fun p => (Amorph.Words.dist s p see).getD 0)).foldl max 0

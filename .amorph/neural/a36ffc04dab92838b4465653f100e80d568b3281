@@ -1,0 +1,11 @@
+fun s t see =>
+  bfs t see 1000 0 [s] [s]
+where
+  bfs (t : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Option Nat
+    | 0, _, _, _ => none
+    | _ + 1, _, [], _ => none
+    | fuel + 1, d, frontier, visited =>
+      if frontier.contains t then some d
+      else
+        let next := ((frontier.flatMap fun p => (see p).map (step p)).filter fun q => !visited.contains q).eraseDups
+        bfs t see fuel (d + 1) next (visited ++ next)

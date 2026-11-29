@@ -1,0 +1,1 @@
+fun p see => (see p).map (step p)

@@ -1,0 +1,1 @@
+fun s goals see => goals.foldl (fun acc g => match Amorph.Words.dist s g see, acc with | none, a => a | some d, none => some d | some d, some a => some (min d a)) none

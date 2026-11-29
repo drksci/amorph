@@ -1,0 +1,14 @@
+fun s t see => go t see 1000 [[s]] [s]
+where
+  go (t : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | 0, _, _ => []
+  | _ + 1, [], _ => []
+  | fuel + 1, frontier, visited =>
+    match frontier.find? (fun path => path.head? == some t) with
+    | some path => path.reverse
+    | none =>
+      let exts := frontier.flatMap (fun path => match path with
+        | [] => []
+        | p :: _ => (((see p).map (step p)).filter (fun q => !visited.contains q)).map (fun q => q :: path))
+      let next := exts.foldl (fun acc path => if acc.any (fun r => r.head? == path.head?) then acc else acc ++ [path]) []
+      go t see fuel next (visited ++ next.filterMap List.head?)

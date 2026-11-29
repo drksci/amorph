@@ -1,0 +1,16 @@
+def tour (s : Pos) (goals : List Pos) (see : Pos → List Nat) : List Pos :=
+  match goals with
+  | [] => [s]
+  | g :: gs => (bfs see g 64 [[s]] [s]).reverse ++ (tour g gs see).tail
+where
+  bfs (see : Pos → List Nat) (g : Pos) : Nat → List (List Pos) → List Pos → List Pos
+    | 0, _, _ => []
+    | n + 1, front, seen =>
+      match front.find? (fun p => p.headD (0, 0) == g) with
+      | some p => p
+      | none =>
+        let r := front.foldl (fun (acc : List (List Pos) × List Pos) (p : List Pos) =>
+          (see (p.headD (0, 0))).foldl (fun (a : List (List Pos) × List Pos) (d : Nat) =>
+            let c := step (p.headD (0, 0)) d
+            if a.2.contains c then a else ((c :: p) :: a.1, c :: a.2)) acc) ([], seen)
+        bfs see g n r.1 r.2

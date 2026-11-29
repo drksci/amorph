@@ -1,0 +1,13 @@
+fun s goals see => go goals see 1296 0 [s] [s]
+where
+  go (goals : List Pos) (see : Pos → List Nat) : Nat → Nat → List Pos → List Pos → Option Nat
+  | 0, _, _, _ => none
+  | f + 1, d, frontier, visited =>
+    if frontier.any (fun p => goals.any (fun g => g == p)) then some d
+    else
+      let next := frontier.foldl (fun acc p =>
+        (see p).foldl (fun acc2 k =>
+          let q := step p k
+          if visited.any (fun v => v == q) || acc2.any (fun v => v == q) then acc2 else acc2 ++ [q]) acc) []
+      if next.isEmpty then none
+      else go goals see f (d + 1) next (visited ++ next)

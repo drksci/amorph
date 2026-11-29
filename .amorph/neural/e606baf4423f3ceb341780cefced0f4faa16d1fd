@@ -1,0 +1,16 @@
+match goals with
+| [] => [s]
+| g :: gs => (bfs 64 [[s]] [s] g see).dropLast ++ tour g gs see
+where
+  bfs : Nat → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos
+  | 0, _, _, _, _ => []
+  | _ + 1, [], _, _, _ => []
+  | n + 1, fr, vis, t, sees =>
+    match fr.find? (fun p => p.head? == some t) with
+    | some p => p.reverse
+    | none =>
+      let (nxt, vis') := fr.foldl (fun (acc : List (List Amorph.Maze.Pos) × List Amorph.Maze.Pos) p =>
+          (sees p.head!).foldl (fun (a : List (List Amorph.Maze.Pos) × List Amorph.Maze.Pos) d =>
+            let q := step p.head! d
+            if a.2.contains q then a else (a.1 ++ [q :: p], a.2 ++ [q])) acc) ([], vis)
+      bfs n nxt vis' t sees

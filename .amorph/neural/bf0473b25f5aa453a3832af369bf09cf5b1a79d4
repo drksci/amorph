@@ -1,0 +1,21 @@
+fun s t see => go t see 36 [[s]] [s]
+where
+  expand (see : Pos → List Nat) (fr : List (List Pos)) (seen : List Pos) : List (List Pos) × List Pos :=
+    fr.foldl (fun a p => match p with
+      | [] => a
+      | c :: _ => (see c).foldl (fun b d => extend p d b) a) ([], seen)
+  extend (p : List Pos) (d : Nat) (a : List (List Pos) × List Pos) : List (List Pos) × List Pos :=
+    match p with
+    | [] => a
+    | c :: _ =>
+      let q := step c d
+      if q ∈ a.2 then a else ((q :: p) :: a.1, q :: a.2)
+  go (t : Pos) (see : Pos → List Nat) : Nat → List (List Pos) → List Pos → List Pos
+    | 0, _, _ => []
+    | _ + 1, [], _ => []
+    | n + 1, fr, seen =>
+      match fr.find? (fun p => p.head? == some t) with
+      | some p => p.reverse
+      | none =>
+        let r := expand see fr seen
+        go t see n r.1 r.2

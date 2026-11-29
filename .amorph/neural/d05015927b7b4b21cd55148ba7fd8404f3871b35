@@ -1,0 +1,8 @@
+fun s see => go see 1000 [s] []
+where
+  go (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+    | 0, _, visited => visited
+    | _ + 1, [], visited => visited
+    | fuel + 1, p :: stack, visited =>
+      if visited.contains p then go see fuel stack visited
+      else go see fuel ((see p).map (step p) ++ stack) (p :: visited)

@@ -1,0 +1,10 @@
+fun s t see => go t see 64 [s] [s] 0
+where
+  go (t : Nat × Nat) (see : Nat × Nat → List Nat) : Nat → List (Nat × Nat) → List (Nat × Nat) → Nat → Option Nat
+  | 0, _, _, _ => none
+  | _ + 1, [], _, _ => none
+  | n + 1, fr, vis, d =>
+    if t ∈ fr then some d
+    else
+      let nxt := ((fr.flatMap fun p => (see p).map fun k => step p k).filter fun q => !vis.contains q).eraseDups
+      go t see n nxt (vis ++ nxt) (d + 1)

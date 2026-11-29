@@ -1,0 +1,1 @@
+fun s t see => (Amorph.Words.dist s t see).getD 0

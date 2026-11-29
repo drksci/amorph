@@ -1,0 +1,3 @@
+(learn "isDead" "(fn (see p) (if (isSingleton (see p)) 1 0))")
+(learn "sumDead" "(fn (s see) (sumList (map (fn (p) (isDead see p)) (reachable s see))))")
+(fn (s see) (sumDead s see))

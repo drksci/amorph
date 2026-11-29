@@ -1,0 +1,8 @@
+fun s see => go 64 [s] [s]
+where
+  go : Nat → List Pos → List Pos → List Pos
+  | 0, _, seen => seen
+  | _ + 1, [], seen => seen
+  | n + 1, p :: stack, seen =>
+    let next := ((see p).map (step p)).filter (fun q => !seen.contains q)
+    go n (next ++ stack) (seen ++ next)

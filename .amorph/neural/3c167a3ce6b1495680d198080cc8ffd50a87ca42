@@ -1,0 +1,8 @@
+fun s see => walk see 1024 [s] []
+where
+walk (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | 0, _, vis => vis
+  | _, [], vis => vis
+  | n+1, p :: stack, vis =>
+    if vis.contains p then walk see n stack vis
+    else walk see n (((see p).map (step p)) ++ stack) (p :: vis)

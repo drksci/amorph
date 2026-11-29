@@ -1,0 +1,1 @@
+fun s see => ((Amorph.Words.reachable s see).filter (fun p => (see p).length == 1)).length

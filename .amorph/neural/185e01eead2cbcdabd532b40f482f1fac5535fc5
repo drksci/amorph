@@ -1,0 +1,8 @@
+fun s see => go see 100 [s] [s] 0
+where
+  go (see : Pos → List Nat) : Nat → List Pos → List Pos → Nat → Nat
+  | 0, _, _, d => d
+  | f + 1, fr, vis, d =>
+    let nxt := dedup (fr.foldl (fun acc p => acc ++ ((see p).map (fun k => step p k)).filter (fun q => !vis.contains q)) [])
+    if nxt.isEmpty then d else go see f nxt (vis ++ nxt) (d + 1)
+  dedup (l : List Pos) : List Pos := l.foldl (fun acc q => if acc.contains q then acc else acc ++ [q]) []

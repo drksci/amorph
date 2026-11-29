@@ -1,0 +1,5 @@
+fun s goals see => go see goals s [s]
+  where
+    go (see : Amorph.Maze.Pos → List Nat) : List Amorph.Maze.Pos → Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+      | [], _, acc => acc
+      | g :: gs, cur, acc => go see gs g (acc ++ (Amorph.Words.shortest cur g see).tail)

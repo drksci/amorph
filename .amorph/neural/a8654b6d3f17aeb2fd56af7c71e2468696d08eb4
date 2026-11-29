@@ -1,0 +1,17 @@
+fun s t x see =>
+  let rec go : Nat → List (List Pos) → List Pos → Option (List Pos) := fun n fr seen =>
+    match n, fr with
+    | 0, _ => none
+    | _, [] => none
+    | k + 1, fr =>
+      match fr.find? (fun q => match q with | p :: _ => p == t | [] => false) with
+      | some q => some q.reverse
+      | none =>
+        let ext := fr.foldl (fun acc q => match q with
+          | [] => acc
+          | p :: _ => acc ++ (([0, 1, 2, 3] : List Nat).filter (fun d => (see p).contains d) |>.map (fun d => (step p d) :: q))) ([] : List (List Pos))
+        let res := ext.foldl (fun (sn : List Pos × List (List Pos)) q => match q with
+          | [] => sn
+          | c :: _ => if c == x || sn.1.contains c then sn else (c :: sn.1, sn.2 ++ [q])) (seen, [])
+        go k res.2 res.1
+  if s == x || t == x then none else go 1296 [[s]] [s]

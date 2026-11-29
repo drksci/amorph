@@ -1,0 +1,6 @@
+(learn "moves" "(fn (p ds) (if ds (cons (step p (head ds)) (moves p (tail ds))) (quote ())))")
+(learn "expand" "(fn (ls see) (if ls (append (moves (head ls) (see (head ls))) (expand (tail ls) see)) (quote ())))")
+(learn "fresh" "(fn (xs seen) (if xs (if (member (head xs) seen) (fresh (tail xs) seen) (cons (head xs) (fresh (tail xs) (cons (head xs) seen)))) (quote ())))")
+(learn "far" "(fn (ls seen d see fuel) (if fuel (let (nw (fresh (expand ls see) seen)) (if nw (far nw (append nw seen) (succ d) see (pred fuel)) d)) d))")
+(learn "far2" "(fn (s see) (far (cons s (quote ())) (cons s (quote ())) (quote 0) see (quote 36)))")
+(far2 s see)

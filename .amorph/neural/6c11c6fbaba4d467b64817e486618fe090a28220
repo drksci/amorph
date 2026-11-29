@@ -1,0 +1,18 @@
+fun s t see => go 100 [s] [s] 0 t see
+where
+  go : Nat → List Pos → List Pos → Nat → Pos → (Pos → List Nat) → Nat
+    | 0, _, _, _, _, _ => 0
+    | n + 1, fr, seen, d, t, see =>
+      if fr.contains t then d
+      else
+        let nx := gather fr seen see []
+        if nx.isEmpty then 0 else go n nx (seen ++ nx) (d + 1) t see
+  gather : List Pos → List Pos → (Pos → List Nat) → List Pos → List Pos
+    | [], _, _, acc => acc
+    | p :: ps, seen, see, acc => gather ps seen see (addAll (see p) p seen acc)
+  addAll : List Nat → Pos → List Pos → List Pos → List Pos
+    | [], _, _, acc => acc
+    | d :: ds, p, seen, acc =>
+      let q := step p d
+      if seen.contains q || acc.contains q then addAll ds p seen acc
+      else addAll ds p seen (acc ++ [q])

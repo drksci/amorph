@@ -1,0 +1,1 @@
+fun n s see => (fun r => (List.range n).all fun x => (List.range n).all fun y => r.contains (x, y)) (Amorph.Words.reachable s see)
