@@ -1,0 +1,1 @@
+{"terms":[{"name":"learn","args":[{"s":"steps"},{"s":"(fn (start goal see) (- (len (route start goal see)) 1))"}]}]}
