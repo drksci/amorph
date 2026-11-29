@@ -1,0 +1,1 @@
+(learn "walk" '(fn (start goal see) (let (dfs (fn (self pos path) (if (= pos goal) path (fold (fn (a d) (if (= a false) (let (nb (list (+ (head pos) (nth (list 0 1 0 -1) d)) (+ (nth pos 1) (nth (list 1 0 -1 0) d)))) (if (has path nb) false (self self nb (cons nb path)))) a)) false (see pos))))) (fold (fn (a x) (cons x a)) (list) (dfs dfs start (list start))))))

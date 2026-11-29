@@ -1,0 +1,2 @@
+(learn "walk/step" '(fn (path goal see) (if (= (head path) goal) path (let (cur (head path)) (let (x (head cur)) (let (y (nth cur 1)) (fold (fn (a d) (if (= a false) (if (has (see cur) d) (let (nxt (list (+ x (nth (list 0 1 0 -1) d)) (+ y (nth (list 1 0 -1 0) d)))) (if (has path nxt) false (walk/step (cons nxt path) goal see))) false) a)) false (list 0 1 2 3))))))))
+(learn "walk" '(fn (start goal see) (let (r (walk/step (list start) goal see)) (if (= r false) false (fold (fn (acc x) (cons x acc)) (list) r))))

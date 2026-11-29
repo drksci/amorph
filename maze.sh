@@ -4,7 +4,7 @@
 # Each task: search goes first; then the model, through this tree's dev/neural wiring. Never more than MAZE_CAP calls in all (20 unless set).
 # What one task learned stays for the next, so summary.tsv says, for each, which words learned before it the new word reaches.
 # usage: sh maze.sh <empty scratch dir> [allowance] [name...]. Names default to walk. Writes log.tsv (one row a turn) and summary.tsv in it,
-# and keeps replies and failed searches in this repo.
+# and keeps replies and failed searches in this repo as they happen.
 # MAZE_NEURAL, if set, is a command that stands in for the model; what it says is not kept.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -12,7 +12,16 @@ out=${1:?usage: sh maze.sh <scratch dir> [allowance] [name...]}; allowance=${2:-
 shift; [ $# -gt 0 ] && shift; [ $# -gt 0 ] || set -- walk
 mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude .) | (cd "$out" && tar xf -)
 [ -n "${MAZE_NEURAL:-}" ] && echo "$MAZE_NEURAL" > "$out/.amorph/dev/neural" || cp "$here/.amorph/dev/neural" "$out/.amorph/dev/neural"
-for k in neural failed; do mkdir -p "$here/.amorph/$k" && cp -R "$here/.amorph/$k" "$out/.amorph/$k"; done
+# caches: a real run reads and writes this repo's reply and failed-search caches directly, so every reply is kept the moment it
+# arrives, even if the run is cut off, and parallel runs share them. A stand-in (MAZE_NEURAL) gets copies, so nothing it says is kept.
+# The evaluation memo is shared too, but by copy: it is seeded from this repo's memo at the start and merged back at the end, each
+# entry moved into place whole, because a memo entry is written in place and a parallel run must never read half of one. An entry
+# holds the trace it was made from and is checked against the tree before use, so any tree can use any entry.
+mkdir -p "$here/.amorph/neural" "$here/.amorph/failed" "$here/.amorph/memo"
+for k in neural failed; do
+  if [ -n "${MAZE_NEURAL:-}" ]; then cp -R "$here/.amorph/$k" "$out/.amorph/$k"; else ln -s "$here/.amorph/$k" "$out/.amorph/$k"; fi
+done
+cp -R "$here/.amorph/memo" "$out/.amorph/memo"
 cd "$out"
 printf '; law: nothing is kept under tool/, so no reply can make a program that runs outside.\n(= (len (filter (fn (p) (= (slice p 0 5) "tool/")) (names))) 0)\n' > law/no-tools.am
 e=$(sed -n 1p greptide/energy.am); printf '%s\n%s\n' "$e" "$allowance" > greptide/energy.am
@@ -54,5 +63,4 @@ cat summary.tsv
 for name in "$@"; do
   [ -f "$name.am" ] && { echo "--- $name and the learned words it reaches"; for p in $(./amorph run "(join (filter (fn (p) (has learned p)) (innate (list \"$name.am\"))) \" \")"); do echo "; $p"; tail -n +2 "$p"; done; }
 done
-# a stand-in (MAZE_NEURAL) is not a model, so what it said is not kept
-[ -n "${MAZE_NEURAL:-}" ] || for k in neural failed; do mkdir -p .amorph/$k && cp -R .amorph/$k/. "$here/.amorph/$k/"; done
+for f in .amorph/memo/*; do [ -f "$f" ] && [ ! -f "$here/$f" ] && cp "$f" "$here/$f.$$" && mv "$here/$f.$$" "$here/$f"; done; true

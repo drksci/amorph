@@ -1,0 +1,2 @@
+(learn "walk/search" '(fn (pos from goal see) (if (= pos goal) (list pos) (let (step (fn (d) (list (+ (head pos) (nth (list 0 1 0 -1) d)) (+ (nth pos 1) (nth (list 1 0 -1 0) d))))) (let (found (fold (fn (acc d) (if (= acc false) (walk/search (step d) pos goal see) acc)) false (filter (fn (d) (not (= (step d) from))) (see pos)))) (if (= found false) false (cons pos found)))))))
+(learn "walk" '(fn (start goal see) (walk/search start false goal see)))

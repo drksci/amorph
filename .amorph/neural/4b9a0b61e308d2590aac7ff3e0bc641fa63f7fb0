@@ -1,0 +1,2 @@
+(learn "dfs" '(fn (pos seen goal see) (if (= pos goal) (list pos) (fold (fn (acc d) (if (= acc false) (let (q (list (+ (head pos) (nth (list 0 1 0 -1) d)) (+ (nth pos 1) (nth (list 1 0 -1 0) d)))) (if (has seen q) false (let (r (dfs q (cons q seen) goal see)) (if (= r false) false (cons pos r))))) acc)) false (see pos))))
+(learn "walk" '(fn (start goal see) (dfs start (list start) goal see)))
