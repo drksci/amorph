@@ -65,6 +65,8 @@ Input is not put in front of the model. The prompt carries only the address of `
 
 Evaluation never leaves the tree, so a term cannot call out. A tool is something built outside it: `(tool \"clock.sh\" \"date -u\")` keeps a program's source at `tool/clock.sh`, and from then on `dev/clock` is a device. A put to it runs the program outside with the content on stdin, and the path then holds what it wrote. The tool is used and observed only through paths, like everything else.
 
+The language grows the same way. `(learn \"double\" \"(fn (x) (* x 2))\")` puts a sound term at `double.am`, and `double` is a word from the next turn on. The primitives are still a fixed table in the kernel; starting from a smaller one and learning the rest is not done.
+
 A turn costs one unit of `budget` and new input adds five. At zero the loop stops until there is new input, so it cannot run on unattended.
 
 ## Blind spot

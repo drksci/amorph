@@ -71,6 +71,10 @@ n "buffer/$(printf '(fib 10)' | git hash-object --stdin)" >/dev/null 2>&1
 last | grep -q '(ok 55)' && ok "and is a name that evaluates" || die "chunk did not run"
 n '(tool "clock.sh" "echo 42")' >/dev/null 2>&1
 is "a tool runs outside and is reached through its path" "$(n '(list (put "dev/clock" "") (fn () (out (text "dev/clock"))))' 2>/dev/null)" "42"
+echo "more" | ./amorph put dev/stdin >/dev/null 2>&1
+n '(learn "double" "(fn (x) (* x 2))")' >/dev/null 2>&1
+n '(double 21)' >/dev/null 2>&1
+last | grep -q '(double 21) (ok 42)' && ok "a word learned in one turn is spoken in the next" || die "learn"
 n '(nope (fib 1 2)' >/dev/null 2>&1
 is "an unsound reply changes dev/neural and nothing else" "$(git show --format= --name-only HEAD)" "dev/neural"
 printf 'cat >> "%s/asked"; if [ -f "%s/once" ]; then echo "(+ 1 2)"; else touch "%s/once"; echo "(fib 1 2)"; fi\n' "$tmp" "$tmp" "$tmp" > "$tmp/neural"
