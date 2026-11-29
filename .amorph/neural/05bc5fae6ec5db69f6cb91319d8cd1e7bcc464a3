@@ -1,0 +1,15 @@
+The reply defines `walk` as a depth-first search that uses only `see`. A helper, `walk/from`, carries the visited cells. Neither term mentions `maze`, `look`, `goal`, or `maze/`, so the innate check should pass. I haven't run this against the checker, since I have no way to execute amorph here.
+
+```
+(learn "walk/from" "(fn (pos seen goal see) (if (= pos goal) (list pos) (let (res (fold (fn (found d) (if (= found false) (let (nx (list (+ (head pos) (nth (list 0 1 0 -1) d)) (+ (nth pos 1) (nth (list 1 0 -1 0) d)))) (if (has seen nx) false (let (sub (walk/from nx (cons nx seen) goal see)) (if (= sub false) false (cons pos sub))))) found)) false (see pos))) res)))")
+
+(learn "walk" "(fn (start goal see) (walk/from start (list start) goal see))")
+```
+
+How it works:
+- `walk/from` returns the path from `pos` to `goal` as a list of cells, or `false` if none exists. It tries each open direction from `see`, skipping cells already in `seen`, and recurses. A failed branch returns `false`, so the search backtracks.
+- The directions use the same offsets as `maze/walks`: 0 north adds 1 to y, 1 east adds 1 to x, 2 south subtracts 1 from y, 3 west subtracts 1 from x.
+- The search returns a simple path, so it never repeats a cell. Every step goes through a way `see` reports as open, and the path starts at `start` and ends at `goal`.
+- The visited list stops the search from looping, and the maze is finite, so it terminates.
+
+I read the reply as the two `learn` forms, since `learn` is how the tree takes new words. If the reply should be the bare `fn` source instead, the body is the same.

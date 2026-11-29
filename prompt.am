@@ -21,4 +21,4 @@
         (str "\n\n; tasks: claims that are not yet true. A reply that makes one true is rewarded, and the claim becomes a law.\n"
           (join (map (fn (p) (str "; " p "\n" (text p))) open) "\n"))))
     (if (= (text "dev/stderr") "") "" (str "\n\n; dev/stderr: how many turns in a row something has bounced, then what did not land last turn, and why\n" (text "dev/stderr")))
-    "\n\n; reply: JSON in this shape. op is for procedural words; any other word in the tree is said by name.\n" schema "\n"))))
+    "\n\n; reply: one or more terms, as source.\n"))))

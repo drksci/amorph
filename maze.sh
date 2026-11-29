@@ -5,7 +5,7 @@
 # MAZE_NEURAL, if set, is a command that stands in for the model; what it says is not kept.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: sh maze.sh <scratch dir> [allowance]}; allowance=${2:-600}; cap=20
+out=${1:?usage: sh maze.sh <scratch dir> [allowance]}; allowance=${2:-600}; cap=${MAZE_CAP:-20}
 mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude .) | (cd "$out" && tar xf -)
 [ -n "${MAZE_NEURAL:-}" ] && echo "$MAZE_NEURAL" > "$out/.amorph/dev/neural" || cp "$here/.amorph/dev/neural" "$out/.amorph/dev/neural"
 for k in neural failed; do mkdir -p "$here/.amorph/$k" && cp -R "$here/.amorph/$k" "$out/.amorph/$k"; done

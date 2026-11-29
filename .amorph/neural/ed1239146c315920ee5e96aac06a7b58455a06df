@@ -1,0 +1,2 @@
+(learn "walk/go" "(fn (path g see) (if (= (head path) g) path (fold (fn (found d) (if (= found false) (let (q (list (+ (head (head path)) (nth (list 0 1 0 -1) d)) (+ (nth (head path) 1) (nth (list 1 0 -1 0) d)))) (if (has path q) false (walk/go (cons q path) g see))) found)) false (see (head path)))))")
+(learn "walk" "(fn (start g see) (fold (fn (acc x) (cons x acc)) (list) (walk/go (list start) g see)))")

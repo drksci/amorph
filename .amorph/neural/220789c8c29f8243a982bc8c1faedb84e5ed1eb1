@@ -1,0 +1,21 @@
+; walk/go.am
+; walk/go: the path from the goal back to start, found depth-first. path is the cells walked so far, newest first. It returns false when a branch dead-ends. It sees only through see.
+(fn (path goal see)
+  (if (= (head path) goal) path
+    (fold (fn (found d)
+            (if (= found false)
+              (let (q (list (+ (head (head path)) (nth (list 0 1 0 -1) d))
+                            (+ (nth (head path) 1) (nth (list 1 0 -1 0) d))))
+                (if (has path q) false (walk/go (cons q path) goal see)))
+              found))
+          false (see (head path)))))
+
+; walk.am
+; walk: the cells from start to goal, start first, found by walk/go. see(pos) gives the open ways out of pos and nothing else of the maze is read.
+(fn (start goal see)
+  (fold (fn (acc x) (cons x acc)) (list) (walk/go (list start) goal see)))
+```
+
+This is a depth-first search that keeps only the current path, so it terminates on any finite maze and does not need to remember cells across branches. Mazes are at most 6 cells on a side, so the search stays small. `walk` reaches only `walk/go`, `has`, `fold`, `cons`, `list`, `head`, `nth`, and arithmetic, so the pinned check on `maze/`, `maze.am`, `look.am`, and `goal.am` should pass.
+
+I have not evaluated these terms, since I have no way to run the tree here. The claim will tell you whether they hold.

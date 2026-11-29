@@ -96,6 +96,11 @@ n '(double 21)' >/dev/null 2>&1
 is "a word learned in one turn is spoken in the next" "$(./amorph run "$(last)")" "42"
 
 # fibres: the terms of one reply fly together and land or bounce on their own
+is "prose around fenced code is not taken for terms" "$(n 'Here:
+```lisp
+(out "fenced")
+```
+done' 2>/dev/null)" "fenced"
 is "one reply, two fibres: one lands" "$(n '(out "one")
 (nope 1)' 2>/dev/null)" "one"
 err | grep -q '(bounced "(nope 1)" ("unknown name: nope"))' && ok "and the other bounces to dev/stderr" || die "no bounce"
