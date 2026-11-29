@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"top"},{"s":"(fn (n l) (slice (reverse (sort l)) 0 n))"}]}]}

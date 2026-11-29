@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"last"},{"s":"(fn (l) (head (reverse l)))"}]}]}

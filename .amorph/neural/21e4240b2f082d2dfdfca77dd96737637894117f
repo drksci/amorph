@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"sum"},{"s":"(fn (l) (fold (fn (a x) (+ a x)) 0 l))"}]}]}

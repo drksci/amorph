@@ -1,0 +1,1 @@
+{"terms":[{"op":"learn","args":[{"s":"product"},{"s":"(fn (l) (fold (fn (a x) (* a x)) 1 l))"}]}]}
