@@ -1,1 +1,4 @@
-.amorph/
+# local to this checkout: wiring, limits, the ledger and the evaluation cache
+.amorph/*
+# shared: replies from dev/neural, keyed by the address of the prompt, so a replay costs nothing anywhere
+!.amorph/neural/

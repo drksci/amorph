@@ -53,7 +53,7 @@ const root = import.meta.dirname, local = join(root, '.amorph');
 // Limits are defaults, overridden key by key by .amorph/limits.json. That file is outside the
 // world, so no term can change it.
 const limits = {
-  steps: 50000, deviceMs: 120000, neuralCalls: 8, toolCalls: 32, neuralPerDay: 200, replyBytes: 1000000,
+  steps: 50000, deviceMs: 120000, neuralCalls: 8, toolCalls: 32, neuralPerDay: 100, replyBytes: 1000000,
   ...JSON.parse(await readFile(join(local, 'limits.json'), 'utf8').catch(() => '{}')),
 };
 // Evaluation is cut off by a count of function applications, not a timer, so the same term fails
