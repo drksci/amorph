@@ -230,6 +230,36 @@ is "a steps that counts a breadth-first route is" "$(./amorph run '(head (trace 
 rm -f task/steps.claim steps.am
 rm -f task/route.claim route.am bfs.am
 rm -f task/walk.claim walk.am wall.am
+# mend: broken source taken from real replies, and a word that repairs it
+cp maze/mend.claim task/mend.claim
+cat > mend.am <<'T'
+; mend: learned.
+(fn (src)
+ (let (ps (split src ")"))
+  (let (d (- (len (split src "(")) (len ps)))
+   (let (good (fn (c) (let (v (sound c)) (if (= v true) true (= (slice v 0 14) "unknown name: ")))))
+    (let (ends (tail (fold (fn (a p) (cons (+ (head a) (len p) 1) a)) (list -1) ps)))
+     (let (find (fn (self l)
+                 (if (= (len l) 0) src
+                  (let (p (head l))
+                   (let (c (if (< d 0) (str (slice src 0 p) (slice src (+ p 1)) ) (str (slice src 0 p) ")" (slice src p))))
+                    (if (< p 0) (self self (tail l)) (if (good c) c (self self (tail l)))))))))
+      (find find ends)))))))
+T
+is "a hand-made mend repairs the broken words of maze/broken: they read and find shortest ways" "$(./amorph run '(head (trace (text "task/mend.claim")))')" "(ok true)"
+printf '; mend: learned.\n(fn (src) src)\n' > mend.am
+[ "$(./amorph run '(head (trace (text "task/mend.claim")))')" != "(ok true)" ] && ok "a mend that gives the source back is not a repair" || die "identity mend passed"
+printf '; mend: learned.\n(fn (src) (str "(fn (start goal see) (fold (fn (a x) (cons x a)) (list) (bfs (list (list start)) (str \\"|\\" (show start) \\"|\\") goal see)))"))\n' > mend.am
+[ "$(./amorph run '(head (trace (text "task/mend.claim")))')" != "(ok true)" ] && ok "nor is a mend that gives one right route for every case (it may only move parentheses)" || die "fixed mend passed"
+printf '; mend: learned.\n(fn (src) (str src ") "))\n' > mend.am
+./amorph step '(learn "fixa" "(fn (x) (* x 2)")' >/dev/null 2>&1
+is "learn takes the source mend gives when it is sound" "$(tr -d '\n' < fixa.am)" '; fixa: learned.(fn (x) (* x 2)) '
+./amorph step '(learn "fixb" "(fn (x) (list x (* x 2)")' >/dev/null 2>&1
+is "and when it is not, balance still evens the end" "$(tr -d '\n' < fixb.am)" '; fixb: learned.(fn (x) (list x (* x 2)))'
+printf '; mend: learned.\n(fn (src) (fail "no"))\n' > mend.am
+./amorph step '(learn "fixc" "(fn (x) (* x 2)")' >/dev/null 2>&1
+is "a mend that fails does not stop learn" "$(./amorph run '(fixc 4)')" "8"
+rm -f mend.am fixa.am fixb.am fixc.am task/mend.claim
 echo '{"steps":50000,"neuralPerDay":0}' > .amorph/limits.json
 n '(out "capped")' 2>&1 | grep -q 'daily call limit reached' && ok "past the daily cap the model is not called" || die "daily cap"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
