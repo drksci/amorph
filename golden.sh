@@ -91,6 +91,10 @@ grep -q '^; = (ok 55)$' "$tmp/prompt" && ok "and is shown with what it evaluates
 is "an item is a name that evaluates" "$(./amorph run "tmp/$site")" "55"
 n '(tool "clock.sh" "echo 42")' >/dev/null 2>&1
 is "a tool runs outside and is reached through its path" "$(n '(list (put "dev/clock" "") (fn () (out (text "dev/clock"))))' 2>/dev/null)" "42"
+n '(learn "half" "(fn (x) (* x 0.5)))")' >/dev/null 2>&1
+is "learn evens a ) too many at the end" "$(./amorph run '(half 8)')" "4"
+n '(learn "bent" "(fn (x) (+ x 1)) x)")' >/dev/null 2>&1
+err | grep -q 'bent is not sound: .*a ) at character' && ok "and says where the parentheses go wrong when it cannot" || die "no paren diagnosis"
 n '(learn "double" "(fn (x) (* x 2))")' >/dev/null 2>&1
 n '(double 21)' >/dev/null 2>&1
 is "a word learned in one turn is spoken in the next" "$(./amorph run "$(last)")" "42"

@@ -1,0 +1,12 @@
+; parens: where the parentheses of source go wrong, as words: the character at which more ) than ( have been seen, with the text around it, or how many ( are still open at the end. Strings are skipped.
+(fn (s)
+ (let (st (fold (fn (a c)
+            (let (i (head a)) (let (d (nth a 1)) (let (q (nth a 2)) (let (bad (nth a 3))
+             (list (+ i 1)
+               (if q d (if (= c "(") (+ d 1) (if (= c ")") (- d 1) d)))
+               (if (= c "\"") (not q) q)
+               (if bad bad (if q false (if (= c ")") (if (< d 1) i false) false)))))))))
+          (list 0 0 false false) (split s "")))
+  (if (nth st 3)
+   (str "a ) at character " (nth st 3) " closes nothing: ..." (slice s (if (< (nth st 3) 30) 0 (- (nth st 3) 30)) (+ (nth st 3) 1)) "<-here")
+   (if (< 0 (nth st 1)) (str (nth st 1) " ( still open at the end") "the parentheses balance"))))
