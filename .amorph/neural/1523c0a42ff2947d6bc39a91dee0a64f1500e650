@@ -1,0 +1,1 @@
+{"terms":[{"name":"learn","args":[{"s":"mend"},{"s":"(fn (src) (let (n (len src)) (let (ok (fn (s) (= (sound s) true))) (let (ins (fn (s j) (str (slice s 0 j) \")\" (slice s j)))) (let (try (fn (self j) (if (< n j) false (let (c (ins src j)) (if (ok c) c (self self (+ j 1)))))))) (if (ok src) src (let (r (try try 0)) (if (= r false) (balance src) r)))))))))"}]}]}
