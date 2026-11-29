@@ -1,4 +1,4 @@
-; leanact: a reply to a Lean task is the body of its cognition. It is put to dev/lean as `def <name> : <type> := <reply>` and `#eval <claim> "<address of the reply>"`, after the words learned so far. A Lean error, a refusal or a claim that is false bounces the reply, as (bounced lean "why") on dev/stderr, and costs a node a line. A claim that prints true makes the word: it is written to lean/Amorph/Words, the claim becomes law/<name>.lean.claim, the task is removed, and satisfaction and energy are paid as solve does.
+; leanact: a reply to a Lean task is the body of its cognition. It is put to dev/lean, with Amorph.Maze and Amorph.Tasks open so their short names work, as `def <name> : <type> := <reply>` and `#eval <claim> "<address of the reply>"`, after the words learned so far. A Lean error, a refusal or a claim that is false bounces the reply, as (bounced lean "why") on dev/stderr, and costs a node a line. A claim that prints true makes the word: it is written to lean/Amorph/Words, the claim becomes law/<name>.lean.claim, the task is removed, and satisfaction and energy are paid as solve does.
 (fn (said)
  (let (streak (if (= (text "dev/stderr") "") 0 (read (head (lines (text "dev/stderr"))))))
  (let (p (head leantasks))
@@ -6,8 +6,8 @@
  (let (name (head (split cog " : ")))
  (let (cost (len (lines said)))
  (let (words leanwords)
- (let (top (str "namespace Amorph.Words\ndef " name " : " (nth (split cog " : ") 1) " :=\n" (join (map (fn (l) (str "  " l)) (lines said)) "\n") "\n"))
- (let (before (+ 2 (- (len (split words "\n")) 1)))
+ (let (top (str "namespace Amorph.Words\nopen Amorph.Maze Amorph.Tasks\ndef " name " : " (nth (split cog " : ") 1) " :=\n" (join (map (fn (l) (str "  " l)) (lines said)) "\n") "\n"))
+ (let (before (+ 3 (- (len (split words "\n")) 1)))
  (let (bounce (fn (why) (list (put "dev/stderr" (fn () (str (+ streak 1) "\n" (show (list 'bounced 'lean why)) "\n")))
                               (felt "frustration" (fn () (+ greptide/frustration 1))) (spend cost))))
   (list (put "dev/stderr" "")
