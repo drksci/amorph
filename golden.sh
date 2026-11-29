@@ -52,6 +52,8 @@ n() { printf 'cat > "%s/prompt"; cat <<"T"\n%s\nT\n' "$tmp" "$1" > "$tmp/neural"
 last() { ./amorph run '(text (str "buffer/" (nth buffer (- (len buffer) 1)) ".am"))'; }
 age=$(./amorph run gen)
 n '(out "hello")' 2>/dev/null | grep -q '^hello$' && ok "a put to dev/stdout is output" || die "silent"
+git reset -q --hard HEAD~1
+is "the same prompt is answered from the cache" "$(n '(out "something else")' 2>/dev/null)" "hello"
 first=$(git rev-parse HEAD)
 is "the output is a blob in the tree" "$(git show HEAD:dev/stdout)" "hello"
 last | grep -q '^(quote (turn .*(out "hello")' && ok "the turn is a term in the buffer" || die "turn not recorded"
@@ -67,9 +69,8 @@ git cat-file -e "HEAD:buffer/$(printf '(fib 10)' | git hash-object --stdin).am" 
 grep -q '^(fib 10)$' "$tmp/prompt" && ok "a chunk that is a sound term is kept as that term" || die "term not kept"
 n "buffer/$(printf '(fib 10)' | git hash-object --stdin)" >/dev/null 2>&1
 last | grep -q '(ok 55)' && ok "and is a name that evaluates" || die "chunk did not run"
-n '(tool "clock" "() => 42")' >/dev/null 2>&1
-n '(use "clock")' >/dev/null 2>&1
-last | grep -q '(ok 42)' && ok "a turn adds a tool and a later turn uses it" || die "tool"
+n '(tool "clock.sh" "echo 42")' >/dev/null 2>&1
+is "a tool runs outside and is reached through its path" "$(n '(list (put "dev/clock" "") (fn () (out (text "dev/clock"))))' 2>/dev/null)" "42"
 n '(nope (fib 1 2)' >/dev/null 2>&1
 is "an unsound reply changes dev/neural and nothing else" "$(git show --format= --name-only HEAD)" "dev/neural"
 printf 'cat >> "%s/asked"; if [ -f "%s/once" ]; then echo "(+ 1 2)"; else touch "%s/once"; echo "(fib 1 2)"; fi\n' "$tmp" "$tmp" "$tmp" > "$tmp/neural"

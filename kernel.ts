@@ -1,7 +1,7 @@
 // kernel: the evaluator. The seed loads this file from the git object store, never from disk.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { rm } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -51,7 +51,7 @@ const blob = (p: string) => world[p] ? (blobs[world[p].hash] ??= git(['cat-file'
 let digest: string | null = null;
 const now = (p: string) => p === ''
   ? (digest ??= blobHash(Object.keys(world).sort().map(k => k + ' ' + world[k].hash).join('\n')))
-  : world[p]?.hash ?? null;   // '!' is never a path, so a trace that used a tool never matches again
+  : world[p]?.hash ?? null;
 
 // ---- source <-> data ----
 const S = (sym: string): Sym => ({ sym });
@@ -203,7 +203,7 @@ async function evaluate(src: string, stack: string[] = []): Promise<Result> {
   }
   const ctx: Ctx = { trace: {}, stack };
   const value = await run(code, [], ctx);
-  if (pure(value) && !('!' in ctx.trace)) await git(['update-ref', ref, await store(JSON.stringify({ deps: ctx.trace, value: show(value) }))]);
+  if (pure(value)) await git(['update-ref', ref, await store(JSON.stringify({ deps: ctx.trace, value: show(value) }))]);
   return { value, deps: ctx.trace, key, text, hit: false };
 }
 
@@ -236,11 +236,6 @@ const prims: Record<string, Function> = {
   try: async (ctx: Ctx, src: string) => {
     try { return [S('ok'), await run(compile(read(src)), [], ctx)]; } catch (e: any) { return [S('error'), e.message]; }
   },
-  // use calls a tool: host code at tool/<name>.ts. A value that used one is never cached.
-  use: async (ctx: Ctx, n: string, ...a: Value[]) => {
-    ctx.trace['!'] = 'tool';
-    return (await apply(await get(`tool/${n}.ts`, ctx), a, ctx)) ?? false;
-  },
   prims: () => Object.keys(prims).sort(),
   address: P((s: string) => blobHash(s)),
   has: P((l: Value[], x: Value) => l.some(y => show(y) === show(x))),
@@ -260,14 +255,31 @@ const prims: Record<string, Function> = {
 // dev/stdin and dev/stdout are paths like any other, so what is heard and said is content-addressed
 // and in history. They are also wired outward: send streams the outside into dev/stdin, and a put
 // to dev/stdout is streamed to the process's stdout once its commit exists.
-// dev/neural goes out and comes back: what is put there is handed to whatever is wired to it,
-// and the path then holds the reply. The wiring is a line of git config, which is not content
-// and not in the tree, so nothing in the world can read what it is that answers.
+// Every other dev/<name> goes out and comes back: what is put there is handed to whatever is
+// connected, and the path then holds the reply. Evaluation itself never leaves the tree.
+// dev/neural is connected by a line of git config, which is not content and not in the tree,
+// so nothing in the world can read what it is that answers. Its replies are cached under the
+// address of what was put, for good: the same prompt is never sent twice.
+// Any other device is a tool: a program whose source is kept at tool/<name>.<ext> and which
+// runs outside, with what was put on stdin.
 const isPut = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'put';
-async function neural(stimulus: string | Bytes) {
-  const wired = process.env.AMORPH_NEURAL || (await git(['config', 'amorph.neural']).catch(() => '')).trim();
-  if (!wired) fail("dev/neural is not connected. Wire it with: git config amorph.neural '<command>'");
-  return (await exec('sh', ['-c', wired], stimulus)).trim().replace(/^```\w*\n|\n```$/g, '');
+async function device(name: string, sent: string | Bytes) {
+  const wired = process.env['AMORPH_' + name.toUpperCase()] || (await git(['config', 'amorph.' + name]).catch(() => '')).trim();
+  const tool = name === 'neural' ? undefined : Object.keys(world).find(p => p === 'tool/' + name || p.startsWith(`tool/${name}.`));
+  if (!wired && !tool) fail(`dev/${name} is not connected. Connect it with: git config amorph.${name} '<command>'`);
+  const key = name === 'neural' && typeof sent === 'string' ? 'refs/amorph/neural/' + blobHash(sent) : null;
+  const cached = key && await git(['cat-file', 'blob', key]).catch(() => null);
+  if (typeof cached === 'string') return cached;
+  let reply: string;
+  if (wired) reply = await exec('sh', ['-c', wired], sent);
+  else {
+    const file = join(tmpdir(), `amorph-${process.pid}-${tool!.replace(/\//g, '-')}`);
+    await writeFile(file, await blob(tool!));
+    reply = await exec(/\.(ts|js|mjs)$/.test(tool!) ? 'node' : 'sh', [file], sent).finally(() => rm(file, { force: true }));
+  }
+  reply = reply.trim().replace(/^```\w*\n|\n```$/g, '');
+  if (key) await git(['update-ref', key, await store(reply)]);
+  return reply;
 }
 async function step(value: Value, message: string) {
   if (at !== 'HEAD') fail('the past is read-only');
@@ -282,7 +294,8 @@ async function step(value: Value, message: string) {
       return;
     }
     if (!isBlob(made) && typeof made !== 'string' && !isBytes(made)) made = ((await codecOf(p, ctx))?.encode ?? show)(made);
-    if (p === 'dev/neural') made = await neural(made as string | Bytes);
+    const dev = /^dev\/(?!stdin$|stdout$)(.+)$/.exec(p);
+    if (dev) made = await device(dev[1], made as string | Bytes);
     const hash = isBlob(made) ? made.blob : await store(made as string | Bytes);
     if (p === 'dev/stdout') said.push(hash);
     if (world[p]?.hash === hash) return;

@@ -1,2 +1,2 @@
-; tool: add host code at tool/<name>.ts. (use "name" arguments) calls it, on a later turn.
-(fn (name ts) (put (str "tool/" name ".ts") (str "export default " ts ";\n")))
+; tool: make a tool. Its source is kept at tool/<file> and it runs outside: (put "dev/<name>" input) hands it the input, and dev/<name> then holds what it wrote. Read that with (text "dev/<name>") in a later function or turn.
+(fn (file source) (put (str "tool/" file) source))
