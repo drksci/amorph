@@ -57,9 +57,11 @@ The repository is the body and the language is how it thinks. One heartbeat is `
 
 Working memory is `memory.am`, a ring of the last `span` beats. A beat that falls off the ring is forgotten by the organism and kept by git: `AMORPH_AT` runs any earlier self.
 
-An organ is host code at `organ/<name>.ts` and `(use \"mouth\" \"hello\")` reaches one. Organs are the only place anything crosses the edge, and a value that used one is never cached. The organism can write a new organ with a put and use it on a later beat.
+Speech and hearing are two paths, `dev/stdin` and `dev/stdout`, wired outward. `say` streams the outside into `dev/stdin`. A term speaks by returning `(put \"dev/stdout\" \"hello\")`, and the kernel streams that blob to stdout once its commit exists. Both sides of a conversation are therefore content-addressed and in history, and speaking stays a value.
 
-Talking to it is `./amorph say what is fib 10?`, which puts the words in `ear.md` and beats once. It answers through the mouth if it chooses to. Thinking costs one unit of `energy` and being spoken to adds five. At zero it sleeps until it hears something, so it cannot run on unattended.
+An organ is host code at `organ/<name>.ts` and `(use \"clock\")` reaches one. Organs are the only other way across the edge, and a value that used one is never cached. The cortex is an organ. The organism can write a new organ with a put and use it on a later beat.
+
+Talking to it is `./amorph say what is fib 10?` (or pipe anything in: `./amorph say < notes.md`), which fills `dev/stdin` and beats once. What it says back is the only thing on stdout; commit summaries go to stderr. Thinking costs one unit of `energy` and being spoken to adds five. At zero it sleeps until it hears something, so it cannot run on unattended.
 
 `AMORPH_CORTEX` names any command that reads the prompt on stdin and writes a term on stdout. The default is `claude -p`.
 

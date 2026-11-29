@@ -253,33 +253,41 @@ const prims: Record<string, Function> = {
 // A term cannot write. It returns (put path content) values and step applies them, in order,
 // as one commit, wherever they sit in the value. Content that is a function is called in the world the earlier puts made.
 // A string or a byte stream is stored as it is, a handle is reused, anything else goes through the codec.
+// dev/stdin and dev/stdout are paths like any other, so what is heard and said is content-addressed
+// and in history. They are also wired outward: say streams the outside into dev/stdin, and a put
+// to dev/stdout is streamed to the process's stdout once its commit exists.
 const isPut = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'put';
 const puts = (x: Value): Value[][] => isPut(x) ? [x] : Array.isArray(x) ? x.flatMap(puts) : [];
 async function step(value: Value, message: string) {
   if (at !== 'HEAD') fail('the past is read-only');
-  const changed: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
+  const changed: string[] = [], said: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
   for (const [, p, c] of puts(value) as [Sym, string, Value][]) {
     const made = isFn(c) ? await apply(c, [], ctx) : c;
     const hash = isBlob(made) ? made.blob
       : await store(typeof made === 'string' || isBytes(made) ? made : ((await codecOf(p, ctx))?.encode ?? show)(made));
+    if (p === 'dev/stdout') said.push(hash);
     if (world[p]?.hash === hash) continue;
     world[p] = { mode: world[p]?.mode || '100644', hash };
     changed.push(p);
     digest = null;
     for (const k in live) delete live[k];
   }
-  if (!changed.length) return 'nothing changed';
+  const done = changed.length ? await commit(changed, message) : 'nothing changed';
+  for (const hash of said) await git(['cat-file', 'blob', hash], '', {}, process.stdout);
+  return done;
+}
+async function commit(changed: string[], message: string) {
   const env = { GIT_INDEX_FILE: join(tmpdir(), 'amorph-index-' + process.pid) };
   await git(['read-tree', 'HEAD'], '', env);
   for (const p of changed) await git(['update-index', '--add', '--cacheinfo', `${world[p].mode},${world[p].hash},${p}`], '', env);
   const tree = (await git(['write-tree', '--missing-ok'], '', env)).trim();
   await rm(env.GIT_INDEX_FILE, { force: true });
-  const commit = (await git(['commit-tree', tree, '-p', 'HEAD', '-m', message])).trim();
-  await git(['update-ref', 'HEAD', commit]);
+  const made = (await git(['commit-tree', tree, '-p', 'HEAD', '-m', message])).trim();
+  await git(['update-ref', 'HEAD', made]);
   if ((await git(['rev-parse', '--is-bare-repository'])).trim() === 'false') {
     await git(['-C', (await git(['rev-parse', '--show-toplevel'])).trim(), 'checkout', 'HEAD', '--', ...changed]);
   }
-  return commit.slice(0, 7) + ' ' + changed.join(' ');
+  return made.slice(0, 7) + ' ' + changed.join(' ');
 }
 
 // ---- the verbs ----
@@ -292,11 +300,11 @@ try {
     const { value } = await evaluate(await source());
     if (isBlob(value)) await git(['cat-file', 'blob', value.blob], '', {}, process.stdout);
     else console.log(typeof value === 'string' ? value : show(value));
-  } else if (verb === 'step') console.log(await step((await evaluate(await source())).value, 'step ' + arg));
+  } else if (verb === 'step') console.error(await step((await evaluate(await source())).value, 'step ' + arg));
   else if (verb === 'say') {
-    await step([S('put'), 'ear.md', arg + '\n'], 'heard');
-    console.log(await step((await evaluate(await blob('beat.am'))).value, 'step beat'));
-  } else if (verb === 'put') console.log(await step([S('put'), arg, process.stdin], 'put ' + arg));
+    await step([S('put'), 'dev/stdin', arg ? arg + '\n' : process.stdin], 'heard');
+    console.error(await step((await evaluate(await blob('beat.am'))).value, 'step beat'));
+  } else if (verb === 'put') console.error(await step([S('put'), arg, process.stdin], 'put ' + arg));
   else if (verb === 'show') {
     const e = await evaluate(await source());
     if (world[arg + '.am']) console.log('source ' + world[arg + '.am'].hash);
