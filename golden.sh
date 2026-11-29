@@ -98,6 +98,10 @@ err | grep -q 'bent is not sound: .*a ) at character' && ok "and says where the 
 n '(learn "double" "(fn (x) (* x 2))")' >/dev/null 2>&1
 n '(double 21)' >/dev/null 2>&1
 is "a word learned in one turn is spoken in the next" "$(./amorph run "$(last)")" "42"
+n '(learn "triple" (quote (fn (x) (* x 3))))' >/dev/null 2>&1
+is "learn takes a quoted term as the body" "$(./amorph run '(triple 2)')" "6"
+n '{"terms":[{"name":"learn","args":[{"s":"quad"},{"op":"quote","args":[[{"ref":"fn"},[{"ref":"x"}],[{"ref":"*"},{"ref":"x"},4]]]}]}]}' >/dev/null 2>&1
+is "a JSON reply carries a body as a quoted tree" "$(./amorph run '(quad 2)')" "8"
 
 # fibres: the terms of one reply fly together and land or bounce on their own
 is "prose around fenced code is not taken for terms" "$(n 'Here:
