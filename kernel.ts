@@ -1,7 +1,8 @@
 // kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -19,7 +20,8 @@ type Result = { value: Value; deps: Trace; key?: string; text?: string; hit?: bo
 
 const fail = (m: string): never => { throw new Error(m); };
 
-function exec(cmd: string, args: string[], input: string | Bytes = '', env = {}, sink?: Writable): Promise<string> {
+// A device that has not answered within ms is killed, and the call fails.
+function exec(cmd: string, args: string[], input: string | Bytes = '', env = {}, sink?: Writable, ms?: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
     const out: Buffer[] = [], err: Buffer[] = [];
@@ -27,10 +29,18 @@ function exec(cmd: string, args: string[], input: string | Bytes = '', env = {},
     if (typeof input === 'string') child.stdin.end(input); else Readable.from(input).pipe(child.stdin);
     if (sink) child.stdout.pipe(sink, { end: false }); else child.stdout.on('data', d => out.push(d));
     child.stderr.on('data', d => err.push(d));
-    child.on('error', reject);
-    child.on('close', code => code
-      ? reject(new Error(Buffer.concat(err).toString().trim() || `${cmd} ${args[0]} failed`))
-      : resolve(Buffer.concat(out).toString()));
+    const timer = ms ? setTimeout(() => {
+      child.kill('SIGKILL');
+      child.stdout.destroy();
+      child.stderr.destroy();
+      reject(new Error(`timed out after ${ms} ms`));
+    }, ms) : undefined;
+    child.on('error', e => { clearTimeout(timer); reject(e); });
+    child.on('close', code => {
+      clearTimeout(timer);
+      if (code) reject(new Error(Buffer.concat(err).toString().trim() || `${cmd} ${args[0]} failed`));
+      else resolve(Buffer.concat(out).toString());
+    });
   });
 }
 
@@ -40,6 +50,15 @@ function exec(cmd: string, args: string[], input: string | Bytes = '', env = {},
 // git's job, as for any codebase. Running it is not. Whatever is derived or local, the caches
 // and the wiring of devices, lives in .amorph, which is not part of the world.
 const root = import.meta.dirname, local = join(root, '.amorph');
+// Limits are defaults, overridden key by key by .amorph/limits.json. That file is outside the
+// world, so no term can change it.
+const limits = {
+  steps: 50000, deviceMs: 120000, neuralCalls: 8, toolCalls: 32, neuralPerDay: 200, replyBytes: 1000000,
+  ...JSON.parse(await readFile(join(local, 'limits.json'), 'utf8').catch(() => '{}')),
+};
+// Evaluation is cut off by a count of function applications, not a timer, so the same term fails
+// at the same point every time. Each flight, and each run by hand, has its own count.
+const budget = new AsyncLocalStorage<{ left: number }>();
 const address = (b: Buffer) => createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');
 const blobHash = (s: string) => address(Buffer.from(s));
 const content: Record<string, Buffer> = {};
@@ -178,6 +197,8 @@ async function run(c: Code, env: Value[], ctx: Ctx): Promise<Value> {
     case 'fn': return { n: c[1], body: c[2], env };
     case 'if': return (await run(c[1], env, ctx)) !== false ? run(c[2], env, ctx) : c[3] ? run(c[3], env, ctx) : false;
     default: {
+      const b = budget.getStore();
+      if (b && --b.left < 0) fail('evaluation limit reached');
       const [f, ...a] = await Promise.all(c.slice(1).map(x => run(x, env, ctx)));
       return apply(f, a, ctx);
     }
@@ -288,6 +309,7 @@ const prims: Record<string, Function> = {
 // Any other device is a tool: a program whose source is kept at tool/<name>.<ext> and which
 // runs outside, with what was put on stdin.
 const isPut = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'put';
+const calls = { neural: 0, tool: 0 };
 async function device(name: string, sent: string | Bytes) {
   const wired = process.env['AMORPH_' + name.toUpperCase()] || ((await kept('dev', name)) ?? '').trim();
   const tool = name === 'neural' ? undefined : Object.keys(world).find(p => p === 'tool/' + name || p.startsWith(`tool/${name}.`));
@@ -298,13 +320,25 @@ async function device(name: string, sent: string | Bytes) {
   const key = name === 'neural' && typeof sent === 'string' ? blobHash(sent + (shape?.hash ?? '')) : null;
   const cached = key && await kept('neural', key);
   if (typeof cached === 'string') return cached;
+  // Past here the call is real, and it is counted: per run, and for the model per day in .amorph/ledger.
+  const neural = name === 'neural', ledger = join(local, 'ledger');
+  if (neural) {
+    const recent = (await readFile(ledger, 'utf8').catch(() => '')).split('\n').filter(l => Number(l.split(' ')[0]) > Date.now() - 864e5);
+    if (recent.length >= limits.neuralPerDay) fail('dev/neural: daily call limit reached. See .amorph/limits.json');
+  }
+  if (++calls[neural ? 'neural' : 'tool'] > limits[neural ? 'neuralCalls' : 'toolCalls']) fail(`dev/${name}: call limit for this run reached`);
   let reply: string;
-  if (wired) reply = await exec('sh', ['-c', wired], sent, shape ? { AMORPH_SCHEMA: shapeFile } : {}).finally(() => rm(shapeFile, { force: true }));
+  if (wired) reply = await exec('sh', ['-c', wired], sent, shape ? { AMORPH_SCHEMA: shapeFile } : {}, undefined, limits.deviceMs).finally(() => rm(shapeFile, { force: true }));
   else {
     const file = join(tmpdir(), `amorph-${process.pid}-${tool!.replace(/\//g, '-')}`);
     await writeFile(file, await blob(tool!));
-    reply = await exec(/\.(ts|js|mjs)$/.test(tool!) ? 'node' : 'sh', [file], sent).finally(() => rm(file, { force: true }));
+    reply = await exec(/\.(ts|js|mjs)$/.test(tool!) ? 'node' : 'sh', [file], sent, {}, undefined, limits.deviceMs).finally(() => rm(file, { force: true }));
   }
+  if (neural) {
+    await mkdir(local, { recursive: true });
+    await appendFile(ledger, `${Date.now()} ${typeof sent === 'string' ? Buffer.byteLength(sent) : 0} ${Buffer.byteLength(reply)}\n`);
+  }
+  if (Buffer.byteLength(reply) > limits.replyBytes) fail(`dev/${name}: reply too large`);
   reply = reply.trim().replace(/^```\w*\n|\n```$/g, '');
   if (key) await keep('neural', key, reply);
   return reply;
@@ -318,14 +352,14 @@ async function device(name: string, sent: string | Bytes) {
 // (bounced why) is enacted in its place.
 type Flight = { value?: Value; error?: string; trace: Trace };
 const isFibre = (x: Value): x is any[] => Array.isArray(x) && x.length === 5 && isSym(x[0]) && x[0].sym === 'fibre';
-async function flight(src: string): Promise<Flight> {
+const flight = (src: string): Promise<Flight> => budget.run({ left: limits.steps }, async () => {
   const ctx: Ctx = { trace: {}, stack: [] };
   try {
     const code = compile(read(src));
     await check(code, ctx);
     return { value: await run(code, [], ctx), trace: ctx.trace };
   } catch (e: any) { return { error: e.message, trace: ctx.trace }; }
-}
+});
 const reset = (to: typeof world) => {
   for (const k in world) delete world[k];
   for (const k in to) if (to[k]) world[k] = to[k];
@@ -403,6 +437,8 @@ const home = where(arg)?.endsWith('.am') ? where(arg)! : undefined;
 const source = () => home ? blob(home) : arg;
 process.on('exit', code => { if (code === 13) console.error('error: names that wait on each other'); });
 try {
+  // nothing a human runs can hang either: the whole verb has a count, ten times a flight's
+  await budget.run({ left: limits.steps * 10 }, async () => {
   if (verb === 'run') {
     const { value } = await evaluate(await source());
     if (isBlob(value)) process.stdout.write(content[value.blob]);
@@ -422,7 +458,20 @@ try {
   } else if (verb === 'ls') {
     for (const p of Object.keys(world).sort()) console.log(world[p].hash.slice(0, 7) + ' ' + p);
     console.log(now('').slice(0, 7) + ' (fingerprint)');
-  } else console.log('amorph run <name|expr> | step <name|expr> | show <name|expr> | put <path> < bytes | send <words> | ls');
+  } else if (verb === 'pin') {
+    // Run by a human. It states the address of the host code as a law, and writes the file itself,
+    // because a step may not change a law. A reply has no way to run a verb.
+    const paths = Object.keys(world).filter(p => p === 'amorph' || p === 'kernel.ts' || p.startsWith('codec/')).sort();
+    const pinned = paths.map(p => `("${p}" "${world[p].hash}")`).join(' ');
+    await writeFile(join(root, 'law/host-is-pinned.am'), `; law: host code is pinned. The kernel, the seed and the codecs are exactly these addresses, and there is no other codec. Changed only from outside, with ./amorph pin.
+(let (pinned '(${pinned}))
+  (if (all (fn (e) (= (hash (head e)) (nth e 1))) pinned)
+    (all (fn (p) (has (map head pinned) p)) (filter (fn (p) (= (slice p 0 6) "codec/")) (names)))
+    false))
+`);
+    console.log(`pinned ${paths.length} paths`);
+  } else console.log('amorph run <name|expr> | step <name|expr> | show <name|expr> | put <path> < bytes | send <words> | ls | pin');
+  });
 } catch (e: any) {
   console.error('error: ' + e.message);
   process.exitCode = 1;

@@ -27,7 +27,7 @@ Every evaluation records what it read and the address it saw there. That record 
 
 ## Terms
 
-A term (`*.am`) is a small lambda language in s-expressions. Compiling replaces variable names with positions, so `(fn (x) x)` and `(fn (y) y)` are the same bytecode at the same address. Evaluation is pure and async, and a free symbol is a name in the world. A term cannot write: it returns `(put path content)` values, and `step` applies them all or nothing. Terms can quote, print and read code, so a term can emit other terms, a new version of itself, or a new kernel.
+A term (`*.am`) is a small lambda language in s-expressions. Compiling replaces variable names with positions, so `(fn (x) x)` and `(fn (y) y)` are the same bytecode at the same address. Evaluation is pure and async, and a free symbol is a name in the world. A term cannot write: it returns `(put path content)` values, and `step` applies them all or nothing. Terms can quote, print and read code, so a term can emit other terms or a new version of itself.
 
 The kernel holds 28 primitives: arithmetic and comparison, the least that builds lists and strings, code as data, and the world. Everything else, `map`, `filter`, `fold`, `join` and the rest, is a term in the tree, read and replaced like any other. A `map` runs in parallel because the parts of a call are evaluated together, with no help from the kernel.
 
@@ -64,6 +64,14 @@ A reply is structured. `schema.am` draws a JSON schema from procedural memory, w
 
 A law is a term at `law/<name>.am` that must evaluate to true. A step whose resulting tree breaks one is refused whole, whoever asked for it. A step may add a law and may not change or remove one. The laws here say that every term is sound and that the buffer fits its window and points only at terms that exist.
 
+## Guards
+
+Host code is pinned by a law. `law/host-is-pinned.am` states the address of the kernel, the seed and each codec, and that there is no other codec. A step that would change any of them breaks the law and is refused, so a reply cannot rewrite what evaluates it. After a change made by hand, `./amorph pin` restates the addresses.
+
+A flight has a fixed number of evaluation steps. It is a count, not a timer, so the same term fails at the same point every time, and a reply that never ends bounces like any other that fails.
+
+Every call to a device has a time limit, a run has a cap on calls to the model and to tools, a reply has a size limit, and calls to the model are counted in `.amorph/ledger` against a daily cap. The limits are in `.amorph/limits.json`, outside the world, where no term can reach them.
+
 ## Content types
 
 A codec says what a path's content means, chosen by extension. Text and `.am` are built in. Any other is a file at `codec/<ext>.ts`, loaded the first time that extension is met. A path with no codec is opaque: its value is a handle, written out as it is when printed, and copying one is a new name for the same address.
@@ -93,12 +101,13 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `fib20.am` | `940d387` | fib20: a value worth caching. |
 | `filter.am` | `dde0a2b` | filter: the items f holds for. |
 | `fold.am` | `57ace5b` | fold: a list reduced from the left: (fold f start list). |
-| `golden.sh` | `7fa433e` | golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else. |
+| `golden.sh` | `2e1a175` | golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else. |
 | `has.am` | `9349168` | has: whether a list holds an item. |
 | `join.am` | `6c6128b` | join: strings as one, with a separator between. |
-| `kernel.ts` | `4844f6d` | kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git. |
+| `kernel.ts` | `a69428d` | kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git. |
 | `law/buffer-fits-window.am` | `2d155c5` | law: the buffer never holds more than window items. |
 | `law/buffer-items-exist.am` | `374a56f` | law: every address in the buffer is a term in the tree. |
+| `law/host-is-pinned.am` | `a808e21` | law: host code is pinned. The kernel, the seed and the codecs are exactly these addresses, and there is no other codec. Changed only from outside, with ./amorph pin. |
 | `law/terms-are-sound.am` | `1f237a7` | law: every term in the tree is sound. |
 | `learn.am` | `66d9e62` | learn: add a word. (learn "double" "(fn (x) (* x 2))") makes double a name from the next term on. |
 | `lines.am` | `edb07d0` | lines: text as a list of lines. |
@@ -109,7 +118,7 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `procedural.am` | `d60e8ef` | procedural: the words that can be said as an op, without spelling them out. The primitives and forms are innateany other word gets here by firing `threshold` times. Every word in the tree is known and can be said by name, which is how it fires. |
 | `prompt.am` | `6ee460d` | prompt: what is put to dev/neural each turn. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same. |
 | `push.am` | `3c89f24` | push: add terms to the buffer. Each binds at tmp/<address of its bytecode>.am, so terms that differ only in variable names share a site, and an item is a name: tmp/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
-| `readme.am` | `94d0515` | readme: draws README.md from the world as it stands. |
+| `readme.am` | `5af136c` | readme: draws README.md from the world as it stands. |
 | `replace.am` | `63d2a21` | replace: text with every a turned into b. |
 | `schema.am` | `b4d5e8e` | schema: the JSON a reply must be, drawn from procedural memory. A reply is {terms: [...]}. A term is a number, a boolean, {s: text}, {ref: symbol}, a bare list, {op: word, args} for a procedural word, or {name: word, args} for any other word in the tree. |
 | `strengthen.am` | `949bcdd` | strengthen: the reflex that runs when a term lands. Every word it fired gains one. |
@@ -127,7 +136,7 @@ This file is drawn by `readme.am`, and redrawn every turn.
 
 - None of this is proof. Soundness, laws and expectations are checked against the tree as it is, every time. Nothing is proven about inputs that have not occurred. [Bend](https://github.com/bendlang/bend) would give that and is not used.
 - Fibres overlap in evaluation only. They land one at a time, and a tool or the model is waited on in turn.
-- A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. A reply may write a tool or the kernel. Nothing is committed for you, so `git diff` shows what a turn did.
+- A turn runs whatever came back from `dev/neural`. It cannot change host code, but a reply may write a tool, and a tool is a program that runs outside with the permissions of whoever ran it. Nothing is committed for you, so `git diff` shows what a turn did.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed by hand.
 - Only the reply is structured. The prompt is still source text.
 - A word fires when a flight reads it, including through other words. One call to `absorb` strengthens everything `absorb` is built from.

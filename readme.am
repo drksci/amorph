@@ -29,7 +29,7 @@ Every evaluation records what it read and the address it saw there. That record 
 
 ## Terms
 
-A term (`*.am`) is a small lambda language in s-expressions. Compiling replaces variable names with positions, so `(fn (x) x)` and `(fn (y) y)` are the same bytecode at the same address. Evaluation is pure and async, and a free symbol is a name in the world. A term cannot write: it returns `(put path content)` values, and `step` applies them all or nothing. Terms can quote, print and read code, so a term can emit other terms, a new version of itself, or a new kernel.
+A term (`*.am`) is a small lambda language in s-expressions. Compiling replaces variable names with positions, so `(fn (x) x)` and `(fn (y) y)` are the same bytecode at the same address. Evaluation is pure and async, and a free symbol is a name in the world. A term cannot write: it returns `(put path content)` values, and `step` applies them all or nothing. Terms can quote, print and read code, so a term can emit other terms or a new version of itself.
 
 The kernel holds 28 primitives: arithmetic and comparison, the least that builds lists and strings, code as data, and the world. Everything else, `map`, `filter`, `fold`, `join` and the rest, is a term in the tree, read and replaced like any other. A `map` runs in parallel because the parts of a call are evaluated together, with no help from the kernel.
 
@@ -66,6 +66,14 @@ A reply is structured. `schema.am` draws a JSON schema from procedural memory, w
 
 A law is a term at `law/<name>.am` that must evaluate to true. A step whose resulting tree breaks one is refused whole, whoever asked for it. A step may add a law and may not change or remove one. The laws here say that every term is sound and that the buffer fits its window and points only at terms that exist.
 
+## Guards
+
+Host code is pinned by a law. `law/host-is-pinned.am` states the address of the kernel, the seed and each codec, and that there is no other codec. A step that would change any of them breaks the law and is refused, so a reply cannot rewrite what evaluates it. After a change made by hand, `./amorph pin` restates the addresses.
+
+A flight has a fixed number of evaluation steps. It is a count, not a timer, so the same term fails at the same point every time, and a reply that never ends bounces like any other that fails.
+
+Every call to a device has a time limit, a run has a cap on calls to the model and to tools, a reply has a size limit, and calls to the model are counted in `.amorph/ledger` against a daily cap. The limits are in `.amorph/limits.json`, outside the world, where no term can reach them.
+
 ## Content types
 
 A codec says what a path's content means, chosen by extension. Text and `.am` are built in. Any other is a file at `codec/<ext>.ts`, loaded the first time that extension is met. A path with no codec is opaque: its value is a handle, written out as it is when printed, and copying one is a new name for the same address.
@@ -82,7 +90,7 @@ This file is drawn by `readme.am`, and redrawn every turn.
 
 - None of this is proof. Soundness, laws and expectations are checked against the tree as it is, every time. Nothing is proven about inputs that have not occurred. [Bend](https://github.com/bendlang/bend) would give that and is not used.
 - Fibres overlap in evaluation only. They land one at a time, and a tool or the model is waited on in turn.
-- A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. A reply may write a tool or the kernel. Nothing is committed for you, so `git diff` shows what a turn did.
+- A turn runs whatever came back from `dev/neural`. It cannot change host code, but a reply may write a tool, and a tool is a program that runs outside with the permissions of whoever ran it. Nothing is committed for you, so `git diff` shows what a turn did.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed by hand.
 - Only the reply is structured. The prompt is still source text.
 - A word fires when a flight reads it, including through other words. One call to `absorb` strengthens everything `absorb` is built from.

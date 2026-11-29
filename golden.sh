@@ -11,10 +11,12 @@ copy() { mkdir -p "$2" && (cd "$1" && tar cf - --exclude .git --exclude .amorph 
 copy "$here" "$tmp/w" && cd "$tmp/w"
 mkdir "$tmp/nogit" && printf '#!/bin/sh\ntouch "%s/git-called"\nexit 99\n' "$tmp" > "$tmp/nogit/git" && chmod +x "$tmp/nogit/git"
 PATH="$tmp/nogit:$PATH"
+mkdir .amorph && echo '{"steps":50000,"deviceMs":2000}' > .amorph/limits.json
 
 is "a term evaluates" "$(./amorph run '(fib 20)')" "6765"
 is "variable names do not change the bytecode" "$(./amorph run "(= (code '(fn (x) x)) (code '(fn (y) y)))")" "true"
 is "emitted code runs" "$(./amorph run "(eval (read (show '(+ 1 2))))")" "3"
+is "the committed tree is pinned" "$(./amorph run law/host-is-pinned)" "true"
 
 # cached by trace, and the cache is disposable
 fp=$(./amorph ls | tail -1)
@@ -28,8 +30,14 @@ is "cache deleted, same fingerprint" "$(./amorph ls | tail -1)" "$fp"
 ./amorph step '(list (put "a.am" "1") (put "b.am" "(+ a 1)"))' >/dev/null 2>&1
 is "a step can add terms that use each other" "$(./amorph run b)" "2"
 ./amorph show fib20 | grep -q '(cached)' && ok "fib20 untouched by it, still cached" || die "step spoiled fib20"
-./amorph step '(put "kernel.ts" (replace (text "kernel.ts") "amorph run <name" "mutated: run <name"))' >/dev/null 2>&1
-./amorph | grep -q '^mutated' && ok "a term rewrites the kernel that evaluated it" || die "kernel unchanged"
+./amorph step '(put "kernel.ts" (replace (text "kernel.ts") "amorph run <name" "mutated: run <name"))' 2>&1 | grep -q 'refused: host-is-pinned' && ./amorph | grep -q '^amorph run' && ok "a term cannot rewrite the kernel" || die "kernel changed"
+./amorph step '(put "codec/x.ts" "export default {}")' 2>&1 | grep -q 'refused: host-is-pinned' && [ ! -f codec/x.ts ] && ok "or add host code" || die "host code added"
+echo "// touched" >> kernel.ts
+./amorph step '(put "z.md" "1")' >/dev/null 2>&1 || true
+[ -f z.md ] && die "a hand change was not refused"
+./amorph pin >/dev/null 2>&1
+./amorph step '(put "z.md" "1")' >/dev/null 2>&1
+[ -f z.md ] && ok "a change by hand is refused until it is pinned" || die "pin did not take"
 
 # content types: a codec from the world, and opaque content that is never decoded
 echo '{"a":[1,2]}' | ./amorph put d.json >/dev/null 2>&1
@@ -118,6 +126,12 @@ grep -q '^(bounced "(fib 1 2)" ("fib takes 1, was given 2"))' "$tmp/prompt" && o
 is "a missed expectation writes nothing" "$(n '(expect (quote (= (double 2) 5)) (out "five"))' 2>/dev/null)" ""
 err | grep -q 'expected (= (double 2) 5)' && ok "and the claim is on dev/stderr" || die "expectation"
 is "a met expectation lands" "$(n '(expect (quote (= (double 2) 4)) (out "four"))' 2>/dev/null)" "four"
+n '(learn "spin" "(fn (x) (spin (+ x 1)))")' >/dev/null 2>&1
+n '(spin 0)' >/dev/null 2>&1
+err | grep -q 'evaluation limit reached' && ok "a reply that never ends is cut off at a fixed count and bounces" || die "no cutoff"
+n '(tool "slow.sh" "sleep 5")' >/dev/null 2>&1
+n '(put "dev/slow" "")' >/dev/null 2>&1
+err | grep -q 'timed out' && ok "a device that does not answer in time bounces" || die "no timeout"
 
 # working memory is a ring, the prompt is code, the wiring is not in the world
 is "the buffer is a ring" "$(./amorph run '(len buffer)')" "$(./amorph run window)"
@@ -129,5 +143,7 @@ is "a word that has fired enough is procedural" "$(./amorph run '(has procedural
 is "and can be said as an op" "$(n '{"terms":[{"op":"out","args":[{"s":"now"}]}]}' 2>/dev/null)" "now"
 printf 'cat >/dev/null; echo "(out (fib 10))"\n' > "$tmp/neural"
 is "send is input, then turns until there is output" "$(AMORPH_NEURAL="sh $tmp/neural" ./amorph send what is fib 10 2>/dev/null)" "55"
+echo '{"steps":50000,"neuralPerDay":0}' > .amorph/limits.json
+n '(out "capped")' 2>&1 | grep -q 'daily call limit reached' && ok "past the daily cap the model is not called" || die "daily cap"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
 echo "golden"
