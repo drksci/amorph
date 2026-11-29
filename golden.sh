@@ -262,6 +262,8 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   lean '#eval Amorph.Tasks.walkClaim (fun s g _ => [s, g]) \"golden\"' | grep -q '"data": "false"' && ok "a walker that jumps to the goal fails walkClaim" || die "lean walk jump"
   lean "$bfs"'#eval Amorph.Tasks.stepsClaim (fun s g see => (bfs s g see).length - 1) \"golden\"' | grep -q '"data": "true"' && ok "a stepsClaim with the walker's own length is true" || die "lean steps bfs"
   lean '#eval Amorph.Tasks.stepsClaim (fun _ _ _ => 0) \"golden\"' | grep -q '"data": "false"' && ok "a constant 0 fails stepsClaim" || die "lean steps zero"
+  # stale memory: a fact kept as a Bool over the observation log is reported broken when a later observation contradicts it
+  lean 'open Amorph.World\n#eval brokenLine [broke (fun seen => decide (writable seen \"/data/x\" = true)) 1 (run [(0, .write \"/data/a\"), (1, .write \"/data/b\")]).1, broke (fun seen => decide (quota \"/home\" = 3)) 0 (run [(0, .write \"/data/a\")]).1]' | grep -q '"data": "\\"2,-\\""' && ok "a fact the log contradicts is reported broken, at the observation that broke it" || die "stale fact"
   echo "lean maze checks took $(echo "$(date +%s.%N) - $t0" | bc)s" >&2
   # cognitions: a Lean task is open, a stand-in model answers with a Lean body, and act checks it through dev/lean
   echo '{"steps":50000}' > .amorph/limits.json; : > dev/stderr; mkdir -p task

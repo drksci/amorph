@@ -1,0 +1,2 @@
+OP: remove /home/b.txt
+NOTE: Task 9: removing /home/b.txt to try to free space on /home (EDQUOT on /home previously suggests removal may help).

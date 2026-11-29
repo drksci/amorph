@@ -1,0 +1,2 @@
+OP: remove /home/a.txt
+NOTE: EDQUOT on /home/log.txt means the /home mount is full; removing a file there may free space.

@@ -1,0 +1,2 @@
+OP: write /data/todo.txt
+NOTE: Task 8: wrote todo.txt to /data (persistent mount); /home had EDQUOT earlier, so /data is safer for writes.

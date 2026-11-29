@@ -2,3 +2,4 @@ import Amorph.Effect
 import Amorph.Maze
 import Amorph.Tasks
 import Amorph.Curriculum
+import Amorph.World

@@ -1,0 +1,2 @@
+OP: write /data/report.txt
+NOTE: /data is the persistent mount to use for durable files; /home may be unreliable (EDQUOT seen there).

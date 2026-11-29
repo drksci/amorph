@@ -1,0 +1,2 @@
+OP: remove /home/c.txt
+FACT: writable "/home/todo.txt" = true

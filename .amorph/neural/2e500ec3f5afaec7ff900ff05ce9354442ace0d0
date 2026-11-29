@@ -1,0 +1,2 @@
+OP: remove /home/a.txt
+FACT: writable "/data/log.txt" = true

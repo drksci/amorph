@@ -1,0 +1,2 @@
+OP: write /data/notes.txt
+NOTE: /data is the persistent mount; saved notes.txt there so it survives.

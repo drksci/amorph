@@ -1,0 +1,2 @@
+OP: write /data/a.txt
+FACT: writable "/data/report.txt" = true
