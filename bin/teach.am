@@ -1,2 +1,0 @@
-; teach: add a primitive to the world, written in the host language.
-(fn (name ts) (put (str "bin/" name ".ts") (str "// " name ": taught by a term.\nexport default " ts ";\n")))

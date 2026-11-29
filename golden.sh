@@ -23,7 +23,7 @@ is "cache deleted, same fingerprint" "$(./amorph ls | tail -1)" "$fp"
 # one self-mutation is one commit, and what it did not touch stays cached
 before=$(./amorph run gen); ./amorph step tick >/dev/null 2>&1
 is "tick bumps gen" "$(./amorph run gen)" "$((before + 1))"
-is "tick is one commit touching two paths" "$(git show --format= --name-only HEAD | sort | tr '\n' ' ')" "README.md var/gen.am "
+is "tick is one commit touching two paths" "$(git show --format= --name-only HEAD | sort | tr '\n' ' ')" "README.md gen.am "
 git show HEAD:README.md | grep -q "generation $((before + 1))" && ok "README drawn in the world tick made" || die "stale README"
 ./amorph show fib20 | grep -q '(cached)' && ok "fib20 untouched by tick, still cached" || die "tick spoiled fib20"
 
@@ -33,7 +33,7 @@ is "a taught primitive works" "$(./amorph run '(sq 7)')" "49"
 AMORPH_AT=HEAD~1 ./amorph run '(sq 7)' 2>/dev/null && die "the past learned sq" || ok "the commit before does not know sq"
 
 # a term rewrites the kernel that evaluated it
-./amorph step '(put "boot/kernel.ts" (replace (text "boot/kernel.ts") "amorph run <name" "mutated: run <name"))' >/dev/null 2>&1
+./amorph step '(put "kernel.ts" (replace (text "kernel.ts") "amorph run <name" "mutated: run <name"))' >/dev/null 2>&1
 ./amorph | grep -q '^mutated' && ok "the next run is the rewritten kernel" || die "kernel unchanged"
 
 # content types: a codec from the world, and opaque bytes that are never decoded
@@ -78,13 +78,13 @@ n '(learn "double" "(fn (x) (* x 2))")' >/dev/null 2>&1
 n '(double 21)' >/dev/null 2>&1
 is "a word learned in one turn is spoken in the next" "$(./amorph run "$(last)")" "42"
 kept=$(git rev-parse HEAD)
-is "a step that breaks a law is refused" "$(./amorph step '(put "etc/window.am" "1")' 2>&1)" "refused: buffer-fits-window"
+is "a step that breaks a law is refused" "$(./amorph step '(put "window.am" "1")' 2>&1)" "refused: buffer-fits-window"
 echo '(((' | ./amorph put junk.am 2>&1 | grep -q 'refused: terms-are-sound' && ok "an unsound term cannot be committed by anyone" || die "junk got in"
-./amorph step '(put "etc/law/budget-not-negative.am" "true")' 2>&1 | grep -q 'is fixed' && ok "a law cannot be changed or removed" || die "law changed"
-./amorph step '(put "etc/law/gen-is-a-number.am" "(= gen (+ gen 0))")' >/dev/null 2>&1
+./amorph step '(put "law/budget-not-negative.am" "true")' 2>&1 | grep -q 'is fixed' && ok "a law cannot be changed or removed" || die "law changed"
+./amorph step '(put "law/gen-is-a-number.am" "(= gen (+ gen 0))")' >/dev/null 2>&1
 kept2=$(git rev-parse HEAD~1)
 is "a law can be added" "$kept2" "$kept"
-n '(list (put "note.md" "x") (put "var/budget.am" "-5"))' >/dev/null 2>&1
+n '(list (put "note.md" "x") (put "budget.am" "-5"))' >/dev/null 2>&1
 git cat-file -e HEAD:note.md 2>/dev/null && die "law-breaking reply landed" || ok "a reply that would break a law is rolled back whole"
 err | grep -q 'budget-not-negative' && ok "and the law is named on dev/stderr" || die "no stderr"
 n '(nope (fib 1 2)' >/dev/null 2>&1
@@ -102,7 +102,7 @@ is "a met expectation lands" "$(n '(expect (quote (= (double 2) 4)) (out "four")
 is "the buffer is a ring" "$(./amorph run '(len buffer)')" "$(./amorph run window)"
 is "items outside the ring have left the tree" "$(git ls-tree -r --name-only HEAD tmp/ | wc -l | tr -d ' ')" "$(./amorph run window)"
 AMORPH_AT=$first ./amorph run '(text (str "tmp/" (nth buffer 0) ".am"))' | grep -q hello && ok "and are still in history" || die "history"
-grep -q "; bin/turn.am" "$tmp/prompt" && ! grep -qi "you are" "$tmp/prompt" && ok "the prompt is the tree's own source, with no prose" || die "prose in prompt"
+grep -q "; turn.am" "$tmp/prompt" && ! grep -qi "you are" "$tmp/prompt" && ok "the prompt is the tree's own source, with no prose" || die "prose in prompt"
 grep -rq "$tmp" . --exclude-dir=.git && die "the tree mentions its wiring" || ok "nothing in the tree says what answers"
 while [ "$(./amorph run budget)" -gt 0 ]; do n 0 >/dev/null 2>&1; done
 is "out of budget, turns stop" "$(n 0 2>&1)" "nothing changed"

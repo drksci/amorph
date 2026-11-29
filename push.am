@@ -6,4 +6,4 @@
       (list
         (map (fn (i) (put (str "tmp/" (site i) ".am") i)) items)
         (map (fn (a) (put (str "tmp/" a ".am") false)) (filter (fn (a) (not (has keep a))) ring))
-        (put "var/buffer.am" (str "; buffer: the ring, oldest first, as addresses of terms under tmp/.\n" (show (list 'quote keep)) "\n")))))))
+        (put "buffer.am" (str "; buffer: the ring, oldest first, as addresses of terms under tmp/.\n" (show (list 'quote keep)) "\n")))))))

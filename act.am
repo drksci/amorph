@@ -6,6 +6,6 @@
         (if (= (head got) 'ok)
           (attempt (list got (fn () (push (list said))) (put "dev/stderr" "")) dirty)
           (dirty (nth got 1)))
-        (put "var/budget.am" (str "; budget: turns left. New input adds five.\n" (- credit 1) "\n"))
-        (put "var/heard.am" (str "; heard: the address of the last input that was credited.\n" (show (hash "dev/stdin")) "\n"))
+        (put "budget.am" (str "; budget: turns left. New input adds five.\n" (- credit 1) "\n"))
+        (put "heard.am" (str "; heard: the address of the last input that was credited.\n" (show (hash "dev/stdin")) "\n"))
         tick))))
