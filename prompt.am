@@ -1,10 +1,14 @@
-; prompt: what is put to dev/neural each turn. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same.
-(let (terms (filter (fn (p) (= (slice p -3) ".am"))
-              (filter (fn (p) (not (= (slice p 0 4) "tmp/")))
-                (filter (fn (p) (not (= p "readme.am"))) (names)))))
+; prompt: what is put to dev/neural each turn. It holds only what a reply acts on: terms, laws, devices, tasks and the buffer. Host code, the README and addresses of files are left out, so a change to those does not change the prompt, and a reply already cached for it still answers. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same.
+(let (acts (filter (fn (p) (if (= (slice p -3) ".am") (not (= (slice p 0 4) "tmp/")) (has (list "dev/" "task" "tool") (slice p 0 4)))) (names)))
+ (let (laws (filter (fn (p) (= (slice p 0 4) "law/")) acts))
+  (let (terms (filter (fn (p) (= (slice p -3) ".am"))
+                (filter (fn (p) (not (has laws p)))
+                  (filter (fn (p) (not (= p "readme.am"))) acts))))
   (str
-    "; tree\n" (show (list 'quote (map (fn (p) (list (slice (hash p) 0 7) p)) (names)))) "\n"
+    "; tree: the names a reply can act on\n" (show (list 'quote acts)) "\n"
     (join (map (fn (p) (str "\n; " p "\n" (text p))) terms) "")
+    "\n; laws: each must stay true. (text path) shows one in full\n"
+    (join (map (fn (p) (str "; " p " " (head (lines (text p))))) laws) "\n") "\n"
     "\n; dev/stdin: its address and how many characters are waiting\n" (show (list 'quote (list (hash "dev/stdin") (len (text "dev/stdin"))))) "\n"
     "\n; tmp, oldest first, each term with what it evaluates to now\n"
     (join (map (fn (a) (let (src (text (str "tmp/" a ".am")))
@@ -16,5 +20,5 @@
       (if (= (len open) 0) ""
         (str "\n\n; tasks: claims that are not yet true. A reply that makes one true is rewarded, and the claim becomes a law.\n"
           (join (map (fn (p) (str "; " p "\n" (text p))) open) "\n"))))
-    (if (= (text "dev/stderr") "") "" (str "\n\n; dev/stderr: what did not land last turn, and why\n" (text "dev/stderr")))
-    "\n\n; reply: JSON in this shape. op is for procedural words; any other word in the tree is said by name.\n" schema "\n"))
+    (if (= (text "dev/stderr") "") "" (str "\n\n; dev/stderr: how many turns in a row something has bounced, then what did not land last turn, and why\n" (text "dev/stderr")))
+    "\n\n; reply: JSON in this shape. op is for procedural words; any other word in the tree is said by name.\n" schema "\n"))))

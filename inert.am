@@ -1,0 +1,2 @@
+; inert: whether a term is only a constant. A number, a string or quoted data fires nothing and puts nothing, so as a reply it does nothing.
+(fn (t) (if (= (sound t) true) (= (slice (code (read t)) 0 5) "[\"k\",") false))

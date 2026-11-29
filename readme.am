@@ -39,10 +39,10 @@ A value is cached under the address of its bytecode, with its trace, in `.amorph
 
 One turn is `./amorph step turn`.
 
-1. `prompt.am` draws the prompt, and all of it is code: the tree as addresses and names, the source of every term, the buffer, and whatever did not land last turn. There is no prose system prompt. What the loop is and how to use it are read from the terms that implement it.
+1. `prompt.am` draws the prompt, and all of it is code: the names a reply can act on, the source of every term, the laws, the buffer, and whatever did not land last turn. There is no prose system prompt. What the loop is and how to use it are read from the terms that implement it.
 2. The prompt is put to `dev/neural`. Whatever is wired to that path replies with one or more terms.
 3. Each term of the reply is a fibre. They are evaluated together, each against the tree as it stood, and land one at a time. A fibre whose reads were changed by one that landed before it is evaluated again, so the result is what running them in order would give.
-4. A fibre that lands becomes code: its puts reach the files and the term itself joins the buffer. One that is unsound, fails, breaks a law or misses its own expectation leaves nothing, and is written to `dev/stderr` with the reason. The next prompt shows it. There is no retry and no other error channel.
+4. A fibre that lands becomes code: its puts reach the files and the term itself joins the buffer. One that is only a constant, is unsound, fails, breaks a law or misses its own expectation leaves nothing, and is written to `dev/stderr` with the reason. The next prompt shows it. There is no retry and no other error channel.
 
 Working memory is `tmp/`, a ring of the last `window` terms. A term binds at `tmp/<address of its bytecode>.am`, so two that differ only in variable names share a site, and `tmp/<address>` evaluates it. Nothing stores results: the prompt shows each term with what it evaluates to now. The one exception is a term whose trace reaches `dev/stdin`, which is shown without a value, so an old `absorb` in the buffer cannot show the next input.
 
@@ -52,7 +52,7 @@ Input is not put in front of the model. The prompt carries the address of `dev/s
 
 Evaluation never leaves the tree. A tool is something built outside it: `(tool \"clock.sh\" \"date -u\")` keeps a program at `tool/clock.sh`, and a put to `dev/clock` runs it outside and leaves what it wrote at that path.
 
-What answers is not in the tree either. `dev/neural` is wired by a file, `.amorph/dev/neural`, holding a command that reads a prompt on stdin and writes terms on stdout. `.amorph` is not part of the world, so a term can read every path, the kernel included, and find only that one path leads out. Replies are cached under the address of the prompt, with no expiry, in `.amorph/neural`. That one folder is committed, so a run that has happened once can be replayed in any checkout without calling anything.
+What answers is not in the tree either. `dev/neural` is wired by a file, `.amorph/dev/neural`, holding a command that reads a prompt on stdin and writes terms on stdout. `.amorph` is not part of the world, so a term can read every path, the kernel included, and find only that one path leads out. The wiring is also the one place prose may sit: a smaller model read the code-only prompt as a dump to describe, and needed a sentence there saying that a reply is terms that act on the tree. Replies are cached under the address of the prompt, with no expiry, in `.amorph/neural`. That one folder is committed, so a run that has happened once can be replayed in any checkout without calling anything. The prompt is drawn only from what a reply acts on, and leaves out host code, this file and the addresses of files, so editing the kernel or a script does not invalidate what is cached.
 
 ## Learned language
 

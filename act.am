@@ -1,6 +1,8 @@
-; act: a reply is one or more terms, as JSON in the shape of schema or as plain source, and each is a fibre. They are evaluated together and land one at a time. One that lands becomes code: its puts reach the files, the term joins the buffer, and every word it fired is strengthened. One that uses a word as an op before it is procedural, is unsound, fails, breaks a law or misses its own expectation changes nothing, and is written to dev/stderr with the reason, where the next prompt shows it.
+; act: a reply is one or more terms, as JSON in the shape of schema or as plain source, and each is a fibre. They are evaluated together and land one at a time. One that lands becomes code: its puts reach the files, the term joins the buffer, and every word it fired is strengthened. One that is only a constant, uses a word as an op before it is procedural, is unsound, fails, breaks a law or misses its own expectation changes nothing, and is written to dev/stderr with the reason, where the next prompt shows it. The first line of dev/stderr counts the turns in a row in which something bounced, so a reply that bounces never leaves the prompt as it was.
 (fn (said)
-  (let (bounce (fn (t) (fn (why) (put "dev/stderr" (fn () (str (text "dev/stderr") (show (list 'bounced t why)) "\n"))))))
+ (let (streak (if (= (text "dev/stderr") "") 0 (read (head (lines (text "dev/stderr"))))))
+  (let (bounce (fn (t) (fn (why) (put "dev/stderr" (fn ()
+          (str (if (= (text "dev/stderr") "") (str (+ streak 1) "\n") (text "dev/stderr")) (show (list 'bounced t why)) "\n"))))))
     (let (replies (let (js (decode "reply" said)) (if (= js false) (map (fn (t) (list t (list))) (terms said)) js)))
       (list
         (put "dev/stderr" "")
@@ -9,6 +11,7 @@
                  (let (early (filter (fn (w) (not (has procedural w))) (nth r 1)))
                    (if (< 0 (len early))
                      ((bounce t) (map (fn (w) (str w " is not procedural yet: say it by name")) early))
-                     (fibre t (fn (fired) (list (push (list t)) (strengthen fired 1) (fn () (solve fired)))) (bounce t))))))
+                     (if (inert t) ((bounce t) (list "a constant does nothing: reply with terms that act"))
+                     (fibre t (fn (fired) (list (push (list t)) (strengthen fired 1) (fn () (solve fired)))) (bounce t)))))))
              replies)
-        (put "README.md" (fn () readme))))))
+        (put "README.md" (fn () readme)))))))
