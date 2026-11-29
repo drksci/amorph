@@ -154,6 +154,12 @@ err | grep -q '("twice")' && ok "and what was solved cannot be undone" || die "s
 ./amorph run "(view/portrait 'plain)" | head -1 | grep -q ' nodes' && ok "the tree draws itself as one body, from its bytecode" || die "no portrait"
 ./amorph run "(view/stages 'plain 3)" | grep -q '^stage 1 ' && ok "and keeps a stage for every turn" || die "no stages"
 
+# search: a task falls to enumeration before any model is asked, and lands through the same path
+echo "(all (fn (c) (= (total (head c)) (nth c 1))) '(((1 2 3) 6) (() 0) ((10) 10) ((-1 1) 0)))" > task/total.claim
+is "search finds a word for a task, with no model" "$(AMORPH_NEURAL=false ./amorph search task/total.claim 2>/dev/null | cut -f1,4)" "found	total"
+[ ! -f task/total.claim ] && [ -f law/total.am ] && ok "and it lands as a solve does: the task is a law" || die "search did not land"
+is "a claim with no word missing is skipped, not searched" "$(printf '(= (total (list 1)) 1)\n' > task/odd.claim; ./amorph search task/odd.claim 2>/dev/null | cut -f1)" "skip"
+rm -f task/odd.claim
 is "a word that has fired enough is procedural" "$(./amorph run '(has procedural "out")')" "true"
 ./amorph run schema | grep -q '"out"' && ok "and is in the schema" || die "not in schema"
 is "and can be said as an op" "$(n '{"terms":[{"op":"out","args":[{"s":"now"}]}]}' 2>/dev/null)" "now"
