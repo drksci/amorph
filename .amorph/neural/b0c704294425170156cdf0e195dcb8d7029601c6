@@ -1,0 +1,2 @@
+(learn "walk/dfs" '(fn (target see seen rev) (if (= (head rev) target) rev (fold (fn (found d) (if (= found false) (let (p (head rev)) (let (q (list (+ (head p) (nth (list 0 1 0 -1) d)) (+ (nth p 1) (nth (list 1 0 -1 0) d)))) (if (has seen q) false (walk/dfs target see (cons q seen) (cons q rev))))) found)) false (see (head rev))))))
+(learn "walk" '(fn (start target see) (fold (fn (acc x) (cons x acc)) (list) (walk/dfs target see (list start) (list start)))))

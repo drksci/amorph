@@ -134,6 +134,8 @@ a=$(./amorph run '(address "(nope (fib 1 2)")')
 is "a reply that does not read bounces whole, as one node with the address of the reply" "$(tail -n +2 dev/stderr)" "(malformed #$a \"missing )\")"
 tree | cmp -s - "$tmp/before" && ok "and changes nothing else in the tree" || die "malformed reply changed the tree"
 [ "$(wc -l < dev/stderr)" = 2 ] && ok "one entry after the streak line" || die "more than one entry"
+e0=$(./amorph run greptide/energy); n '(a (b (c' >/dev/null 2>&1; e1=$(./amorph run greptide/energy)
+[ "$(awk "BEGIN{print $e0 - $e1}")" = 3 ] && ok "and it costs a node for each ( it holds" || die "malformed cost: $e0 $e1"
 n '(a) (b' >/dev/null 2>&1
 grep -c '^(malformed #' dev/stderr | grep -q '^1$' && ok "a reply of several terms with one unread is still one node" || die "malformed split"
 n '(fib 1 2)' >/dev/null 2>&1

@@ -1,0 +1,1 @@
+(learn "steps" (quote (fn (start goal see) (- (len (route start goal see)) 1))))

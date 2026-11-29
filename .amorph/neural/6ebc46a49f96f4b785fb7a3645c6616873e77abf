@@ -1,0 +1,2 @@
+(learn "walk/search" '(fn (see end path) (let (cur (head path)) (if (= cur end) path (fold (fn (acc d) (if (= acc false) (let (q (list (+ (head cur) (nth (list 0 1 0 -1) d)) (+ (nth cur 1) (nth (list 1 0 -1 0) d)))) (if (has path q) false (walk/search see end (cons q path)))) acc)) false (see cur))))))
+(learn "walk" '(fn (from end see) (let (r (walk/search see end (list from))) (if (= r false) (list) (fold (fn (acc x) (cons x acc)) (list) r)))))

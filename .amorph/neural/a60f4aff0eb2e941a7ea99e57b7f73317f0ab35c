@@ -1,0 +1,2 @@
+(learn "walk/from" '(fn (see goal cell seen) (if (= cell goal) (list cell) (fold (fn (acc d) (if (= acc false) (if (has (see cell) d) (let (nb (list (+ (head cell) (nth (list 0 1 0 -1) d)) (+ (nth cell 1) (nth (list 1 0 -1 0) d)))) (if (has seen nb) false (let (r (walk/from see goal nb (cons cell seen))) (if (= r false) false (cons cell r))))) false) acc)) false (list 0 1 2 3)))))
+(learn "walk" '(fn (start goal see) (walk/from see goal start (list))))
