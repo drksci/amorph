@@ -1,0 +1,6 @@
+; goal: the cell a walker in maze m is looking for, from the hash of its seed. Never the start: a goal that would fall on (0 0) is the top right corner.
+(fn (m)
+ (let (h (address (str "goal " (head m))))
+  (let (s (nth m 1))
+   (let (g (list (maze/mod (view/hex (slice h 0 1)) s) (maze/mod (view/hex (slice h 1 2)) s)))
+    (if (= g (list 0 0)) (list (- s 1) (- s 1)) g)))))

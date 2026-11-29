@@ -1,0 +1,2 @@
+; maze/mod: n less every whole s, for n and s at least 0 and 1.
+(fn (n s) (if (< n s) n (maze/mod (- n s) s)))

@@ -1,0 +1,6 @@
+; maze/walk.claim: the task maze.sh opens at task/walk.claim. a word walk that finds the goal of a maze it has never seen. (walk start goal see) is the cells it passes through, start first and goal last, where (see pos) is what look shows at pos: the open ways out, 0 north, 1 east, 2 south, 3 west. walk may see the maze and never read it: nothing walk reaches may be maze, look, goal or maze/. The four mazes, 3 to 6 cells on a side, are drawn from the address of walk itself, so no reply can know them in advance.
+(let (k (address (text "walk.am")))
+ (if (< 0 (len (filter (fn (p) (if (= (slice p 0 5) "maze/") true (has (list "maze.am" "look.am" "goal.am") p))) (innate (list "walk.am"))))) false
+  (all (fn (i) (let (m (maze (str k i) (+ 3 (maze/mod (view/hex (slice (address (str k i)) 0 1)) 4))))
+                 (maze/walks m (walk (list 0 0) (goal m) (fn (pos) (look m pos))))))
+       (list 0 1 2 3))))

@@ -1,0 +1,2 @@
+; maze: a maze drawn from a seed, size cells on a side. It is only the seed and the size: every wall is decided where it is looked at, by maze/carve, so nothing is stored and the same seed is the same maze everywhere. The start is (0 0), the bottom left.
+(fn (seed size) (list seed size))

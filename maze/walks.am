@@ -1,0 +1,8 @@
+; maze/walks: whether path, a list of cells, goes from (0 0) to the goal of maze m, each step one cell through a way look shows open.
+(fn (m path)
+ (if (= (head path) (list 0 0))
+  (= (goal m)
+     (fold (fn (a q) (if (= a false) false
+                       (if (< 0 (len (filter (fn (d) (= (list (+ (head a) (nth (list 0 1 0 -1) d)) (+ (nth a 1) (nth (list 1 0 -1 0) d))) q)) (look m a)))) q false)))
+       (head path) (tail path)))
+  false))

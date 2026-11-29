@@ -1,0 +1,10 @@
+; look: the open ways out of pos in maze m, as a list of directions: 0 north, 1 east, 2 south, 3 west. It is all a walker in the maze can see.
+(fn (m pos)
+ (let (x (head pos))
+  (let (y (nth pos 1))
+   (let (s (nth m 1))
+    (let (c (maze/carve m x y))
+     (filter (fn (d) (if (= d 0) (= c 0) (if (= d 1) (= c 1)
+                      (if (= d 2) (if (< 0 y) (= (maze/carve m x (- y 1)) 0) false)
+                        (if (< 0 x) (= (maze/carve m (- x 1) y) 1) false)))))
+       (list 0 1 2 3)))))))

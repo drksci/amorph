@@ -1,0 +1,6 @@
+; maze/carve: which wall cell (x y) of a maze opens, 0 to the north or 1 to the east, or -1 for none. The top row opens east, the right column north, the top right corner neither, and every other cell one of the two from its hash. Each cell choosing alone gives a perfect maze: one path between any two cells.
+(fn (m x y)
+ (let (s (nth m 1))
+  (if (= y (- s 1)) (if (= x (- s 1)) -1 1)
+   (if (= x (- s 1)) 0
+    (if (< 7 (view/hex (slice (address (str (head m) " " x " " y)) 0 1))) 0 1)))))

@@ -195,6 +195,18 @@ is "a word that has fired enough is procedural" "$(./amorph run '(has procedural
 is "and can be said as an op" "$(n '{"terms":[{"op":"out","args":[{"s":"now"}]}]}' 2>/dev/null)" "now"
 printf 'cat >/dev/null; echo "(out (fib 10))"\n' > "$tmp/neural"
 is "send is input, then turns until there is output" "$(AMORPH_NEURAL="sh $tmp/neural" ./amorph send what is fib 10 2>/dev/null)" "55"
+# the maze: pure terms, every wall decided where it is looked at
+m1=$(./amorph run '(map (fn (x) (map (fn (y) (look (maze "golden" 6) (list x y))) (list 0 1 2 3 4 5))) (list 0 1 2 3 4 5))'); rm -rf .amorph/memo
+[ "$(./amorph run '(map (fn (x) (map (fn (y) (look (maze "golden" 6) (list x y))) (list 0 1 2 3 4 5))) (list 0 1 2 3 4 5))')" = "$m1" ] && [ "$m1" != "$(./amorph run '(map (fn (x) (map (fn (y) (look (maze "other" 6) (list x y))) (list 0 1 2 3 4 5))) (list 0 1 2 3 4 5))')" ] && ok "a maze is the same for the same seed, and another for another" || die "maze not deterministic"
+cp maze/walk.claim task/walk.claim
+printf '; walk: learned.\n(fn (start goal see) (list start goal))\n' > walk.am
+is "a walk that jumps to the goal does not make the claim true" "$(./amorph run '(head (trace (text "task/walk.claim")))')" "(ok false)"
+printf '; walk: learned.\n(fn (start goal see) (look (maze "x" 3) start))\n' > walk.am
+is "nor does one that reads the maze" "$(./amorph run '(head (trace (text "task/walk.claim")))')" "(ok false)"
+printf '; wall: a right hand on the wall.\n(fn (pos d goal see path)\n (if (= pos goal) path\n  (let (open (see pos))\n   (let (nd (head (filter (fn (t) (has open t)) (list (nth (list 1 2 3 0) d) d (nth (list 3 0 1 2) d) (nth (list 2 3 0 1) d)))))\n    (let (np (list (+ (head pos) (nth (list 0 1 0 -1) nd)) (+ (nth pos 1) (nth (list 1 0 -1 0) nd))))\n     (wall np nd goal see (cons np path)))))))\n' > wall.am
+printf '; walk: learned.\n(fn (start goal see) (fold (fn (a x) (cons x a)) (list) (wall start 0 goal see (list start))))\n' > walk.am
+is "a hand-written wall-follower makes the claim true" "$(./amorph run '(head (trace (text "task/walk.claim")))')" "(ok true)"
+rm -f task/walk.claim walk.am wall.am
 echo '{"steps":50000,"neuralPerDay":0}' > .amorph/limits.json
 n '(out "capped")' 2>&1 | grep -q 'daily call limit reached' && ok "past the daily cap the model is not called" || die "daily cap"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
