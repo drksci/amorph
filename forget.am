@@ -1,15 +1,16 @@
-; forget: the reflex that removes learned words, once a turn from act. A word goes when it has strength 0 (below 2 when fatigue is high), is not innate (the words turn names, and the words those name, closed by refs), is read by no solved task's law, is named by no term in working memory, and is read by no other word. The structural laws read every word, so only the laws of solved tasks count as holding one.
+; forget: the reflex that removes learned words, once a turn from act. A word goes when it has strength 0 (below 2 when fatigue is high), is read by no solved task's law, is named by no term in working memory, is not innate (the words turn names, and the words those name, closed by refs), and is read by no other word. The structural laws read every word, so only the laws of solved tasks count as holding one. The cheap tests go first, and each later one runs only on what is left.
 (let (tired (not (< greptide/fatigue 400)))
  (let (weak (filter (fn (p) (< (view/strength p) (if tired 2 1))) learned))
   (if (= (len weak) 0) (list)
-   (let (innate (innate (list "turn.am")))
-    (let (held (fold (fn (a l) (concat a (nth (trace (text l)) 1))) (list)
-                 (filter (fn (l) (if (= (slice l 0 4) "law/") (= (slice (head (lines (text l))) 0 22) "; law: a task that was") false)) (names))))
-     (let (words (filter (fn (p) (= (slice p -3) ".am")) (names)))
-      (let (refmap (map (fn (q) (list q (refs q))) words))
-      (let (ring (join (map (fn (a) (text (str "tmp/" a ".am"))) buffer) "\n"))
-       (map (fn (p) (put p false))
-         (filter (fn (p) (if (has innate p) false (if (has held p) false
-           (if (< 1 (len (split ring (slice p 0 -3)))) false
-             (= (len (filter (fn (e) (if (= (head e) p) false (has (nth e 1) p))) refmap)) 0)))))
-           weak))))))))))
+   (let (held (among (fold (fn (a l) (concat (nth (trace (text l)) 1) a)) (list)
+                (filter (fn (l) (if (= (slice l 0 4) "law/") (= (slice (head (lines (text l))) 0 22) "; law: a task that was") false)) (names)))))
+    (let (ring (join (map (fn (a) (text (str "tmp/" a ".am"))) buffer) "\n"))
+     (let (loose (filter (fn (p) (if (held p) false (not (< 1 (len (split ring (slice p 0 -3))))))) weak))
+      (if (= (len loose) 0) (list)
+       (let (inborn (among (innate (list "turn.am"))))
+        (let (free (filter (fn (p) (not (inborn p))) loose))
+         (if (= (len free) 0) (list)
+          (let (said (fold (fn (s q) (str s (join (filter (fn (r) (not (= r q))) (refs q)) "\n") "\n")) "\n"
+                        (filter (fn (p) (= (slice p -3) ".am")) (names))))
+           (let (named (fn (p) (< 1 (len (split said (str "\n" p "\n"))))))
+           (map (fn (p) (put p false)) (filter (fn (p) (not (named p))) free))))))))))))))

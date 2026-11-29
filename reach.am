@@ -1,0 +1,5 @@
+; reach: the closure of refs, for innate. st is (seen-as-text seen) and fresh the paths not yet followed. It returns st once a round finds nothing new.
+(fn (st fresh)
+ (let (grow (fn (s q) (if (< 1 (len (split (head s) (str "\n" q "\n")))) s (list (str (head s) q "\n") (cons q (nth s 1)) (cons q (nth s 2))))))
+  (let (next (fold (fn (s p) (fold grow s (refs p))) (list (head st) (nth st 1) (list)) (filter (fn (p) (= (slice p -3) ".am")) fresh)))
+   (if (= (len (nth next 2)) 0) st (reach (list (head next) (nth next 1)) (nth next 2))))))

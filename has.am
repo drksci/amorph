@@ -1,2 +1,2 @@
-; has: whether a list holds an item.
-(fn (l x) (not (all (fn (y) (not (= y x))) l)))
+; has: whether a list holds an item. It stops at the first match.
+(fn (l x) (if (= (len l) 0) false (if (= (head l) x) true (has (tail l) x))))

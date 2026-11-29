@@ -1,0 +1,2 @@
+; among: a test for membership in a list of paths, made once and asked many times. ((among l) p) is whether p is in l. The list is joined into one string, so each ask is one split.
+(fn (l) (let (s (str "\n" (join l "\n") "\n")) (fn (p) (< 1 (len (split s (str "\n" p "\n")))))))
