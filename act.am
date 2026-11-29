@@ -14,4 +14,5 @@
                      (if (inert t) ((bounce t) (list "a constant does nothing: reply with terms that act"))
                      (fibre t (fn (fired) (list (push (list t)) (strengthen fired 1) (fn () (solve fired)))) (bounce t)))))))
              replies)
+        (put "stages.txt" (fn () (str (join (slice (filter (fn (l) (not (= l ""))) (lines (text "stages.txt"))) -11) "\n") "\n" (show view/genes) "\n")))
         (put "README.md" (fn () readme)))))))

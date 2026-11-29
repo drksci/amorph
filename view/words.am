@@ -1,0 +1,2 @@
+; view/words: the words of the body, which are the terms at the root.
+(filter (fn (p) (if (= (slice p -3) ".am") (= (len (split p "/")) 1) false)) (names))

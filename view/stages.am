@@ -1,0 +1,3 @@
+; view/stages: the body at each of the last few turns, side by side, regrown from the genes kept in stages.txt.
+(fn (mode count)
+  (decode "body" (str "(stages " mode " " (join (slice (filter (fn (l) (not (= l ""))) (lines (text "stages.txt"))) (- 0 count)) " ") ")")))

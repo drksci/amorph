@@ -1,0 +1,7 @@
+; view/portrait: the tree drawing itself as one body. The genes, which devices are lit, how full working memory is, how many laws there are and which tasks are open go to the body codec, which grows the form.
+(fn (mode)
+  (decode "body" (show (list 'frame mode view/genes
+    (map (fn (d) (not (= (text (str "dev/" d)) ""))) '("stdin" "stdout" "stderr" "neural"))
+    (len buffer)
+    (len (filter (fn (p) (= (slice p 0 4) "law/")) (names)))
+    (map (fn (p) (slice p 5 -6)) (filter (fn (p) (= (slice p 0 5) "task/")) (names)))))))

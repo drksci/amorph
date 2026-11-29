@@ -48,7 +48,8 @@ function exec(cmd: string, args: string[], input: string | Bytes = '', env = {},
 // The world is the files beside the kernel: path -> the address of its content, the same
 // address git would give that blob. Keeping the tree, sharing it and going back in time are
 // git's job, as for any codebase. Running it is not. Whatever is derived or local, the caches
-// and the wiring of devices, lives in .amorph, which is not part of the world.
+// and the wiring of devices, lives in .amorph, which is not part of the world. Nothing whose
+// name starts with a dot is: hidden files and folders belong to tools, not to the tree.
 const root = import.meta.dirname, local = join(root, '.amorph');
 // Limits are defaults, overridden key by key by .amorph/limits.json. That file is outside the
 // world, so no term can change it.
@@ -73,7 +74,7 @@ async function store(made: string | Buffer | Bytes) {
 const world: Record<string, { mode: string; hash: string }> = {};
 for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
   const p = join(entry.parentPath, entry.name).slice(root.length + 1);
-  if (entry.isFile() && !/^(\.git|\.amorph|node_modules)(\/|$)/.test(p)) world[p] = { mode: '100644', hash: await store(await readFile(join(root, p))) };
+  if (entry.isFile() && !/(^|\/)(\.[^\/]*|node_modules)(\/|$)/.test(p)) world[p] = { mode: '100644', hash: await store(await readFile(join(root, p))) };
 }
 const blob = async (p: string) => world[p] ? content[world[p].hash].toString() : fail('no such path: ' + p);
 const kept = (kind: string, key: string) => readFile(join(local, kind, key), 'utf8').catch(() => null);

@@ -6,7 +6,7 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 ok() { echo "ok    $1"; }
 die() { echo "FAIL  $1"; exit 1; }
 is() { [ "$2" = "$3" ] && ok "$1" || die "$1: got '$2', wanted '$3'"; }
-copy() { mkdir -p "$2" && (cd "$1" && tar cf - --exclude .git --exclude .amorph .) | (cd "$2" && tar xf -); }
+copy() { mkdir -p "$2" && (cd "$1" && tar cf - --exclude .git --exclude .amorph --exclude .claude .) | (cd "$2" && tar xf -); }
 
 copy "$here" "$tmp/w" && cd "$tmp/w"
 mkdir "$tmp/nogit" && printf '#!/bin/sh\ntouch "%s/git-called"\nexit 99\n' "$tmp" > "$tmp/nogit/git" && chmod +x "$tmp/nogit/git"
@@ -149,6 +149,10 @@ n '(learn "twice" "(fn (x) (* x 2))")' >/dev/null 2>&1
 [ $(( $(strength learn) - before )) -gt 1 ] && ok "the words that solved it gain more than use alone gives" || die "no reward"
 n '(put "twice.am" "(fn (x) x)")' >/dev/null 2>&1
 err | grep -q '("twice")' && ok "and what was solved cannot be undone" || die "solved task was broken"
+
+# the tree draws itself from its own code
+./amorph run "(view/portrait 'plain)" | head -1 | grep -q ' nodes' && ok "the tree draws itself as one body, from its bytecode" || die "no portrait"
+./amorph run "(view/stages 'plain 3)" | grep -q '^stage 1 ' && ok "and keeps a stage for every turn" || die "no stages"
 
 is "a word that has fired enough is procedural" "$(./amorph run '(has procedural "out")')" "true"
 ./amorph run schema | grep -q '"out"' && ok "and is in the schema" || die "not in schema"

@@ -1,0 +1,2 @@
+; view/hue: a colour for an address, one of 196.
+(fn (a) (+ 20 (+ (* 12 (view/hex (slice a 0 1))) (view/hex (slice a 1 2)))))

@@ -1,0 +1,2 @@
+; view/strength: how strongly a word has fired.
+(fn (p) (let (e (filter (fn (e) (= (str (head e) ".am") p)) use)) (if (= (len e) 0) 0 (nth (head e) 1))))

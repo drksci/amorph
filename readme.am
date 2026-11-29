@@ -68,6 +68,14 @@ A task is a law that is not true yet: a claim at `task/<name>.claim`. The prompt
 
 `sh experiment.sh <dir>` gives a copy of the tree a short run of tasks, one at a time, and records how many turns each takes.
 
+## Body
+
+The tree draws itself, and the drawing is the code. `./amorph run \"(view/portrait 'color)\"` grows one body with a cell for every node of bytecode. A cell's colour is what the node is: a reference to a word takes that word's colour wherever it appears, each primitive has its own, and an application takes the colour of the word it belongs to, so each region is its own hue speckled with what it uses. A word that calls itself has a dark cell, an eye, where the reference to itself falls.
+
+Words built only from primitives root along the bottom and a word grows upward from the deepest word it stands on, so the body gets taller as words are built on words. A word keeps its place when its definition changes and takes a new colour. Laws draw the outline, working memory lights the core, the four devices are antennae and open tasks are buds. The body is mirrored, so each node is a cell on each side.
+
+`view/genes` is the tree reflecting on itself: every word with its colour, strength and bytecode. The growth rule is a codec, `codec/body.ts`, since pixel work is too heavy for the term language. Each turn appends the genes to `stages.txt`, and `(view/stages 'color 6)` regrows the last few turns side by side.
+
 ## Laws
 
 A law is a term at `law/<name>.am` that must evaluate to true. A step whose resulting tree breaks one is refused whole, whoever asked for it. A step may add a law and may not change or remove one. The laws here say that every term is sound and that the buffer fits its window and points only at terms that exist.

@@ -1,5 +1,5 @@
 ; law: host code is pinned. The kernel, the seed and the codecs are exactly these addresses, and there is no other codec. Changed only from outside, with ./amorph pin.
-(let (pinned '(("amorph" "f9f613f19b67db903cb44e583890b376ddd2ab83") ("codec/json.ts" "d21bfbbd4ba45fc6649d8ac6ea13a617da3c5083") ("codec/reply.ts" "9b31db63d49666f76313eb5fddfbcd9fcdb3fcb2") ("kernel.ts" "92d4b450eaa14c1b7a28dabaf604d8c52eb5012d")))
+(let (pinned '(("amorph" "f9f613f19b67db903cb44e583890b376ddd2ab83") ("codec/body.ts" "8616265d8c74acdfe23218c445ec5b8504f75db8") ("codec/json.ts" "d21bfbbd4ba45fc6649d8ac6ea13a617da3c5083") ("codec/reply.ts" "9b31db63d49666f76313eb5fddfbcd9fcdb3fcb2") ("kernel.ts" "668e1589fd35bcc8c99d40fce95aa3539ec7cdad")))
   (if (all (fn (e) (= (hash (head e)) (nth e 1))) pinned)
     (all (fn (p) (has (map head pinned) p)) (filter (fn (p) (= (slice p 0 6) "codec/")) (names)))
     false))

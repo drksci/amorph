@@ -1,0 +1,2 @@
+; view/hex: a hex digit as a number.
+(fn (c) (len (head (split "0123456789abcdef" c))))

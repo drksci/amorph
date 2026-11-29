@@ -4,7 +4,7 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: sh experiment.sh <scratch dir>}
-mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph .) | (cd "$out" && tar xf -)
+mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude .) | (cd "$out" && tar xf -)
 cp "$here/.amorph/dev/neural" "$out/.amorph/dev/neural"
 # start from the replies this repo already holds, so a run that has happened before costs nothing
 mkdir -p "$here/.amorph/neural" && cp -R "$here/.amorph/neural" "$out/.amorph/neural"

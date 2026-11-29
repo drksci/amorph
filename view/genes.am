@@ -1,0 +1,2 @@
+; view/genes: the tree reflecting on itself. For each word: its name, a colour from its address, how strongly it has fired, and its bytecode, whole. The body is this and nothing else: one cell for every node of code.
+(map (fn (p) (list (slice p 0 -3) (view/hue (hash p)) (view/strength p) (code (read (text p))))) view/words)
