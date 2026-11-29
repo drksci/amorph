@@ -6,11 +6,11 @@
     (let (m (text "lean/Amorph/Maze.lean"))
      (str
        "-- " p "\n" (text p) "\n"
-       "-- what a walker is given. These names live in namespace Amorph.Maze, or Amorph.Tasks for Walker: write them in full\n"
+       "-- what a walker is given. Amorph.Maze and Amorph.Tasks are open, so these short names work\n"
        (leanpick m "abbrev Pos" "\n") "\n\n"
        (leanpick m "/-- Directions" "\n\n") "\n\n"
        (leanpick m "/-- The open ways" " :=") "\n\n"
        (if (< 1 (len (split ty "Walker"))) (str (leanpick (text "lean/Amorph/Tasks.lean") "/-- (walk start goal see)" "\n\n") "\n") "")
        (if (= leanwords "") "" (str "\n-- words already learned, in namespace Amorph.Words: call them by name\n" leanwords))
        (if (= (text "dev/stderr") "") "" (str "\n-- dev/stderr: how many turns in a row something has bounced, then what did not land last turn, and why\n" (text "dev/stderr")))
-       "\n-- reply: Lean 4 source, not Lisp. It is the body of `def " name " : " ty " :=`, a term of that type, with no def line, no code fences and no prose. It may use fun, let and match, and helpers after a `where` line. It must be total: partial, unsafe, sorry, axiom and IO are refused.\n"))))))
+       "\n-- reply: Lean 4 source, not Lisp. It is the body of `def " name " : " ty " :=`, a term of that type, with no def line, no code fences and no prose. It may use fun, let and match, and helpers after a `where` line. It must be total: partial, unsafe, sorry, axiom and IO are refused, so a search counts down a fuel Nat (size * size is enough) and recurses on it.\n"))))))
