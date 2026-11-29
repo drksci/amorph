@@ -1,11 +1,8 @@
-; act: run a sound thought. Its puts, the emptied ear, the spent energy and the new memory are the beat.
+; act: evaluate a sound reply. Its puts, the spent budget and the turn pushed to the buffer are one commit.
 (fn (said)
   (let (got (try said))
     (list got
-      (put "energy.am" (str "; energy: beats left before sleep. Being spoken to adds five.\n" (- fuel 1) "\n"))
-      (put "dev/stdin" "")
-      (put "memory.am"
-        (str "; memory: working memory, a ring of the last few beats. Older ones live on in git history.\n"
-          (show (list 'quote (slice (concat memory (list (list (+ gen 1) said (slice (show got) 0 400)))) (- 0 span))))
-          "\n"))
+      (put "budget.am" (str "; budget: turns left. New input adds five.\n" (- credit 1) "\n"))
+      (put "heard.am" (str "; heard: the address of the last input that was credited.\n" (show (hash "dev/stdin")) "\n"))
+      (fn () (push (list (show (list 'turn (+ gen 1) said (slice (show got) 0 400))))))
       tick)))

@@ -1,0 +1,2 @@
+; chunks: text decomposed into items, one per non-empty line.
+(fn (s) (filter (fn (l) (not (= l ""))) (lines s)))

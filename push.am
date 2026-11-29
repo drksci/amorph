@@ -1,0 +1,8 @@
+; push: add items to the buffer, each at buffer/<its address>. The ring keeps the last `window` and the rest leave the tree.
+(fn (items)
+  (let (ring (concat buffer (map address items)))
+    (let (keep (slice ring (- 0 window)))
+      (list
+        (map (fn (i) (put (str "buffer/" (address i)) i)) items)
+        (map (fn (a) (put (str "buffer/" a) false)) (filter (fn (a) (not (has keep a))) ring))
+        (put "buffer.am" (str "; buffer: the ring, oldest first, as addresses of items under buffer/.\n" (show (list 'quote keep)) "\n"))))))

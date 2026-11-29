@@ -1,2 +1,0 @@
-; fuel: energy for this beat. Being spoken to adds five.
-(if (= (text "dev/stdin") "") energy (+ energy 5))

@@ -1,0 +1,2 @@
+; turn: one turn of the loop, if there is budget for it.
+(if (< credit 1) 'spent (infer 3 ""))

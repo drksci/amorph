@@ -51,7 +51,7 @@ const blob = (p: string) => world[p] ? (blobs[world[p].hash] ??= git(['cat-file'
 let digest: string | null = null;
 const now = (p: string) => p === ''
   ? (digest ??= blobHash(Object.keys(world).sort().map(k => k + ' ' + world[k].hash).join('\n')))
-  : world[p]?.hash ?? null;   // '!' is never a path, so a trace that used an organ never matches again
+  : world[p]?.hash ?? null;   // '!' is never a path, so a trace that used a tool never matches again
 
 // ---- source <-> data ----
 const S = (sym: string): Sym => ({ sym });
@@ -236,12 +236,14 @@ const prims: Record<string, Function> = {
   try: async (ctx: Ctx, src: string) => {
     try { return [S('ok'), await run(compile(read(src)), [], ctx)]; } catch (e: any) { return [S('error'), e.message]; }
   },
-  // use reaches an organ: host code at organ/<name>.ts, the one place anything gets in or out.
+  // use calls a tool: host code at tool/<name>.ts. A value that used one is never cached.
   use: async (ctx: Ctx, n: string, ...a: Value[]) => {
-    ctx.trace['!'] = 'organ';
-    return (await apply(await get(`organ/${n}.ts`, ctx), a, ctx)) ?? false;
+    ctx.trace['!'] = 'tool';
+    return (await apply(await get(`tool/${n}.ts`, ctx), a, ctx)) ?? false;
   },
   prims: () => Object.keys(prims).sort(),
+  address: P((s: string) => blobHash(s)),
+  has: P((l: Value[], x: Value) => l.some(y => show(y) === show(x))),
   concat: P((...l: Value[][]) => l.flat()),
   names: (ctx: Ctx) => { ctx.trace[''] = now(''); return Object.keys(world).sort(); },
   get: (ctx: Ctx, p: string) => get(p, ctx),
@@ -253,10 +255,10 @@ const prims: Record<string, Function> = {
 // ---- value -> mutation ----
 // A term cannot write. It returns (put path content) values and step applies them, in order,
 // as one commit, wherever they sit in the value. A function, as content or standing among the
-// puts, is called in the world the earlier puts made.
+// puts, is called in the world the earlier puts made. Content false removes the path.
 // A string or a byte stream is stored as it is, a handle is reused, anything else goes through the codec.
 // dev/stdin and dev/stdout are paths like any other, so what is heard and said is content-addressed
-// and in history. They are also wired outward: say streams the outside into dev/stdin, and a put
+// and in history. They are also wired outward: send streams the outside into dev/stdin, and a put
 // to dev/stdout is streamed to the process's stdout once its commit exists.
 // dev/neural goes out and comes back: what is put there is handed to whatever is wired to it,
 // and the path then holds the reply. The wiring is a line of git config, which is not content
@@ -275,6 +277,10 @@ async function step(value: Value, message: string) {
     if (!isPut(x)) { if (Array.isArray(x)) for (const part of x) await enact(part); return; }
     const [, p, c] = x as [Sym, string, Value];
     let made = isFn(c) ? await apply(c, [], ctx) : c;
+    if (made === false) {
+      if (world[p]) { delete world[p]; changed.push(p); digest = null; for (const k in live) delete live[k]; }
+      return;
+    }
     if (!isBlob(made) && typeof made !== 'string' && !isBytes(made)) made = ((await codecOf(p, ctx))?.encode ?? show)(made);
     if (p === 'dev/neural') made = await neural(made as string | Bytes);
     const hash = isBlob(made) ? made.blob : await store(made as string | Bytes);
@@ -288,18 +294,25 @@ async function step(value: Value, message: string) {
   await enact(value);
   const done = changed.length ? await commit(changed, message) : 'nothing changed';
   for (const hash of said) await git(['cat-file', 'blob', hash], '', {}, process.stdout);
+  spoke ||= said.length > 0;
   return done;
 }
+let spoke = false;
 async function commit(changed: string[], message: string) {
   const env = { GIT_INDEX_FILE: join(tmpdir(), 'amorph-index-' + process.pid) };
   await git(['read-tree', 'HEAD'], '', env);
-  for (const p of changed) await git(['update-index', '--add', '--cacheinfo', `${world[p].mode},${world[p].hash},${p}`], '', env);
+  for (const p of changed) await git(world[p]
+    ? ['update-index', '--add', '--cacheinfo', `${world[p].mode},${world[p].hash},${p}`]
+    : ['update-index', '--force-remove', p], '', env);
   const tree = (await git(['write-tree', '--missing-ok'], '', env)).trim();
   await rm(env.GIT_INDEX_FILE, { force: true });
   const made = (await git(['commit-tree', tree, '-p', 'HEAD', '-m', message])).trim();
   await git(['update-ref', 'HEAD', made]);
   if ((await git(['rev-parse', '--is-bare-repository'])).trim() === 'false') {
-    await git(['-C', (await git(['rev-parse', '--show-toplevel'])).trim(), 'checkout', 'HEAD', '--', ...changed]);
+    const top = (await git(['rev-parse', '--show-toplevel'])).trim(), kept = changed.filter(p => world[p]);
+    await git(['-C', top, 'reset', '-q', 'HEAD', '--', ...changed]);
+    if (kept.length) await git(['-C', top, 'checkout', 'HEAD', '--', ...kept]);
+    for (const p of changed) if (!world[p]) await rm(join(top, p), { force: true });
   }
   return made.slice(0, 7) + ' ' + changed.join(' ');
 }
@@ -315,9 +328,10 @@ try {
     if (isBlob(value)) await git(['cat-file', 'blob', value.blob], '', {}, process.stdout);
     else console.log(typeof value === 'string' ? value : show(value));
   } else if (verb === 'step') console.error(await step((await evaluate(await source())).value, 'step ' + arg));
-  else if (verb === 'say') {
-    await step([S('put'), 'dev/stdin', arg ? arg + '\n' : process.stdin], 'heard');
-    console.error(await step((await evaluate(await blob('beat.am'))).value, 'step beat'));
+  else if (verb === 'send') {
+    // input, then turns until something is written to dev/stdout, at most four
+    console.error(await step([S('put'), 'dev/stdin', arg ? arg + '\n' : process.stdin], 'input'));
+    for (let i = 0; i < 4 && !spoke; i++) console.error(await step((await evaluate(await blob('turn.am'))).value, 'step turn'));
   } else if (verb === 'put') console.error(await step([S('put'), arg, process.stdin], 'put ' + arg));
   else if (verb === 'show') {
     const e = await evaluate(await source());
@@ -328,7 +342,7 @@ try {
   } else if (verb === 'ls') {
     for (const p of Object.keys(world).sort()) console.log(world[p].hash.slice(0, 7) + ' ' + p);
     console.log((await git(['rev-parse', at + '^{tree}'])).trim().slice(0, 7) + ' (fingerprint)');
-  } else console.log('amorph run <name|expr> | step <name|expr> | show <name|expr> | put <path> < bytes | say <words> | ls');
+  } else console.log('amorph run <name|expr> | step <name|expr> | show <name|expr> | put <path> < bytes | send <words> | ls');
 } catch (e: any) {
   console.error('error: ' + e.message);
   process.exitCode = 1;

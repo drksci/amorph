@@ -1,2 +1,0 @@
-; beat: one heartbeat. Hear, think a sound thought, act, remember. Asleep when there is no fuel.
-(if (< fuel 1) 'asleep (think 3 ""))
