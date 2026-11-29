@@ -1,0 +1,3 @@
+; maze/walk.lean.claim: a word walk that finds the goal of a maze it has never seen. (walk start goal see) is the cells it passes through, start first and goal last, where (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The four mazes, 3 to 6 cells on a side, are drawn from the address of the reply itself, so no reply can know them in advance.
+cognition walk : Amorph.Tasks.Walker
+claim Amorph.Tasks.walkClaim walk

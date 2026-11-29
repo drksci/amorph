@@ -1,4 +1,4 @@
-; solve: the reflex that pays for results. A task is a claim at task/<name>.claim that is not yet true. If a term that just landed has made one true, the claim becomes a law, so it stays true, and every word the claim's own evaluation read gains `bonus`: the words that did the work, not the term that put them there.
+; solve: the reflex that pays for results. A task is a claim at task/<name>.claim that is not yet true (a .lean.claim is leanact's). If a term that just landed has made one true, the claim becomes a law, so it stays true, and every word the claim's own evaluation read gains `bonus`: the words that did the work, not the term that put them there.
 (fn (fired)
   (map (fn (p)
          (let (seen (trace (text p)))
@@ -9,4 +9,4 @@
                    (felt "energy" (fn () (let (e (+ greptide/energy 100)) (if (< 1000 e) 1000 e))))
                    (fn () (strengthen (map (fn (q) (slice q 0 -3)) (filter (fn (q) (= (slice q -3) ".am")) (nth seen 1))) bonus)))
              (list))))
-       (filter (fn (p) (= (slice p 0 5) "task/")) (names))))
+       (filter (fn (p) (if (= (slice p 0 5) "task/") (not (= (slice p -11) ".lean.claim")) false)) (names))))

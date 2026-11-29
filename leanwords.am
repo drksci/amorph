@@ -1,0 +1,2 @@
+; leanwords: the source of every Lean word learned so far, lean/Amorph/Words/*.lean, to go ahead of a new command.
+(join (map (fn (p) (text p)) (filter (fn (p) (if (= (slice p 0 18) "lean/Amorph/Words/") (= (slice p -5) ".lean") false)) (names))) "")

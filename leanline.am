@@ -1,0 +1,2 @@
+; leanline: what follows a key on its line in a Lean task file: (leanline "task/route.lean.claim" "cognition") is "route : Amorph.Tasks.Walker".
+(fn (p key) (slice (head (filter (fn (l) (= (slice l 0 (+ 1 (len key))) (str key " "))) (lines (text p)))) (+ 1 (len key))))

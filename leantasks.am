@@ -1,0 +1,2 @@
+; leantasks: the open Lean tasks, task/<name>.lean.claim. Their claim is a Lean expression the REPL checks, not a term, so solve leaves them to leanact.
+(filter (fn (p) (if (= (slice p 0 5) "task/") (= (slice p -11) ".lean.claim") false)) (names))

@@ -1,0 +1,2 @@
+; leanfield: the value of a key in a decoded JSON object, a list of (key value) pairs, or false when it has none.
+(fn (o k) (let (m (filter (fn (kv) (= (head kv) k)) o)) (if (= (len m) 0) false (nth (head m) 1))))

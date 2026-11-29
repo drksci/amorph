@@ -1,0 +1,2 @@
+; leanpick: from a text, the part that starts at the first `from` and runs to the next `to`, which is left out.
+(fn (t from to) (str from (head (split (nth (split t from) 1) to))))

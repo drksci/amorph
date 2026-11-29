@@ -1,0 +1,3 @@
+; maze/route.lean.claim: a word route that finds the shortest way to the goal of a maze with loops it has never seen. (route start goal see) is the cells it passes through, start first and goal last, where (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The path must be as short as any. The three mazes, 4 to 6 cells on a side, are drawn from the address of the reply itself, so no reply can know them in advance.
+cognition route : Amorph.Tasks.Walker
+claim Amorph.Tasks.routeClaim route

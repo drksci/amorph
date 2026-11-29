@@ -263,6 +263,21 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   lean "$bfs"'#eval Amorph.Tasks.stepsClaim (fun s g see => (bfs s g see).length - 1) \"golden\"' | grep -q '"data": "true"' && ok "a stepsClaim with the walker's own length is true" || die "lean steps bfs"
   lean '#eval Amorph.Tasks.stepsClaim (fun _ _ _ => 0) \"golden\"' | grep -q '"data": "false"' && ok "a constant 0 fails stepsClaim" || die "lean steps zero"
   echo "lean maze checks took $(echo "$(date +%s.%N) - $t0" | bc)s" >&2
+  # cognitions: a Lean task is open, a stand-in model answers with a Lean body, and act checks it through dev/lean
+  echo '{"steps":50000}' > .amorph/limits.json; : > dev/stderr; mkdir -p task
+  nl() { printf 'cat > "%s/prompt"; cat <<"T"\n%s\nT\n' "$tmp" "$1" > "$tmp/neural"; PATH="${PATH#$tmp/nogit:}" AMORPH_NEURAL="sh $tmp/neural" ./amorph step turn >"$tmp/lean.out" 2>&1 || cat "$tmp/lean.out" >&2; }
+  bfsbody='fun s g see => go 50 [s] [[s]] g see\nwhere\n  go : Nat → List Amorph.Maze.Pos → List (List Amorph.Maze.Pos) → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos\n  | 0, _, _, _, _ => []\n  | f+1, seen, front, g, see =>\n    match front.find? (fun p => p.head? == some g) with\n    | some p => p.reverse\n    | none =>\n      let r := front.foldl (fun (a : List Amorph.Maze.Pos × List (List Amorph.Maze.Pos)) p => match p with\n        | [] => a\n        | c::_ => (see c).foldl (fun a d => let q := Amorph.Maze.step c d; if a.1.contains q then a else (q::a.1, (q::p)::a.2)) a) (seen, [])\n      go f r.1 r.2 g see'
+  cp maze/route.lean.claim task/
+  nl 'fun s g see => "x"'
+  grep -q 'abbrev Walker' "$tmp/prompt" && grep -q 'cognition route : Amorph.Tasks.Walker' "$tmp/prompt" && ! grep -q 'def carve' "$tmp/prompt" && ok "the prompt of a Lean task shows the cognition, the Walker type and look, not the whole maze file" || die "lean prompt"
+  grep -q '(bounced lean "1:15 Type mismatch' dev/stderr && [ -f task/route.lean.claim ] && ok "a reply with a type error bounces with Lean's message and position, and the task stays" || die "lean type error"
+  nl 'fun s g _ => [s, g]'
+  grep -q 'the claim is false' dev/stderr && [ -f task/route.lean.claim ] && ok "a reply that elaborates but fails the claim bounces as false" || die "lean false claim"
+  nl "$(printf "$bfsbody")"
+  [ ! -f task/route.lean.claim ] && [ -f lean/Amorph/Words/Route.lean ] && [ -f law/route.lean.claim ] && ok "a breadth first body solves route: the task is gone, Words/Route.lean and the law exist" || die "lean route solve"
+  cp maze/steps.lean.claim task/
+  nl 'fun s g see => (route s g see).length - 1'
+  grep -q 'def route' "$tmp/prompt" && [ ! -f task/steps.lean.claim ] && [ -f lean/Amorph/Words/Steps.lean ] && ok "steps calls the learned route: the prompt showed it, and the task is solved" || die "lean steps reuse"
 else
   ok "lean checks skipped: no toolchain"
 fi

@@ -1,0 +1,3 @@
+; maze/steps.lean.claim: a word steps that counts how many steps the shortest way takes to the goal of a maze with loops it has never seen. (steps start goal see) is the number of steps on the shortest path from start to goal, where (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The count must be exact. The three mazes, 4 to 6 cells on a side, are drawn from the address of the reply itself. A word learned earlier may help.
+cognition steps : Amorph.Maze.Pos → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → Nat
+claim Amorph.Tasks.stepsClaim steps

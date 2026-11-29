@@ -1,5 +1,5 @@
 #!/bin/sh
-# maze: opens tasks one after another in one copy of the tree, task/<name>.claim from maze/<name>.claim, and lets each run until its claim is true.
+# maze: opens tasks one after another in one copy of the tree, task/<name>.claim from maze/<name>.claim, and lets each run until its claim is true. A name ending in .lean (walk.lean) opens maze/walk.lean.claim, a Lean task whose reply is a Lean body: no search for it, and a word it solves is lean/Amorph/Words/Walk.lean.
 # Energy is the only clock: there is no count of turns. The allowance is the energy the tree starts with, for all of them; a solve gives back 100.
 # Each task: search goes first; then the model, through this tree's dev/neural wiring. Never more than MAZE_CAP calls in all (20 unless set).
 # What one task learned stays for the next, so summary.tsv says, for each, which words learned before it the new word reaches.
@@ -23,6 +23,7 @@ for k in neural failed; do
 done
 cp -R "$here/.amorph/memo" "$out/.amorph/memo"
 cd "$out"
+export AMORPH_LEAN_DIR=${AMORPH_LEAN_DIR:-$here/lean}   # the built Lean project, shared by every copy
 printf '; law: nothing is kept under tool/, so no reply can make a program that runs outside.\n(= (len (filter (fn (p) (= (slice p 0 5) "tool/")) (names))) 0)\n' > law/no-tools.am
 e=$(sed -n 1p greptide/energy.am); printf '%s\n%s\n' "$e" "$allowance" > greptide/energy.am
 energy() { ./amorph run greptide/energy; }
@@ -30,12 +31,12 @@ calls() { [ -f .amorph/ledger ] && wc -l < .amorph/ledger | tr -d ' ' || echo 0;
 mkdir -p task
 printf 'task\tstep\tseconds\tenergy\tcalls\tsolved\treply\tstderr\n' > log.tsv
 printf 'task\tsolved\thow\tcalls\tenergy_spent\tnodes\tstrength\treuses\n' > summary.tsv
-before_words=""
+before_words=""; before_lean=""
 for name in "$@"; do
   cp "maze/$name.claim" "task/$name.claim"
   open() { [ -f "task/$name.claim" ]; }
   how=-; e0=$(energy); c0=$(calls)
-  found=$(./amorph search "task/$name.claim" 2>>run.err | tail -1 || true)
+  case $name in *.lean) found=skip;; *) found=$(./amorph search "task/$name.claim" 2>>run.err | tail -1 || true);; esac
   printf '%s\tsearch\t-\t%s\t%s\t%s\t%s\t\n' "$name" "$(energy)" "$(calls)" "$(open && echo no || echo yes)" "$found" >> log.tsv
   open || how=search
   while open && [ "$(energy)" -gt 0 ] && [ "$(calls)" -lt "$cap" ]; do
@@ -55,12 +56,21 @@ for name in "$@"; do
     reuses=$(./amorph run "(join (filter (fn (p) (has (split \"$before_words\" \" \") p)) $reach) \" \")")
     [ -n "$reuses" ] || reuses=none
   fi
+  case $name in *.lean)
+    w=${name%.lean}; f=lean/Amorph/Words/$(echo "$w" | awk '{print toupper(substr($0,1,1)) substr($0,2)}').lean
+    if [ -f "$f" ]; then
+      nodes=$(wc -l < "$f" | tr -d ' '); reuses=""
+      for b in $before_lean; do grep -qw "$b" "$f" && reuses="$reuses $b"; done; [ -n "$reuses" ] || reuses=none
+      before_lean="$before_lean $w"
+    fi;;
+  esac
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$ok" "$how" "$(( $(calls) - c0 ))" \
     "$(awk "BEGIN{print $e0 - $(energy) + $([ $ok = yes ] && echo 100 || echo 0)}")" "$nodes" "$strength" "$reuses" >> summary.tsv
   before_words=$(./amorph run '(join learned " ")')
 done
 cat summary.tsv
 for name in "$@"; do
+  case $name in *.lean) w=${name%.lean}; f=lean/Amorph/Words/$(echo "$w" | awk '{print toupper(substr($0,1,1)) substr($0,2)}').lean; [ -f "$f" ] && { echo "--- $name"; cat "$f"; };; esac
   [ -f "$name.am" ] && { echo "--- $name and the learned words it reaches"; for p in $(./amorph run "(join (filter (fn (p) (has learned p)) (innate (list \"$name.am\"))) \" \")"); do echo "; $p"; tail -n +2 "$p"; done; }
 done
 for f in .amorph/memo/*; do [ -f "$f" ] && [ ! -f "$here/$f" ] && cp "$f" "$here/$f.$$" && mv "$here/$f.$$" "$here/$f"; done; true
