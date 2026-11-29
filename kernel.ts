@@ -245,9 +245,12 @@ const prims: Record<string, Function> = {
   sound: async (ctx: Ctx, src: string) => {
     try { await check(compile(read(src)), ctx); return true; } catch (e: any) { return e.message; }
   },
-  // try runs source that may be wrong, and returns (ok value) or (error message) either way.
-  try: async (ctx: Ctx, src: string) => {
-    try { return [S('ok'), await run(compile(read(src)), [], ctx)]; } catch (e: any) { return [S('error'), e.message]; }
+  // trace runs source that may be wrong and returns what it came to, (ok value) or (error message),
+  // beside every path it read on the way.
+  trace: async (ctx: Ctx, src: string) => {
+    const f = await flight(src);
+    Object.assign(ctx.trace, f.trace);
+    return [f.error ? [S('error'), f.error] : [S('ok'), f.value!], Object.keys(f.trace).filter(p => p).sort()];
   },
   // terms is the terms of a reply, each as source. A reply that does not parse stays whole.
   terms: P((src: string) => { try { return readAll(src).map(show); } catch { return [src]; } }),

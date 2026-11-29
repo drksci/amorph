@@ -71,6 +71,11 @@ n '(absorb "dev/stdin")' >/dev/null 2>&1
 is "reading dev/stdin empties it" "$(cat dev/stdin)" ""
 n '2' >/dev/null 2>&1
 grep -q '^"what is fib 10?"$' "$tmp/prompt" && ok "a term piped it into the buffer" || die "not absorbed"
+echo "a secret" | ./amorph put dev/stdin >/dev/null 2>&1
+n '3' >/dev/null 2>&1
+grep -q "a secret" "$tmp/prompt" && die "an old absorb leaked new input" || ok "an absorb still in the buffer does not show the next input"
+grep -q '^; = (reads dev/stdin)$' "$tmp/prompt" && ok "it is shown without a value" || die "no mask"
+./amorph step '(put "dev/stdin" "")' >/dev/null 2>&1
 site=$(./amorph run '(address (code (read "(fib 10)")))')
 [ -f "tmp/$site.am" ] && ok "each chunk binds at the address of its bytecode" || die "chunk path"
 grep -q '^(fib 10)$' "$tmp/prompt" && ok "a chunk that is a sound term is kept as that term" || die "term not kept"

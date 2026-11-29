@@ -42,7 +42,7 @@ One turn is `./amorph step turn`.
 3. Each term of the reply is a fibre. They are evaluated together, each against the tree as it stood, and land one at a time. A fibre whose reads were changed by one that landed before it is evaluated again, so the result is what running them in order would give.
 4. A fibre that lands becomes code: its puts reach the files and the term itself joins the buffer. One that is unsound, fails, breaks a law or misses its own expectation leaves nothing, and is written to `dev/stderr` with the reason. The next prompt shows it. There is no retry and no other error channel.
 
-Working memory is `tmp/`, a ring of the last `window` terms. A term binds at `tmp/<address of its bytecode>.am`, so two that differ only in variable names share a site, and `tmp/<address>` evaluates it. Nothing stores results: the prompt shows each term with what it evaluates to now.
+Working memory is `tmp/`, a ring of the last `window` terms. A term binds at `tmp/<address of its bytecode>.am`, so two that differ only in variable names share a site, and `tmp/<address>` evaluates it. Nothing stores results: the prompt shows each term with what it evaluates to now. The one exception is a term whose trace reaches `dev/stdin`, which is shown without a value, so an old `absorb` in the buffer cannot show the next input.
 
 Input is not put in front of the model. The prompt carries the address of `dev/stdin` and how much is waiting. To take it in a reply has to say `(absorb "dev/stdin")`, which decomposes it into chunks, pushes each to the buffer and empties the path. A chunk that is a sound term is kept as that term; any other becomes a string, which is also a term. Output is `(out "hello")`, a put to `dev/stdout`. `send` runs turns until something is written there, at most four.
 
@@ -93,10 +93,10 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `fib20.am` | `940d387` | fib20: a value worth caching. |
 | `filter.am` | `dde0a2b` | filter: the items f holds for. |
 | `fold.am` | `57ace5b` | fold: a list reduced from the left: (fold f start list). |
-| `golden.sh` | `358bd1b` | golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else. |
+| `golden.sh` | `7fa433e` | golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else. |
 | `has.am` | `9349168` | has: whether a list holds an item. |
 | `join.am` | `6c6128b` | join: strings as one, with a separator between. |
-| `kernel.ts` | `5d59feb` | kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git. |
+| `kernel.ts` | `4844f6d` | kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git. |
 | `law/buffer-fits-window.am` | `2d155c5` | law: the buffer never holds more than window items. |
 | `law/buffer-items-exist.am` | `374a56f` | law: every address in the buffer is a term in the tree. |
 | `law/terms-are-sound.am` | `1f237a7` | law: every term in the tree is sound. |
@@ -107,15 +107,16 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `nth.am` | `7f66d56` | nth: the item at a position, counting from 0, or false past the end. |
 | `out.am` | `1d5e584` | out: write a line to the outside. dev/stdout is a path, and a put to it is streamed out once committed. |
 | `procedural.am` | `d60e8ef` | procedural: the words that can be said as an op, without spelling them out. The primitives and forms are innateany other word gets here by firing `threshold` times. Every word in the tree is known and can be said by name, which is how it fires. |
-| `prompt.am` | `aaa3cae` | prompt: what is put to dev/neural each turn. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same. |
+| `prompt.am` | `6ee460d` | prompt: what is put to dev/neural each turn. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same. |
 | `push.am` | `3c89f24` | push: add terms to the buffer. Each binds at tmp/<address of its bytecode>.am, so terms that differ only in variable names share a site, and an item is a name: tmp/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
-| `readme.am` | `ee12679` | readme: draws README.md from the world as it stands. |
+| `readme.am` | `94d0515` | readme: draws README.md from the world as it stands. |
 | `replace.am` | `63d2a21` | replace: text with every a turned into b. |
 | `schema.am` | `b4d5e8e` | schema: the JSON a reply must be, drawn from procedural memory. A reply is {terms: [...]}. A term is a number, a boolean, {s: text}, {ref: symbol}, a bare list, {op: word, args} for a procedural word, or {name: word, args} for any other word in the tree. |
 | `strengthen.am` | `949bcdd` | strengthen: the reflex that runs when a term lands. Every word it fired gains one. |
 | `tail.am` | `39a6569` | tail: a list without its first item. |
 | `threshold.am` | `3d23140` | threshold: how many firings make a word procedural. |
 | `tool.am` | `c351e6e` | tool: make a tool. Its source is kept at tool/<file> and it runs outside: (put "dev/<name>" input) hands it the input, and dev/<name> then holds what it wrote. Read that with (text "dev/<name>") in a later function or turn. |
+| `try.am` | `f023567` | try: what source comes to, (ok value) or (error message), whether or not it is right. |
 | `turn.am` | `f851ad5` | turn: one turn of the loop. The schema and the prompt go to dev/neural, and act handles what comes back. |
 | `use.am` | `449bbdb` | use: how many landed terms have fired each word. Written by reflex, never by a reply. |
 | `window.am` | `16302de` | window: how many items the buffer holds. |
@@ -128,7 +129,6 @@ This file is drawn by `readme.am`, and redrawn every turn.
 - Fibres overlap in evaluation only. They land one at a time, and a tool or the model is waited on in turn.
 - A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. A reply may write a tool or the kernel. Nothing is committed for you, so `git diff` shows what a turn did.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed by hand.
-- Working memory is re-evaluated in the present, so an `(absorb "dev/stdin")` still in the buffer shows the next input before any reply has taken it in.
 - Only the reply is structured. The prompt is still source text.
 - A word fires when a flight reads it, including through other words. One call to `absorb` strengthens everything `absorb` is built from.
 - Content is read whole, and every file in the tree is read and hashed at start.

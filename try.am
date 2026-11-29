@@ -1,0 +1,2 @@
+; try: what source comes to, (ok value) or (error message), whether or not it is right.
+(fn (src) (head (trace src)))

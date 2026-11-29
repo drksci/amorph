@@ -44,7 +44,7 @@ One turn is `./amorph step turn`.
 3. Each term of the reply is a fibre. They are evaluated together, each against the tree as it stood, and land one at a time. A fibre whose reads were changed by one that landed before it is evaluated again, so the result is what running them in order would give.
 4. A fibre that lands becomes code: its puts reach the files and the term itself joins the buffer. One that is unsound, fails, breaks a law or misses its own expectation leaves nothing, and is written to `dev/stderr` with the reason. The next prompt shows it. There is no retry and no other error channel.
 
-Working memory is `tmp/`, a ring of the last `window` terms. A term binds at `tmp/<address of its bytecode>.am`, so two that differ only in variable names share a site, and `tmp/<address>` evaluates it. Nothing stores results: the prompt shows each term with what it evaluates to now.
+Working memory is `tmp/`, a ring of the last `window` terms. A term binds at `tmp/<address of its bytecode>.am`, so two that differ only in variable names share a site, and `tmp/<address>` evaluates it. Nothing stores results: the prompt shows each term with what it evaluates to now. The one exception is a term whose trace reaches `dev/stdin`, which is shown without a value, so an old `absorb` in the buffer cannot show the next input.
 
 Input is not put in front of the model. The prompt carries the address of `dev/stdin` and how much is waiting. To take it in a reply has to say `(absorb \"dev/stdin\")`, which decomposes it into chunks, pushes each to the buffer and empties the path. A chunk that is a sound term is kept as that term; any other becomes a string, which is also a term. Output is `(out \"hello\")`, a put to `dev/stdout`. `send` runs turns until something is written there, at most four.
 
@@ -84,7 +84,6 @@ This file is drawn by `readme.am`, and redrawn every turn.
 - Fibres overlap in evaluation only. They land one at a time, and a tool or the model is waited on in turn.
 - A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. A reply may write a tool or the kernel. Nothing is committed for you, so `git diff` shows what a turn did.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed by hand.
-- Working memory is re-evaluated in the present, so an `(absorb \"dev/stdin\")` still in the buffer shows the next input before any reply has taken it in.
 - Only the reply is structured. The prompt is still source text.
 - A word fires when a flight reads it, including through other words. One call to `absorb` strengthens everything `absorb` is built from.
 - Content is read whole, and every file in the tree is read and hashed at start.

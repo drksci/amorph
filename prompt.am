@@ -1,4 +1,4 @@
-; prompt: what is put to dev/neural each turn. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same.
+; prompt: what is put to dev/neural each turn. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same.
 (let (terms (filter (fn (p) (= (slice p -3) ".am"))
               (filter (fn (p) (not (= (slice p 0 4) "tmp/")))
                 (filter (fn (p) (not (= p "readme.am"))) (names)))))
@@ -8,6 +8,9 @@
     "\n; dev/stdin: its address and how many characters are waiting\n" (show (list 'quote (list (hash "dev/stdin") (len (text "dev/stdin"))))) "\n"
     "\n; tmp, oldest first, each term with what it evaluates to now\n"
     (join (map (fn (a) (let (src (text (str "tmp/" a ".am")))
-                 (str "; tmp/" a "\n" src "\n; = " (slice (show (try src)) 0 300)))) buffer) "\n")
+                 (let (seen (trace src))
+                   (str "; tmp/" a "\n" src "\n; = "
+                     (if (has (nth seen 1) "dev/stdin") "(reads dev/stdin)" (slice (show (head seen)) 0 300))))))
+               buffer) "\n")
     (if (= (text "dev/stderr") "") "" (str "\n\n; dev/stderr: what did not land last turn, and why\n" (text "dev/stderr")))
     "\n\n; reply: JSON in this shape. op is for procedural words; any other word in the tree is said by name.\n" schema "\n"))
