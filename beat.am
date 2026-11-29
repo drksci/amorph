@@ -1,15 +1,2 @@
-; beat: one heartbeat. Hear, think a sound thought, act, remember. Thinking costs energy and being heard restores it.
-(let (heard (text "dev/stdin"))
-  (let (fuel (if (= heard "") energy (+ energy 5)))
-    (if (< fuel 1) 'asleep
-      (let (said (think 3 ""))
-        (if (= said false) 'mute
-        (let (got (try said))
-          (list got
-            (put "dev/stdin" "")
-            (put "energy.am" (str "; energy: beats left before sleep. Being spoken to adds five.\n" (- fuel 1) "\n"))
-            (put "memory.am"
-              (str "; memory: working memory, a ring of the last few beats. Older ones live on in git history.\n"
-                (show (list 'quote (slice (concat memory (list (list (+ gen 1) said (slice (show got) 0 400)))) (- 0 span))))
-                "\n"))
-            tick)))))))
+; beat: one heartbeat. Hear, think a sound thought, act, remember. Asleep when there is no fuel.
+(if (< fuel 1) 'asleep (think 3 ""))

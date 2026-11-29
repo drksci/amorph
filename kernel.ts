@@ -20,9 +20,9 @@ type Result = { value: Value; deps: Trace; key?: string; text?: string; hit?: bo
 const fail = (m: string): never => { throw new Error(m); };
 
 // ---- git is the store: bytes stream in and out, nothing is read until asked for ----
-function git(args: string[], input: string | Bytes = '', env = {}, sink?: Writable): Promise<string> {
+function exec(cmd: string, args: string[], input: string | Bytes = '', env = {}, sink?: Writable): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn('git', args, { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
     const out: Buffer[] = [], err: Buffer[] = [];
     child.stdin.on('error', () => {});
     if (typeof input === 'string') child.stdin.end(input); else Readable.from(input).pipe(child.stdin);
@@ -30,10 +30,11 @@ function git(args: string[], input: string | Bytes = '', env = {}, sink?: Writab
     child.stderr.on('data', d => err.push(d));
     child.on('error', reject);
     child.on('close', code => code
-      ? reject(new Error(Buffer.concat(err).toString().trim() || `git ${args[0]} failed`))
+      ? reject(new Error(Buffer.concat(err).toString().trim() || `${cmd} ${args[0]} failed`))
       : resolve(Buffer.concat(out).toString()));
   });
 }
+const git = (args: string[], input: string | Bytes = '', env = {}, sink?: Writable) => exec('git', args, input, env, sink);
 const blobHash = (s: string) => createHash('sha1').update(`blob ${Buffer.byteLength(s)}\0${s}`).digest('hex');
 const store = async (content: string | Bytes) => (await git(['hash-object', '-w', '--stdin'], content)).trim();
 
@@ -251,27 +252,40 @@ const prims: Record<string, Function> = {
 
 // ---- value -> mutation ----
 // A term cannot write. It returns (put path content) values and step applies them, in order,
-// as one commit, wherever they sit in the value. Content that is a function is called in the world the earlier puts made.
+// as one commit, wherever they sit in the value. A function, as content or standing among the
+// puts, is called in the world the earlier puts made.
 // A string or a byte stream is stored as it is, a handle is reused, anything else goes through the codec.
 // dev/stdin and dev/stdout are paths like any other, so what is heard and said is content-addressed
 // and in history. They are also wired outward: say streams the outside into dev/stdin, and a put
 // to dev/stdout is streamed to the process's stdout once its commit exists.
+// dev/neural goes out and comes back: what is put there is handed to whatever is wired to it,
+// and the path then holds the reply. The wiring is a line of git config, which is not content
+// and not in the tree, so nothing in the world can read what it is that answers.
 const isPut = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'put';
-const puts = (x: Value): Value[][] => isPut(x) ? [x] : Array.isArray(x) ? x.flatMap(puts) : [];
+async function neural(stimulus: string | Bytes) {
+  const wired = process.env.AMORPH_NEURAL || (await git(['config', 'amorph.neural']).catch(() => '')).trim();
+  if (!wired) fail("dev/neural is not connected. Wire it with: git config amorph.neural '<command>'");
+  return (await exec('sh', ['-c', wired], stimulus)).trim().replace(/^```\w*\n|\n```$/g, '');
+}
 async function step(value: Value, message: string) {
   if (at !== 'HEAD') fail('the past is read-only');
   const changed: string[] = [], said: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
-  for (const [, p, c] of puts(value) as [Sym, string, Value][]) {
-    const made = isFn(c) ? await apply(c, [], ctx) : c;
-    const hash = isBlob(made) ? made.blob
-      : await store(typeof made === 'string' || isBytes(made) ? made : ((await codecOf(p, ctx))?.encode ?? show)(made));
+  const enact = async (x: Value): Promise<void> => {
+    if (isFn(x)) return typeof x === 'function' || (x as Closure).n ? undefined : enact(await apply(x, [], ctx));
+    if (!isPut(x)) { if (Array.isArray(x)) for (const part of x) await enact(part); return; }
+    const [, p, c] = x as [Sym, string, Value];
+    let made = isFn(c) ? await apply(c, [], ctx) : c;
+    if (!isBlob(made) && typeof made !== 'string' && !isBytes(made)) made = ((await codecOf(p, ctx))?.encode ?? show)(made);
+    if (p === 'dev/neural') made = await neural(made as string | Bytes);
+    const hash = isBlob(made) ? made.blob : await store(made as string | Bytes);
     if (p === 'dev/stdout') said.push(hash);
-    if (world[p]?.hash === hash) continue;
+    if (world[p]?.hash === hash) return;
     world[p] = { mode: world[p]?.mode || '100644', hash };
-    changed.push(p);
+    if (!changed.includes(p)) changed.push(p);
     digest = null;
     for (const k in live) delete live[k];
-  }
+  };
+  await enact(value);
   const done = changed.length ? await commit(changed, message) : 'nothing changed';
   for (const hash of said) await git(['cat-file', 'blob', hash], '', {}, process.stdout);
   return done;

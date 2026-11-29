@@ -47,8 +47,8 @@ head -c 300000 /dev/urandom > "$tmp/noise"
 ./amorph step '(put "m.bin" (get "n.bin"))' >/dev/null 2>&1
 is "copying a blob is a new name for one hash" "$(git rev-parse HEAD:m.bin)" "$(git rev-parse HEAD:n.bin)"
 
-# an organism: a scripted cortex stands in for the model
-cortex() { printf 'cat > "%s/prompt"; cat <<"T"\n%s\nT\n' "$tmp" "$1" > "$tmp/cortex"; AMORPH_CORTEX="sh $tmp/cortex" ./amorph step beat; }
+# an organism: a script wired to dev/neural stands in for whatever thinks
+cortex() { printf 'cat > "%s/prompt"; cat <<"T"\n%s\nT\n' "$tmp" "$1" > "$tmp/cortex"; AMORPH_NEURAL="sh $tmp/cortex" ./amorph step beat; }
 age=$(./amorph run gen)
 cortex '(put "dev/stdout" "hello\n")' 2>/dev/null | grep -q '^hello$' && ok "a put to dev/stdout is spoken" || die "silent"
 is "what was said is a blob in the world" "$(git show HEAD:dev/stdout)" "hello"
@@ -63,21 +63,23 @@ is "the result is remembered" "$(./amorph run '(nth (nth memory 1) 2)')" "(ok 55
 cortex '(put "organ/clock.ts" "export default () => 42;")' >/dev/null 2>&1
 cortex '(use "clock")' >/dev/null 2>&1
 is "it grows an organ and uses it" "$(./amorph run '(nth (nth memory 3) 2)')" "(ok 42)"
-is "unsound speech never becomes a thought" "$(cortex '(nope (fib 1 2)' 2>&1)" "nothing changed"
+cortex '(nope (fib 1 2)' >/dev/null 2>&1
+is "an unsound reply fires the nerve and nothing else" "$(git show --format= --name-only HEAD)" "dev/neural"
 is "and leaves no memory" "$(./amorph run '(len memory)')" "4"
 printf 'cat >> "%s/asked"; if [ -f "%s/once" ]; then echo "(+ 1 2)"; else touch "%s/once"; echo "(fib 1 2)"; fi\n' "$tmp" "$tmp" "$tmp" > "$tmp/cortex"
-AMORPH_CORTEX="sh $tmp/cortex" ./amorph step beat >/dev/null 2>&1
-grep -q "fib takes 1, was given 2" "$tmp/asked" && ok "the cortex is told why and asked again" || die "no complaint"
+AMORPH_NEURAL="sh $tmp/cortex" ./amorph step beat >/dev/null 2>&1
+grep -q "fib takes 1, was given 2" "$tmp/asked" && ok "an unsound reply is sent back with the reason" || die "no complaint"
 is "the sound second answer is the thought" "$(./amorph run '(nth (nth memory 4) 2)')" "(ok 3)"
 echo "stay up" | ./amorph put dev/stdin >/dev/null 2>&1
-first=$(git rev-parse HEAD~5)
+first=$(git rev-parse HEAD~6)
 for i in 1 2 3 4 5 6; do cortex "$i" >/dev/null 2>&1; done
 is "working memory is a ring" "$(./amorph run '(len memory)')" "$(./amorph run span)"
 is "what fell off the ring is still in history" "$(AMORPH_AT=$first ./amorph run '(nth (nth memory 0) 1)')" '(put "dev/stdout" "hello\n")'
 while [ "$(./amorph run energy)" -gt 0 ]; do cortex 0 >/dev/null 2>&1; done
+grep -rq "$tmp" . --exclude-dir=.git && die "the body mentions its wiring" || ok "nothing in the body says what answers"
 is "out of energy, it sleeps" "$(cortex 0 2>&1)" "nothing changed"
 printf 'cat >/dev/null; echo 1\n' > "$tmp/cortex"
-AMORPH_CORTEX="sh $tmp/cortex" ./amorph say wake up 2>&1 | grep -q README && ok "being spoken to wakes it" || die "did not wake"
+AMORPH_NEURAL="sh $tmp/cortex" ./amorph say wake up 2>&1 | grep -q README && ok "being spoken to wakes it" || die "did not wake"
 
 # lazy: a bare clone with no blobs fetches only what a run touches
 git clone -q --bare "$here" "$tmp/origin.git" && git -C "$tmp/origin.git" config uploadpack.allowFilter true
