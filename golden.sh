@@ -75,6 +75,16 @@ echo "more" | ./amorph put dev/stdin >/dev/null 2>&1
 n '(learn "double" "(fn (x) (* x 2))")' >/dev/null 2>&1
 n '(double 21)' >/dev/null 2>&1
 last | grep -q '(double 21) (ok 42)' && ok "a word learned in one turn is spoken in the next" || die "learn"
+kept=$(git rev-parse HEAD)
+is "a step that breaks a law is refused" "$(./amorph step '(put "window.am" "1")' 2>&1)" "refused: buffer-fits-window"
+echo '(((' | ./amorph put junk.am 2>&1 | grep -q 'refused: terms-are-sound' && ok "an unsound term cannot be committed by anyone" || die "junk got in"
+./amorph step '(put "law/budget-not-negative.am" "true")' 2>&1 | grep -q 'is fixed' && ok "a law cannot be changed or removed" || die "law changed"
+./amorph step '(put "law/gen-is-a-number.am" "(= gen (+ gen 0))")' >/dev/null 2>&1
+kept2=$(git rev-parse HEAD~1)
+is "a law can be added" "$kept2" "$kept"
+n '(put "window.am" "1")' >/dev/null 2>&1
+is "a reply that would break a law is rolled back" "$(./amorph run window)" "7"
+./amorph run '(text (str "buffer/" (nth buffer (- (len buffer) 2)) ".am"))' | grep -q 'refused .*buffer-fits-window' && ok "and the refusal is a term in the buffer" || die "refusal not recorded"
 n '(nope (fib 1 2)' >/dev/null 2>&1
 is "an unsound reply changes dev/neural and nothing else" "$(git show --format= --name-only HEAD)" "dev/neural"
 printf 'cat >> "%s/asked"; if [ -f "%s/once" ]; then echo "(+ 1 2)"; else touch "%s/once"; echo "(fib 1 2)"; fi\n' "$tmp" "$tmp" "$tmp" > "$tmp/neural"

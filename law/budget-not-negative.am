@@ -1,0 +1,2 @@
+; law: the budget never goes below zero.
+(not (< budget 0))

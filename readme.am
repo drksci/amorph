@@ -69,6 +69,16 @@ The language grows the same way. `(learn \"double\" \"(fn (x) (* x 2))\")` puts 
 
 A turn costs one unit of `budget` and new input adds five. At zero the loop stops until there is new input, so it cannot run on unattended.
 
+## Laws
+
+A law is a term at `law/<name>.am` that must evaluate to true. Laws gate every commit made through the kernel: a step whose resulting tree breaks one is refused whole, whoever asked for it. A step may add a law and may not change or remove one, so what is established stays established.
+
+The laws in the tree say that every term is sound, that the buffer fits its window and points only at terms that exist, that the budget is not negative, and that the inside checks hold. So an unsound term cannot be committed by a turn, by `put`, or by anyone else going through `step`.
+
+In a turn the reply's puts are wrapped in `attempt`. If they would break a law they are rolled back, and a `refused` term naming the broken laws is pushed to the buffer instead, where the next prompt shows it.
+
+A law is checked against the tree as it is, at every commit. It is an enforced invariant, not a theorem about all inputs. Laws can be changed only from outside, with git.
+
 ## Blind spot
 
 What answers is not in the tree. `dev/neural` is wired with `git config amorph.neural '<command>'`, where the command reads a prompt on stdin and writes one term on stdout. Git config is not content: it is not in the tree, has no address and is never pushed. A term can read every path, the kernel included, and find only that one path leads out.
@@ -88,6 +98,7 @@ This file is drawn by `readme.am`. `tick` redraws it.
 - `HEAD` is the truth. An edit in the working tree does nothing until it is committed.
 - `step` can run arbitrary host code, since a term may write a tool, a `.ts` file or the kernel. A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. Each turn is one commit, there to be read before the next.
 - The blind spot holds for terms. A tool is a program running outside with the user's permissions, so one added by a turn could go looking.
+- A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed with git.
 - `sound` is a gate and not a proof. A sound term can still fail when it runs (a list is shorter than expected, a device is not connected), and that failure is what the turn records. Types on terms would close most of that gap and are not built.
 - Streaming stops at the store's edge. Inside the language a value is whole; only opaque blobs pass through as streams.
 - A term may refer to itself. Two terms that wait on each other are reported and not resolved.

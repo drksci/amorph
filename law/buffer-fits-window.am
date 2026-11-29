@@ -1,0 +1,2 @@
+; law: the buffer never holds more than window items.
+(not (< window (len buffer)))

@@ -1,8 +1,9 @@
-; act: evaluate a sound reply. Its puts, the spent budget and the turn pushed to the buffer as a term are one commit.
+; act: evaluate a sound reply and attempt what it puts. If that would break a law it is rolled back and the refusal is pushed instead. Its puts, the spent budget and the turn pushed to the buffer as a term are one commit.
 (fn (said)
   (let (got (try said))
     (let (seen (if (< 400 (len (show got))) (str (slice (show got) 0 400) "...") got))
-      (list got
+      (list
+        (attempt got (fn (broken) (push (list (show (list 'quote (list 'refused (+ gen 1) broken)))))))
         (put "budget.am" (str "; budget: turns left. New input adds five.\n" (- credit 1) "\n"))
         (put "heard.am" (str "; heard: the address of the last input that was credited.\n" (show (hash "dev/stdin")) "\n"))
         (fn () (push (list (show (list 'quote (list 'turn (+ gen 1) (read said) seen))))))

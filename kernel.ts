@@ -245,6 +245,7 @@ const prims: Record<string, Function> = {
   text: (ctx: Ctx, p: string) => { ctx.trace[p] = now(p); return blob(p); },
   hash: (ctx: Ctx, p: string) => (ctx.trace[p] = now(p)) ?? false,
   put: P((p: string, c: Value) => [S('put'), p, c]),
+  attempt: P((effects: Value, otherwise: Value) => [S('attempt'), effects, otherwise]),
 };
 
 // ---- value -> mutation ----
@@ -281,30 +282,58 @@ async function device(name: string, sent: string | Bytes) {
   if (key) await git(['update-ref', key, await store(reply)]);
   return reply;
 }
+// Laws are terms at law/<name>.am that must evaluate to true. They gate every commit: a step whose
+// result breaks one is refused whole, and a step may add a law but never change or remove one.
+// (attempt effects otherwise) tries effects on their own: if the world they make breaks a law, or
+// they fail, it is rolled back and (otherwise broken) is enacted in their place.
+const isAttempt = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'attempt';
+const reset = (to: typeof world) => {
+  for (const k in world) delete world[k];
+  for (const k in to) if (to[k]) world[k] = to[k];
+  digest = null;
+  for (const k in live) delete live[k];
+};
+async function broken(base: typeof world): Promise<string[]> {
+  const out: string[] = [], isLaw = (p: string) => p.startsWith('law/') && p.endsWith('.am');
+  for (const p of Object.keys(base).filter(isLaw)) if (world[p]?.hash !== base[p].hash) out.push(p + ' is fixed');
+  for (const p of Object.keys(world).filter(isLaw).sort()) {
+    const held = await evaluate(await blob(p)).then(r => r.value === true, () => false);
+    if (!held) out.push(p.slice(4, -3));
+  }
+  return out;
+}
 async function step(value: Value, message: string) {
   if (at !== 'HEAD') fail('the past is read-only');
-  const changed: string[] = [], said: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
+  const base = { ...world }, said: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
   const enact = async (x: Value): Promise<void> => {
     if (isFn(x)) return typeof x === 'function' || (x as Closure).n ? undefined : enact(await apply(x, [], ctx));
+    if (isAttempt(x)) {
+      const before = { ...world }, heard = said.length;
+      const why = await enact(x[1]).then(() => broken(base), (e: Error) => [e.message]);
+      if (!why.length) return;
+      reset(before);
+      said.length = heard;
+      return enact(await apply(x[2], [why], ctx));
+    }
     if (!isPut(x)) { if (Array.isArray(x)) for (const part of x) await enact(part); return; }
     const [, p, c] = x as [Sym, string, Value];
     let made = isFn(c) ? await apply(c, [], ctx) : c;
-    if (made === false) {
-      if (world[p]) { delete world[p]; changed.push(p); digest = null; for (const k in live) delete live[k]; }
-      return;
-    }
+    if (made === false) return world[p] ? reset({ ...world, [p]: undefined as any }) : undefined;
     if (!isBlob(made) && typeof made !== 'string' && !isBytes(made)) made = ((await codecOf(p, ctx))?.encode ?? show)(made);
     const dev = /^dev\/(?!stdin$|stdout$)(.+)$/.exec(p);
     if (dev) made = await device(dev[1], made as string | Bytes);
     const hash = isBlob(made) ? made.blob : await store(made as string | Bytes);
     if (p === 'dev/stdout') said.push(hash);
-    if (world[p]?.hash === hash) return;
-    world[p] = { mode: world[p]?.mode || '100644', hash };
-    if (!changed.includes(p)) changed.push(p);
-    digest = null;
-    for (const k in live) delete live[k];
+    if (world[p]?.hash !== hash) reset({ ...world, [p]: { mode: world[p]?.mode || '100644', hash } });
   };
   await enact(value);
+  const changed = [...new Set([...Object.keys(base), ...Object.keys(world)])].filter(p => base[p]?.hash !== world[p]?.hash);
+  const why = changed.length ? await broken(base) : [];
+  if (why.length) {
+    reset(base);
+    process.exitCode = 1;
+    return 'refused: ' + why.join('; ');
+  }
   const done = changed.length ? await commit(changed, message) : 'nothing changed';
   for (const hash of said) await git(['cat-file', 'blob', hash], '', {}, process.stdout);
   spoke ||= said.length > 0;

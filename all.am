@@ -1,0 +1,2 @@
+; all: whether f holds for every item of a list.
+(fn (f l) (= (len (filter (fn (x) (not (f x))) l)) 0))

@@ -1,0 +1,2 @@
+; law: every term in the tree is sound.
+(all (fn (p) (= (sound (text p)) true)) (filter (fn (p) (= (slice p -3) ".am")) (names)))
