@@ -278,6 +278,12 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   cp maze/steps.lean.claim task/
   nl 'fun s g see => (route s g see).length - 1'
   grep -q 'def route' "$tmp/prompt" && [ ! -f task/steps.lean.claim ] && [ -f lean/Amorph/Words/Steps.lean ] && ok "steps calls the learned route: the prompt showed it, and the task is solved" || die "lean steps reuse"
+  # learned words go ahead of a command in the order they were learned, not by name: route may call a walk learned before it
+  rm -f lean/Amorph/Words/*.lean law/route.lean.claim law/steps.lean.claim; : > dev/stderr
+  cp maze/walk.lean.claim task/; nl "$(printf "$bfsbody")"
+  cp maze/route.lean.claim task/; nl 'Amorph.Words.walk'
+  cp maze/steps.lean.claim task/; nl 'fun s g see => (route s g see).length - 1'
+  [ ! -f task/route.lean.claim ] && [ ! -f task/steps.lean.claim ] && [ "$(head -1 lean/Amorph/Words/Walk.lean)" = "-- 0" ] && ok "a word learned later is checked after the words it calls, though its name sorts first" || die "lean word order"
 else
   ok "lean checks skipped: no toolchain"
 fi

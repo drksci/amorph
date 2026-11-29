@@ -1,2 +1,2 @@
-; leanwords: the source of every Lean word learned so far, lean/Amorph/Words/*.lean, to go ahead of a new command.
-(join (map (fn (p) (text p)) (filter (fn (p) (if (= (slice p 0 18) "lean/Amorph/Words/") (= (slice p -5) ".lean") false)) (names))) "")
+; leanwords: the source of every Lean word learned so far, to go ahead of a new command, in the order they were learned: a word's file begins with a comment line "-- <n>", n counting the words learned before it, so a later word may call an earlier one whatever their names.
+(join (map (fn (i) (join (map (fn (p) (text p)) (filter (fn (p) (= (head (lines (text p))) (str "-- " i))) leanfiles)) "")) (leanseq (len leanfiles))) "")

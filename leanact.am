@@ -23,7 +23,7 @@
                 (bounce (str (- (leanfield at "line") before) ":" (let (c (leanfield at "column")) (if (< 1 c) (- c 2) c)) " " (slice (leanfield m "data") 0 600)))))
               (if (< 0 (len (filter (fn (m) (= (leanfield m "data") "true")) ms)))
                (let (i (len (head (split "abcdefghijklmnopqrstuvwxyz" (slice name 0 1)))))
-                (list (put (str "lean/Amorph/Words/" (slice "ABCDEFGHIJKLMNOPQRSTUVWXYZ" i (+ i 1)) (slice name 1) ".lean") (str top "end Amorph.Words\n"))
+                (list (put (str "lean/Amorph/Words/" (slice "ABCDEFGHIJKLMNOPQRSTUVWXYZ" i (+ i 1)) (slice name 1) ".lean") (str "-- " (len leanfiles) "\n" top "end Amorph.Words\n"))
                       (put (str "law/" name ".lean.claim") (text p))
                       (put p false)
                       (spend cost)

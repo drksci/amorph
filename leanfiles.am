@@ -1,0 +1,2 @@
+; leanfiles: the paths of the Lean words learned so far, lean/Amorph/Words/*.lean.
+(filter (fn (p) (if (= (slice p 0 18) "lean/Amorph/Words/") (= (slice p -5) ".lean") false)) (names))

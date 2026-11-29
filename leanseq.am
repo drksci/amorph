@@ -1,0 +1,2 @@
+; leanseq: the numbers below n, in order: (leanseq 3) is (0 1 2).
+(fn (n) (if (< n 1) (list) (concat (leanseq (- n 1)) (list (- n 1)))))
