@@ -1,5 +1,5 @@
 ; learn: add a word to the language. (learn "double" "(fn (x) (* x 2))") makes double a name from the next term on. Source that is not sound is refused.
 (fn (name source)
   (if (= (sound source) true)
-    (put (str name ".am") (str "; " name ": learned at generation " gen ".\n" source "\n"))
+    (put (str "bin/" name ".am") (str "; " name ": learned at generation " gen ".\n" source "\n"))
     (list 'unsound (sound source))))

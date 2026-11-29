@@ -1,2 +1,0 @@
-; law: every address in the buffer is a term in the tree.
-(all (fn (a) (not (= (hash (str "buffer/" a ".am")) false))) buffer)

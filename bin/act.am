@@ -1,0 +1,11 @@
+; act: let a reply land, or loop it back. One that lands becomes code: its puts are committed, the term itself joins the buffer, and dev/stderr is emptied. One that is unsound, fails, breaks a law or misses its own expectation changes nothing: it stays in dev/neural, why is written to dev/stderr, and the next prompt shows both.
+(fn (said)
+  (let (dirty (fn (why) (put "dev/stderr" (str (show why) "\n"))))
+    (let (got (if (= (sound said) true) (try said) (list 'error (sound said))))
+      (list
+        (if (= (head got) 'ok)
+          (attempt (list got (fn () (push (list said))) (put "dev/stderr" "")) dirty)
+          (dirty (nth got 1)))
+        (put "var/budget.am" (str "; budget: turns left. New input adds five.\n" (- credit 1) "\n"))
+        (put "var/heard.am" (str "; heard: the address of the last input that was credited.\n" (show (hash "dev/stdin")) "\n"))
+        tick))))

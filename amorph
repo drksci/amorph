@@ -3,5 +3,5 @@
 const { execFileSync } = require('node:child_process');
 const { stripTypeScriptTypes } = require('node:module');
 process.removeAllListeners('warning');
-const kernel = execFileSync('git', ['cat-file', 'blob', (process.env.AMORPH_AT || 'HEAD') + ':kernel.ts'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+const kernel = execFileSync('git', ['cat-file', 'blob', (process.env.AMORPH_AT || 'HEAD') + ':boot/kernel.ts'], { encoding: 'utf8', maxBuffer: 1 << 28 });
 import('data:text/javascript,' + encodeURIComponent(stripTypeScriptTypes(kernel)));

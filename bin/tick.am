@@ -1,4 +1,4 @@
 ; tick: one self-mutation. Bump gen, then redraw the README in the world that made.
 (list
-  (put "gen.am" (str "; gen: how many times this world has ticked.\n" (+ gen 1) "\n"))
+  (put "var/gen.am" (str "; gen: how many times this world has ticked.\n" (+ gen 1) "\n"))
   (put "README.md" (fn () readme)))

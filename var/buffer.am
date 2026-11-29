@@ -1,0 +1,2 @@
+; buffer: the ring, oldest first, as addresses of terms under tmp/.
+(quote ())

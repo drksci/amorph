@@ -89,7 +89,7 @@ const show = (x: Value): string => typeof x === 'string' ? JSON.stringify(x)
 
 // ---- codecs: what a path's bytes mean, chosen by its extension ----
 // Three are built in: text, .am (a term, decoded by evaluating it) and .ts (host code, decoded
-// by importing it). Every other codec is a blob in the world at codec/<ext>.ts, loaded the first
+// by importing it). Every other codec is a blob in the world at lib/codec/<ext>.ts, loaded the first
 // time that extension is met. A path with no codec is opaque: its value is a handle, and the
 // bytes are never read. They stream through when the handle is printed and are reused on a put.
 type Codec = { decode(text: string, stack: string[]): Result | Promise<Result>; encode(v: Value): string };
@@ -107,7 +107,7 @@ const builtin: Record<string, Codec> = {
   '': text, md: text, txt: text, js: text, sh: text,
 };
 async function codecOf(p: string, ctx: Ctx): Promise<Codec | undefined> {
-  const ext = /\.([^./]+)$/.exec(p)?.[1] ?? '', home = `codec/${ext}.ts`;
+  const ext = /\.([^./]+)$/.exec(p)?.[1] ?? '', home = `lib/codec/${ext}.ts`;
   if (builtin[ext]) return builtin[ext];
   ctx.trace[home] = now(home);
   if (!world[home]) return undefined;
@@ -140,11 +140,12 @@ function compile(x: Value, scope: string[] = []): Code {
 // function known by name or written in place has the right number of arguments. Not a type system.
 async function check(c: Code, ctx: Ctx): Promise<void> {
   if (c[0] === '@') {
-    ctx.trace[c[1] + '.am'] = now(c[1] + '.am');
-    if (!world[c[1] + '.am'] && !world[c[1] + '.ts']) fail('unknown name: ' + c[1]);
+    for (const p of places(c[1])) ctx.trace[p] = now(p);
+    if (!where(c[1])) fail('unknown name: ' + c[1]);
   }
   if (c[0] === 'ap') {
-    const f = c[1][0] === '@' && world[c[1][1] + '.am'] ? compile(read(await blob(c[1][1] + '.am'))) : c[1];
+    const found = c[1][0] === '@' ? where(c[1][1]) : undefined;
+    const f = found?.endsWith('.am') ? compile(read(await blob(found))) : c[1];
     if (f[0] === 'fn' && f[1] !== c.length - 2) fail(`${c[1][0] === '@' ? c[1][1] : 'that fn'} takes ${f[1]}, was given ${c.length - 2}`);
   }
   for (const part of c[0] === 'fn' ? [c[2]] : c[0] === 'if' || c[0] === 'ap' ? c.slice(1) : []) await check(part, ctx);
@@ -169,12 +170,16 @@ async function run(c: Code, env: Value[], ctx: Ctx): Promise<Value> {
 const apply = (f: Value, a: Value[], ctx: Ctx): Value | Promise<Value> => typeof f === 'function' ? f(ctx, ...a)
   : isFn(f) ? run((f as Closure).body, [...(f as Closure).env, ...a], ctx) : fail('not a function: ' + show(f));
 
-// A free symbol is a name in the world: a term at name.am, or failing that host code at name.ts.
+// A free symbol is a name, found the way a shell finds a command: a name with a slash is a
+// path, and any other is looked for in bin, then var, then etc. A term (.am) or host code (.ts).
+const places = (n: string) => n.includes('/') ? [n + '.am', n + '.ts'] : ['bin', 'var', 'etc'].flatMap(d => [`${d}/${n}.am`, `${d}/${n}.ts`]);
+const where = (n: string) => places(n).find(p => world[p]);
 function name(n: string, ctx: Ctx) {
-  if (world[n + '.am']) return get(n + '.am', ctx);
-  if (!world[n + '.ts']) fail('unknown name: ' + n);
-  ctx.trace[n + '.am'] = null;
-  return get(n + '.ts', ctx);
+  for (const p of places(n)) {
+    if (world[p]) return get(p, ctx);
+    ctx.trace[p] = null;
+  }
+  return fail('unknown name: ' + n);
 }
 
 // A path is loaded when evaluation reaches it, once per run, and lands in the caller's trace.
@@ -256,18 +261,18 @@ const prims: Record<string, Function> = {
 // A string or a byte stream is stored as it is, a handle is reused, anything else goes through the codec.
 // dev/stdin and dev/stdout are paths like any other, so what is heard and said is content-addressed
 // and in history. They are also wired outward: send streams the outside into dev/stdin, and a put
-// to dev/stdout is streamed to the process's stdout once its commit exists.
+// to dev/stdout is streamed to the process's stdout once its commit exists, and dev/stderr likewise.
 // Every other dev/<name> goes out and comes back: what is put there is handed to whatever is
 // connected, and the path then holds the reply. Evaluation itself never leaves the tree.
 // dev/neural is connected by a line of git config, which is not content and not in the tree,
 // so nothing in the world can read what it is that answers. Its replies are cached under the
 // address of what was put, for good: the same prompt is never sent twice.
-// Any other device is a tool: a program whose source is kept at tool/<name>.<ext> and which
+// Any other device is a tool: a program whose source is kept at opt/<name>.<ext> and which
 // runs outside, with what was put on stdin.
 const isPut = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'put';
 async function device(name: string, sent: string | Bytes) {
   const wired = process.env['AMORPH_' + name.toUpperCase()] || (await git(['config', 'amorph.' + name]).catch(() => '')).trim();
-  const tool = name === 'neural' ? undefined : Object.keys(world).find(p => p === 'tool/' + name || p.startsWith(`tool/${name}.`));
+  const tool = name === 'neural' ? undefined : Object.keys(world).find(p => p === 'opt/' + name || p.startsWith(`opt/${name}.`));
   if (!wired && !tool) fail(`dev/${name} is not connected. Connect it with: git config amorph.${name} '<command>'`);
   const key = name === 'neural' && typeof sent === 'string' ? 'refs/amorph/neural/' + blobHash(sent) : null;
   const cached = key && await git(['cat-file', 'blob', key]).catch(() => null);
@@ -283,7 +288,7 @@ async function device(name: string, sent: string | Bytes) {
   if (key) await git(['update-ref', key, await store(reply)]);
   return reply;
 }
-// Laws are terms at law/<name>.am that must evaluate to true. They gate every commit: a step whose
+// Laws are terms at etc/law/<name>.am that must evaluate to true. They gate every commit: a step whose
 // result breaks one is refused whole, and a step may add a law but never change or remove one.
 // (attempt effects otherwise) tries effects on their own: if the world they make breaks a law, or
 // they fail, it is rolled back and (otherwise broken) is enacted in their place.
@@ -295,25 +300,26 @@ const reset = (to: typeof world) => {
   for (const k in live) delete live[k];
 };
 async function broken(base: typeof world): Promise<string[]> {
-  const out: string[] = [], isLaw = (p: string) => p.startsWith('law/') && p.endsWith('.am');
+  const out: string[] = [], isLaw = (p: string) => p.startsWith('etc/law/') && p.endsWith('.am');
   for (const p of Object.keys(base).filter(isLaw)) if (world[p]?.hash !== base[p].hash) out.push(p + ' is fixed');
   for (const p of Object.keys(world).filter(isLaw).sort()) {
     const held = await evaluate(await blob(p)).then(r => r.value === true, () => false);
-    if (!held) out.push(p.slice(4, -3));
+    if (!held) out.push(p.slice(8, -3));
   }
   return out;
 }
 async function step(value: Value, message: string) {
   if (at !== 'HEAD') fail('the past is read-only');
-  const base = { ...world }, said: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
+  const base = { ...world }, said: string[] = [], erred: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
   const enact = async (x: Value): Promise<void> => {
     if (isFn(x)) return typeof x === 'function' || (x as Closure).n ? undefined : enact(await apply(x, [], ctx));
     if (isAttempt(x)) {
-      const before = { ...world }, heard = said.length;
+      const before = { ...world }, heard = said.length, errs = erred.length;
       const why = await enact(x[1]).then(() => broken(base), (e: Error) => [e.message]);
       if (!why.length) return;
       reset(before);
       said.length = heard;
+      erred.length = errs;
       return enact(await apply(x[2], [why], ctx));
     }
     if (!isPut(x)) { if (Array.isArray(x)) for (const part of x) await enact(part); return; }
@@ -321,10 +327,11 @@ async function step(value: Value, message: string) {
     let made = isFn(c) ? await apply(c, [], ctx) : c;
     if (made === false) return world[p] ? reset({ ...world, [p]: undefined as any }) : undefined;
     if (!isBlob(made) && typeof made !== 'string' && !isBytes(made)) made = ((await codecOf(p, ctx))?.encode ?? show)(made);
-    const dev = /^dev\/(?!stdin$|stdout$)(.+)$/.exec(p);
+    const dev = /^dev\/(?!stdin$|stdout$|stderr$)(.+)$/.exec(p);
     if (dev) made = await device(dev[1], made as string | Bytes);
     const hash = isBlob(made) ? made.blob : await store(made as string | Bytes);
     if (p === 'dev/stdout') said.push(hash);
+    if (p === 'dev/stderr') erred.push(hash);
     if (world[p]?.hash !== hash) reset({ ...world, [p]: { mode: world[p]?.mode || '100644', hash } });
   };
   await enact(value);
@@ -337,6 +344,7 @@ async function step(value: Value, message: string) {
   }
   const done = changed.length ? await commit(changed, message) : 'nothing changed';
   for (const hash of said) await git(['cat-file', 'blob', hash], '', {}, process.stdout);
+  for (const hash of erred) await git(['cat-file', 'blob', hash], '', {}, process.stderr);
   spoke ||= said.length > 0;
   return done;
 }
@@ -363,7 +371,8 @@ async function commit(changed: string[], message: string) {
 // ---- the verbs ----
 const [verb, ...rest] = process.argv.slice(2);
 const arg = rest.join(' ');
-const source = () => world[arg + '.am'] ? blob(arg + '.am') : arg;
+const home = where(arg)?.endsWith('.am') ? where(arg)! : undefined;
+const source = () => home ? blob(home) : arg;
 process.on('exit', code => { if (code === 13) console.error('error: names that wait on each other'); });
 try {
   if (verb === 'run') {
@@ -374,11 +383,11 @@ try {
   else if (verb === 'send') {
     // input, then turns until something is written to dev/stdout, at most four
     console.error(await step([S('put'), 'dev/stdin', arg ? arg + '\n' : process.stdin], 'input'));
-    for (let i = 0; i < 4 && !spoke; i++) console.error(await step((await evaluate(await blob('turn.am'))).value, 'step turn'));
+    for (let i = 0; i < 4 && !spoke; i++) console.error(await step((await evaluate(await blob('bin/turn.am'))).value, 'step turn'));
   } else if (verb === 'put') console.error(await step([S('put'), arg, process.stdin], 'put ' + arg));
   else if (verb === 'show') {
     const e = await evaluate(await source());
-    if (world[arg + '.am']) console.log('source ' + world[arg + '.am'].hash);
+    if (home) console.log('source ' + world[home].hash + ' ' + home);
     console.log('code   ' + e.key + '\n       ' + e.text);
     console.log('value  ' + blobHash(show(e.value)) + (e.hit ? '  (cached)' : '  (computed)'));
     for (const [p, h] of Object.entries(e.deps)) console.log('read   ' + (h || 'absent').slice(0, 7) + ' ' + (p || '(every name)'));
