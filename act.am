@@ -6,5 +6,5 @@
            (fibre t
              (fn () (push (list t)))
              (fn (why) (put "dev/stderr" (fn () (str (text "dev/stderr") (show (list 'bounced t why)) "\n"))))))
-         (split said))
+         (terms said))
     (put "README.md" (fn () readme))))

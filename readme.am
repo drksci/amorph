@@ -30,6 +30,8 @@ Every evaluation records what it read and the address it saw there. That record 
 
 A term (`*.am`) is a small lambda language in s-expressions. Compiling replaces variable names with positions, so `(fn (x) x)` and `(fn (y) y)` are the same bytecode at the same address. Evaluation is pure and async, and a free symbol is a name in the world. A term cannot write: it returns `(put path content)` values, and `step` applies them all or nothing. Terms can quote, print and read code, so a term can emit other terms, a new version of itself, or a new kernel.
 
+The kernel holds 28 primitives: arithmetic and comparison, the least that builds lists and strings, code as data, and the world. Everything else, `map`, `filter`, `fold`, `join` and the rest, is a term in the tree, read and replaced like any other. A `map` runs in parallel because the parts of a call are evaluated together, with no help from the kernel.
+
 A value is cached under the address of its bytecode, with its trace, in `.amorph/memo`. There is no invalidation step.
 
 ## A model in the loop
@@ -74,5 +76,4 @@ This file is drawn by `readme.am`, and redrawn every turn.
 - A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. A reply may write a tool or the kernel. Nothing is committed for you, so `git diff` shows what a turn did.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed by hand.
 - Content is read whole, and every file in the tree is read and hashed at start.
-- The primitives are a fixed table in the kernel.
 "))

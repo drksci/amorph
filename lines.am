@@ -1,0 +1,2 @@
+; lines: text as a list of lines.
+(fn (s) (split s "\n"))

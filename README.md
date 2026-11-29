@@ -28,6 +28,8 @@ Every evaluation records what it read and the address it saw there. That record 
 
 A term (`*.am`) is a small lambda language in s-expressions. Compiling replaces variable names with positions, so `(fn (x) x)` and `(fn (y) y)` are the same bytecode at the same address. Evaluation is pure and async, and a free symbol is a name in the world. A term cannot write: it returns `(put path content)` values, and `step` applies them all or nothing. Terms can quote, print and read code, so a term can emit other terms, a new version of itself, or a new kernel.
 
+The kernel holds 28 primitives: arithmetic and comparison, the least that builds lists and strings, code as data, and the world. Everything else, `map`, `filter`, `fold`, `join` and the rest, is a term in the tree, read and replaced like any other. A `map` runs in parallel because the parts of a call are evaluated together, with no help from the kernel.
+
 A value is cached under the address of its bytecode, with its trace, in `.amorph/memo`. There is no invalidation step.
 
 ## A model in the loop
@@ -63,12 +65,13 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 |---|---|---|
 | `.gitignore` | `b1dd49f` | .gitignore |
 | `absorb.am` | `f853303` | absorb: pipe a path into the buffer, chunk by chunk. Input is not in the prompt until a reply does (absorb "dev/stdin"), and reading dev/stdin empties it. |
-| `act.am` | `9c19332` | act: a reply is one or more terms, and each is a fibre. They are evaluated together and land one at a time. One that lands becomes code: its puts reach the files and the term joins the buffer. One that is unsound, fails, breaks a law or misses its own expectation changes nothing, and is written to dev/stderr with the reason, where the next prompt shows it. |
+| `act.am` | `007864f` | act: a reply is one or more terms, and each is a fibre. They are evaluated together and land one at a time. One that lands becomes code: its puts reach the files and the term joins the buffer. One that is unsound, fails, breaks a law or misses its own expectation changes nothing, and is written to dev/stderr with the reason, where the next prompt shows it. |
 | `all.am` | `3901750` | all: whether f holds for every item of a list. |
 | `amorph` | `f9f613f` | seed: starts the kernel that sits beside it. |
 | `buffer.am` | `6669dbe` | buffer: the ring, oldest first, as addresses of terms under tmp/. |
 | `chunks.am` | `7ba773b` | chunks: text decomposed into terms, one per non-empty line. A line that is a sound term is kept as that term, any other becomes a string. |
 | `codec/json.ts` | `d21bfbb` | codec/json: JSON as data. An object becomes a list of (key value) pairs. |
+| `concat.am` | `ff293b5` | concat: two lists as one. |
 | `dev/neural` | `e69de29` | dev/neural |
 | `dev/stderr` | `e69de29` | dev/stderr |
 | `dev/stdin` | `e69de29` | dev/stdin |
@@ -77,16 +80,26 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `expect.am` | `91a2f1e` | expect: say what will be true once something has landed. (expect '(= (double 2) 4) (learn "double" "(fn (x) (* x 2))")) The claim is evaluated in the tree the effects make. If it is not true, nothing lands and the reply comes back dirty. |
 | `fib.am` | `f5ee38c` | fib: the nth Fibonacci number. It refers to itself by name. |
 | `fib20.am` | `940d387` | fib20: a value worth caching. |
+| `filter.am` | `dde0a2b` | filter: the items f holds for. |
+| `fold.am` | `57ace5b` | fold: a list reduced from the left: (fold f start list). |
 | `golden.sh` | `5607e33` | golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else. |
-| `kernel.ts` | `94ef3cc` | kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git. |
+| `has.am` | `9349168` | has: whether a list holds an item. |
+| `join.am` | `6c6128b` | join: strings as one, with a separator between. |
+| `kernel.ts` | `e67a551` | kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git. |
 | `law/buffer-fits-window.am` | `2d155c5` | law: the buffer never holds more than window items. |
 | `law/buffer-items-exist.am` | `374a56f` | law: every address in the buffer is a term in the tree. |
 | `law/terms-are-sound.am` | `1f237a7` | law: every term in the tree is sound. |
 | `learn.am` | `66d9e62` | learn: add a word. (learn "double" "(fn (x) (* x 2))") makes double a name from the next term on. |
+| `lines.am` | `edb07d0` | lines: text as a list of lines. |
+| `map.am` | `f105057` | map: f of every item. The call to f and the rest of the list are evaluated together, so a map runs in parallel. |
+| `not.am` | `7947adf` | not: whether something is false. |
+| `nth.am` | `7f66d56` | nth: the item at a position, counting from 0, or false past the end. |
 | `out.am` | `1d5e584` | out: write a line to the outside. dev/stdout is a path, and a put to it is streamed out once committed. |
 | `prompt.am` | `9ef43c9` | prompt: what is put to dev/neural each turn. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same. |
 | `push.am` | `3c89f24` | push: add terms to the buffer. Each binds at tmp/<address of its bytecode>.am, so terms that differ only in variable names share a site, and an item is a name: tmp/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
-| `readme.am` | `494611d` | readme: draws README.md from the world as it stands. |
+| `readme.am` | `34ed867` | readme: draws README.md from the world as it stands. |
+| `replace.am` | `63d2a21` | replace: text with every a turned into b. |
+| `tail.am` | `39a6569` | tail: a list without its first item. |
 | `tool.am` | `c351e6e` | tool: make a tool. Its source is kept at tool/<file> and it runs outside: (put "dev/<name>" input) hands it the input, and dev/<name> then holds what it wrote. Read that with (text "dev/<name>") in a later function or turn. |
 | `turn.am` | `ec47559` | turn: one turn of the loop. The prompt goes to dev/neural and act handles what comes back. |
 | `window.am` | `16302de` | window: how many items the buffer holds. |
@@ -100,4 +113,3 @@ This file is drawn by `readme.am`, and redrawn every turn.
 - A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. A reply may write a tool or the kernel. Nothing is committed for you, so `git diff` shows what a turn did.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed by hand.
 - Content is read whole, and every file in the tree is read and hashed at start.
-- The primitives are a fixed table in the kernel.

@@ -1,0 +1,2 @@
+; concat: two lists as one.
+(fn (a b) (if (= (len a) 0) b (cons (head a) (concat (tail a) b))))

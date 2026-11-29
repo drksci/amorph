@@ -1,0 +1,2 @@
+; tail: a list without its first item.
+(fn (l) (slice l 1))

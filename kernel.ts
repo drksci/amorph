@@ -230,22 +230,15 @@ async function evaluate(src: string, stack: string[] = []): Promise<Result> {
 const P = (f: Function) => (_: Ctx, ...a: Value[]) => f(...a);
 const fold = (f: (a: number, b: number) => number) => (_: Ctx, ...a: number[]) => a.reduce(f);
 const prims: Record<string, Function> = {
+  // numbers and comparison
   '+': fold((a, b) => a + b), '-': fold((a, b) => a - b), '*': fold((a, b) => a * b),
-  '/': fold((a, b) => a / b), '%': fold((a, b) => a % b),
-  '<': P((a: number, b: number) => a < b), '=': P((a: Value, b: Value) => show(a) === show(b)), not: P((a: Value) => a === false),
-  list: P((...a: Value[]) => a), cons: P((a: Value, l: Value[]) => [a, ...l]),
-  head: P((l: Value[]) => l[0]), tail: P((l: Value[]) => l.slice(1)), len: P((l: Value[]) => l.length),
-  nth: P((l: Value[], i: number) => l[i] ?? false),
-  map: (ctx: Ctx, f: Value, l: Value[]) => Promise.all(l.map(x => apply(f, [x], ctx))),
-  filter: async (ctx: Ctx, f: Value, l: Value[]) => {
-    const keep = await Promise.all(l.map(x => apply(f, [x], ctx)));
-    return l.filter((_, i) => keep[i] !== false);
-  },
-  fold: async (ctx: Ctx, f: Value, z: Value, l: Value[]) => { for (const x of l) z = await apply(f, [z, x], ctx); return z; },
+  '<': P((a: number, b: number) => a < b), '=': P((a: Value, b: Value) => show(a) === show(b)),
+  // lists and strings: just enough to build the rest, which lives in the tree as terms
+  list: P((...a: Value[]) => a), cons: P((a: Value, l: Value[]) => [a, ...l]), head: P((l: Value[]) => l[0] ?? false),
+  len: P((l: Value[] | string) => l.length), slice: P((s: string, a: number, b?: number) => s.slice(a, b)),
   str: P((...a: Value[]) => a.map(x => typeof x === 'string' ? x : show(x)).join('')),
-  join: P((l: string[], s: string) => l.join(s)), lines: P((s: string) => s.split('\n')),
-  slice: P((s: string, a: number, b?: number) => s.slice(a, b)),
-  replace: P((s: string, a: string, b: string) => s.split(a).join(b)),
+  split: P((s: string, by: string) => s.split(by)),
+  // code as data
   show: P(show), read: P(read), code: P((x: Value) => JSON.stringify(compile(x))),
   eval: (ctx: Ctx, x: Value) => run(compile(x), [], ctx),
   // sound is true, or the reason this source cannot be a thought.
@@ -256,17 +249,16 @@ const prims: Record<string, Function> = {
   try: async (ctx: Ctx, src: string) => {
     try { return [S('ok'), await run(compile(read(src)), [], ctx)]; } catch (e: any) { return [S('error'), e.message]; }
   },
-  prims: () => Object.keys(prims).sort(),
+  // terms is the terms of a reply, each as source. A reply that does not parse stays whole.
+  terms: P((src: string) => { try { return readAll(src).map(show); } catch { return [src]; } }),
   address: P((s: string) => blobHash(s)),
-  has: P((l: Value[], x: Value) => l.some(y => show(y) === show(x))),
-  concat: P((...l: Value[][]) => l.flat()),
+  prims: () => Object.keys(prims).sort(),
+  // the world
   names: (ctx: Ctx) => { ctx.trace[''] = now(''); return Object.keys(world).sort(); },
   get: (ctx: Ctx, p: string) => get(p, ctx),
   text: (ctx: Ctx, p: string) => { ctx.trace[p] = now(p); return blob(p); },
   hash: (ctx: Ctx, p: string) => (ctx.trace[p] = now(p)) ?? false,
   put: P((p: string, c: Value) => [S('put'), p, c]),
-  // split is the terms of a reply, each as source. A reply that does not parse stays whole.
-  split: P((src: string) => { try { return readAll(src).map(show); } catch { return [src]; } }),
   // fibre starts evaluating a term now and returns it in flight; see step for how it lands.
   fibre: (_: Ctx, src: string, landed: Value, bounced: Value) => [S('fibre'), src, landed, bounced, flight(src)],
   fail: P((why: string) => fail(why)),

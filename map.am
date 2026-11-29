@@ -1,0 +1,2 @@
+; map: f of every item. The call to f and the rest of the list are evaluated together, so a map runs in parallel.
+(fn (f l) (if (= (len l) 0) (list) (cons (f (head l)) (map f (tail l)))))

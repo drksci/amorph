@@ -1,0 +1,2 @@
+; fold: a list reduced from the left: (fold f start list).
+(fn (f z l) (if (= (len l) 0) z (fold f (f z (head l)) (tail l))))

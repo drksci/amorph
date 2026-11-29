@@ -1,0 +1,2 @@
+; has: whether a list holds an item.
+(fn (l x) (not (all (fn (y) (not (= y x))) l)))

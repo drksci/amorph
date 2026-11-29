@@ -1,0 +1,2 @@
+; join: strings as one, with a separator between.
+(fn (l sep) (if (= (len l) 0) "" (fold (fn (acc x) (str acc sep x)) (head l) (tail l))))

@@ -1,0 +1,2 @@
+; not: whether something is false.
+(fn (x) (= x false))

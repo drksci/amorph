@@ -1,0 +1,2 @@
+; replace: text with every a turned into b.
+(fn (s a b) (join (split s a) b))

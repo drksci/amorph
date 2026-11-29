@@ -1,0 +1,2 @@
+; nth: the item at a position, counting from 0, or false past the end.
+(fn (l i) (if (< i 1) (head l) (nth (tail l) (- i 1))))

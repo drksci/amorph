@@ -1,0 +1,5 @@
+; filter: the items f holds for.
+(fn (f l)
+  (if (= (len l) 0) (list)
+    (let (rest (filter f (tail l)))
+      (if (f (head l)) (cons (head l) rest) rest))))
