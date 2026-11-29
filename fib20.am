@@ -1,0 +1,2 @@
+; fib20: a value worth caching.
+(fib 20)

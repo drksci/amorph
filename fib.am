@@ -1,0 +1,2 @@
+; fib: the nth Fibonacci number. It refers to itself by name.
+(fn (n) (if (< n 2) n (+ (fib (- n 1)) (fib (- n 2)))))

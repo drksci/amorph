@@ -1,0 +1,274 @@
+// kernel: the evaluator. The seed loads this file from the git object store, never from disk.
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { rm } from 'node:fs/promises';
+import { stripTypeScriptTypes } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Readable, type Writable } from 'node:stream';
+
+type Bytes = AsyncIterable<Uint8Array>;
+type Sym = { sym: string };
+type Blob = { blob: string };
+type Closure = { n: number; body: Code; env: Value[] };
+type Value = number | string | boolean | Sym | Blob | Closure | Function | Bytes | Value[];
+type Code = any[];
+type Trace = Record<string, string | null>;
+type Ctx = { trace: Trace; stack: string[] };
+type Result = { value: Value; deps: Trace; key?: string; text?: string; hit?: boolean };
+
+const fail = (m: string): never => { throw new Error(m); };
+
+// ---- git is the store: bytes stream in and out, nothing is read until asked for ----
+function git(args: string[], input: string | Bytes = '', env = {}, sink?: Writable): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('git', args, { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+    const out: Buffer[] = [], err: Buffer[] = [];
+    child.stdin.on('error', () => {});
+    if (typeof input === 'string') child.stdin.end(input); else Readable.from(input).pipe(child.stdin);
+    if (sink) child.stdout.pipe(sink, { end: false }); else child.stdout.on('data', d => out.push(d));
+    child.stderr.on('data', d => err.push(d));
+    child.on('error', reject);
+    child.on('close', code => code
+      ? reject(new Error(Buffer.concat(err).toString().trim() || `git ${args[0]} failed`))
+      : resolve(Buffer.concat(out).toString()));
+  });
+}
+const blobHash = (s: string) => createHash('sha1').update(`blob ${Buffer.byteLength(s)}\0${s}`).digest('hex');
+const store = async (content: string | Bytes) => (await git(['hash-object', '-w', '--stdin'], content)).trim();
+
+// The world is the tree at a commit: path -> { mode, hash }. Listing it reads no blob.
+// AMORPH_AT names any past commit, and that world runs under the kernel it had then.
+const at = process.env.AMORPH_AT || 'HEAD';
+const world: Record<string, { mode: string; hash: string }> = {};
+for (const line of (await git(['ls-tree', '-r', at])).split('\n')) {
+  const m = /^(\d+) blob (\w+)\t(.+)$/.exec(line);
+  if (m) world[m[3]] = { mode: m[1], hash: m[2] };
+}
+const blobs: Record<string, Promise<string>> = {};
+const blob = (p: string) => world[p] ? (blobs[world[p].hash] ??= git(['cat-file', 'blob', world[p].hash])) : fail('no such path: ' + p);
+let digest: string | null = null;
+const now = (p: string) => p === ''
+  ? (digest ??= blobHash(Object.keys(world).sort().map(k => k + ' ' + world[k].hash).join('\n')))
+  : world[p]?.hash ?? null;
+
+// ---- source <-> data ----
+const S = (sym: string): Sym => ({ sym });
+const isObj = (x: any) => x !== null && typeof x === 'object';
+const isSym = (x: any): x is Sym => isObj(x) && 'sym' in x;
+const isBlob = (x: any): x is Blob => isObj(x) && 'blob' in x;
+const isFn = (x: any) => typeof x === 'function' || (isObj(x) && 'body' in x);
+const isBytes = (x: any): x is Bytes => isObj(x) && Symbol.asyncIterator in x;
+
+function read(src: string): Value {
+  const t = (src.match(/"(?:[^"\\]|\\.)*"|[()']|;[^\n]*|[^\s()';"]+/g) || []).filter(x => x[0] !== ';');
+  let i = 0;
+  const one = (): Value => {
+    const x = t[i++];
+    if (x === undefined) fail('unexpected end of source');
+    if (x === ')') fail('unexpected )');
+    if (x === "'") return [S('quote'), one()];
+    if (x === '(') {
+      const list: Value[] = [];
+      while (t[i] !== ')') { if (i >= t.length) fail('missing )'); list.push(one()); }
+      i++;
+      return list;
+    }
+    if (x[0] === '"') return JSON.parse(x.replace(/\n/g, '\\n').replace(/\t/g, '\\t'));
+    if (/^-?\d+(\.\d+)?$/.test(x)) return Number(x);
+    if (/^#[0-9a-f]{40}$/.test(x)) return { blob: x.slice(1) };
+    return x === 'true' ? true : x === 'false' ? false : S(x);
+  };
+  const first = one();
+  return i < t.length ? fail('expected one expression') : first;
+}
+const show = (x: Value): string => typeof x === 'string' ? JSON.stringify(x)
+  : Array.isArray(x) ? '(' + x.map(show).join(' ') + ')'
+  : isSym(x) ? x.sym : isBlob(x) ? '#' + x.blob : isFn(x) ? '<fn>' : isBytes(x) ? '<bytes>' : String(x);
+
+// ---- codecs: what a path's bytes mean, chosen by its extension ----
+// Three are built in: text, .am (a term, decoded by evaluating it) and .ts (host code, decoded
+// by importing it). Every other codec is a blob in the world at codec/<ext>.ts, loaded the first
+// time that extension is met. A path with no codec is opaque: its value is a handle, and the
+// bytes are never read. They stream through when the handle is printed and are reused on a put.
+type Codec = { decode(text: string, stack: string[]): Result | Promise<Result>; encode(v: Value): string };
+const plain = (f: (s: string) => any) => async (s: string) => ({ value: await f(s), deps: {} });
+const text: Codec = { decode: plain(s => s), encode: show };
+const builtin: Record<string, Codec> = {
+  am: { decode: (s, stack) => evaluate(s, stack), encode: v => show(v) + '\n' },
+  ts: {
+    decode: plain(async s => {
+      const made = (await import('data:text/javascript,' + encodeURIComponent(stripTypeScriptTypes(s)))).default;
+      return typeof made === 'function' ? (_: Ctx, ...a: Value[]) => made(...a) : made;
+    }),
+    encode: show,
+  },
+  '': text, md: text, txt: text, js: text, sh: text,
+};
+async function codecOf(p: string, ctx: Ctx): Promise<Codec | undefined> {
+  const ext = /\.([^./]+)$/.exec(p)?.[1] ?? '', home = `codec/${ext}.ts`;
+  if (builtin[ext]) return builtin[ext];
+  ctx.trace[home] = now(home);
+  if (!world[home]) return undefined;
+  const c: any = await get(home, ctx);
+  return { decode: plain(c.decode), encode: c.encode };
+}
+
+// ---- source -> bytecode ----
+// Names become positions, so two terms that differ only in variable names are one blob.
+function compile(x: Value, scope: string[] = []): Code {
+  if (isSym(x)) {
+    const i = scope.lastIndexOf(x.sym);
+    return i >= 0 ? ['v', scope.length - 1 - i] : x.sym in prims ? ['p', x.sym] : ['@', x.sym];
+  }
+  if (!Array.isArray(x) || !x.length) return ['k', x];
+  const head = isSym(x[0]) && !scope.includes(x[0].sym) ? x[0].sym : null;
+  if (head === 'quote') return ['k', x[1]];
+  if (head === 'fn') return ['fn', (x[1] as Sym[]).length, compile(x[2], [...scope, ...(x[1] as Sym[]).map(s => s.sym)])];
+  if (head === 'let') return compile([[S('fn'), [(x[1] as Value[])[0]], x[2]], (x[1] as Value[])[1]], scope);
+  if (head === 'if') return ['if', ...x.slice(1).map(e => compile(e, scope))];
+  return ['ap', ...x.map(e => compile(e, scope))];
+}
+
+// ---- bytecode -> value ----
+// Everything awaits. The parts of a call are evaluated together, so the names it needs load in parallel.
+async function run(c: Code, env: Value[], ctx: Ctx): Promise<Value> {
+  switch (c[0]) {
+    case 'k': return c[1];
+    case 'v': return env[env.length - 1 - c[1]];
+    case 'p': return prims[c[1]];
+    case '@': return name(c[1], ctx);
+    case 'fn': return { n: c[1], body: c[2], env };
+    case 'if': return (await run(c[1], env, ctx)) !== false ? run(c[2], env, ctx) : c[3] ? run(c[3], env, ctx) : false;
+    default: {
+      const [f, ...a] = await Promise.all(c.slice(1).map(x => run(x, env, ctx)));
+      return apply(f, a, ctx);
+    }
+  }
+}
+const apply = (f: Value, a: Value[], ctx: Ctx): Value | Promise<Value> => typeof f === 'function' ? f(ctx, ...a)
+  : isFn(f) ? run((f as Closure).body, [...(f as Closure).env, ...a], ctx) : fail('not a function: ' + show(f));
+
+// A free symbol is a name in the world: a term at name.am, or failing that host code at name.ts.
+function name(n: string, ctx: Ctx) {
+  if (world[n + '.am']) return get(n + '.am', ctx);
+  if (!world[n + '.ts']) fail('unknown name: ' + n);
+  ctx.trace[n + '.am'] = null;
+  return get(n + '.ts', ctx);
+}
+
+// A path is loaded when evaluation reaches it, once per run, and lands in the caller's trace.
+const live: Record<string, Promise<Result>> = {};
+async function get(p: string, ctx: Ctx): Promise<Value> {
+  if (!world[p]) fail('no such path: ' + p);
+  if (ctx.stack.includes(p)) fail('cycle through ' + p);
+  ctx.trace[p] = world[p].hash;
+  const codec = await codecOf(p, ctx);
+  if (!codec) return { blob: world[p].hash };
+  const loaded = await (live[p] ??= blob(p).then(s => codec.decode(s, [...ctx.stack, p])));
+  Object.assign(ctx.trace, loaded.deps);
+  return loaded.value;
+}
+
+// Evaluation is pure, so a value is cached under its bytecode hash together with the trace
+// that produced it. A later run checks the trace against the tree and loads nothing else.
+const pure = (x: Value): boolean => Array.isArray(x) ? x.every(pure) : !isObj(x) ? typeof x !== 'function' : isSym(x) || isBlob(x);
+async function evaluate(src: string, stack: string[] = []): Promise<Result> {
+  const code = compile(read(src)), text = JSON.stringify(code);
+  const key = blobHash(text), ref = 'refs/amorph/memo/' + key;
+  const memo = await git(['cat-file', 'blob', ref]).catch(() => null);
+  if (memo) {
+    const m = JSON.parse(memo);
+    if (Object.entries(m.deps).every(([p, h]) => now(p) === h)) return { value: read(m.value), deps: m.deps, key, text, hit: true };
+  }
+  const ctx: Ctx = { trace: {}, stack };
+  const value = await run(code, [], ctx);
+  if (pure(value)) await git(['update-ref', ref, await store(JSON.stringify({ deps: ctx.trace, value: show(value) }))]);
+  return { value, deps: ctx.trace, key, text, hit: false };
+}
+
+const P = (f: Function) => (_: Ctx, ...a: Value[]) => f(...a);
+const fold = (f: (a: number, b: number) => number) => (_: Ctx, ...a: number[]) => a.reduce(f);
+const prims: Record<string, Function> = {
+  '+': fold((a, b) => a + b), '-': fold((a, b) => a - b), '*': fold((a, b) => a * b),
+  '/': fold((a, b) => a / b), '%': fold((a, b) => a % b),
+  '<': P((a: number, b: number) => a < b), '=': P((a: Value, b: Value) => show(a) === show(b)), not: P((a: Value) => a === false),
+  list: P((...a: Value[]) => a), cons: P((a: Value, l: Value[]) => [a, ...l]),
+  head: P((l: Value[]) => l[0]), tail: P((l: Value[]) => l.slice(1)), len: P((l: Value[]) => l.length),
+  map: (ctx: Ctx, f: Value, l: Value[]) => Promise.all(l.map(x => apply(f, [x], ctx))),
+  filter: async (ctx: Ctx, f: Value, l: Value[]) => {
+    const keep = await Promise.all(l.map(x => apply(f, [x], ctx)));
+    return l.filter((_, i) => keep[i] !== false);
+  },
+  fold: async (ctx: Ctx, f: Value, z: Value, l: Value[]) => { for (const x of l) z = await apply(f, [z, x], ctx); return z; },
+  str: P((...a: Value[]) => a.map(x => typeof x === 'string' ? x : show(x)).join('')),
+  join: P((l: string[], s: string) => l.join(s)), lines: P((s: string) => s.split('\n')),
+  slice: P((s: string, a: number, b?: number) => s.slice(a, b)),
+  replace: P((s: string, a: string, b: string) => s.split(a).join(b)),
+  show: P(show), read: P(read), code: P((x: Value) => JSON.stringify(compile(x))),
+  eval: (ctx: Ctx, x: Value) => run(compile(x), [], ctx),
+  names: (ctx: Ctx) => { ctx.trace[''] = now(''); return Object.keys(world).sort(); },
+  get: (ctx: Ctx, p: string) => get(p, ctx),
+  text: (ctx: Ctx, p: string) => { ctx.trace[p] = now(p); return blob(p); },
+  hash: (ctx: Ctx, p: string) => (ctx.trace[p] = now(p)) ?? false,
+  put: P((p: string, c: Value) => [S('put'), p, c]),
+};
+
+// ---- value -> mutation ----
+// A term cannot write. It returns (put path content) values and step applies them, in order,
+// as one commit. Content that is a function is called in the world the earlier puts made.
+// A string or a byte stream is stored as it is, a handle is reused, anything else goes through the codec.
+const isPut = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'put';
+async function step(value: Value, message: string) {
+  if (at !== 'HEAD') fail('the past is read-only');
+  const changed: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
+  for (const [, p, c] of (isPut(value) ? [value] : Array.isArray(value) ? value.filter(isPut) : []) as [Sym, string, Value][]) {
+    const made = isFn(c) ? await apply(c, [], ctx) : c;
+    const hash = isBlob(made) ? made.blob
+      : await store(typeof made === 'string' || isBytes(made) ? made : ((await codecOf(p, ctx))?.encode ?? show)(made));
+    if (world[p]?.hash === hash) continue;
+    world[p] = { mode: world[p]?.mode || '100644', hash };
+    changed.push(p);
+    digest = null;
+    for (const k in live) delete live[k];
+  }
+  if (!changed.length) return 'nothing changed';
+  const env = { GIT_INDEX_FILE: join(tmpdir(), 'amorph-index-' + process.pid) };
+  await git(['read-tree', 'HEAD'], '', env);
+  for (const p of changed) await git(['update-index', '--add', '--cacheinfo', `${world[p].mode},${world[p].hash},${p}`], '', env);
+  const tree = (await git(['write-tree', '--missing-ok'], '', env)).trim();
+  await rm(env.GIT_INDEX_FILE, { force: true });
+  const commit = (await git(['commit-tree', tree, '-p', 'HEAD', '-m', message])).trim();
+  await git(['update-ref', 'HEAD', commit]);
+  if ((await git(['rev-parse', '--is-bare-repository'])).trim() === 'false') {
+    await git(['-C', (await git(['rev-parse', '--show-toplevel'])).trim(), 'checkout', 'HEAD', '--', ...changed]);
+  }
+  return commit.slice(0, 7) + ' ' + changed.join(' ');
+}
+
+// ---- the verbs ----
+const [verb, ...rest] = process.argv.slice(2);
+const arg = rest.join(' ');
+const source = () => world[arg + '.am'] ? blob(arg + '.am') : arg;
+process.on('exit', code => { if (code === 13) console.error('error: names that wait on each other'); });
+try {
+  if (verb === 'run') {
+    const { value } = await evaluate(await source());
+    if (isBlob(value)) await git(['cat-file', 'blob', value.blob], '', {}, process.stdout);
+    else console.log(typeof value === 'string' ? value : show(value));
+  } else if (verb === 'step') console.log(await step((await evaluate(await source())).value, 'step ' + arg));
+  else if (verb === 'put') console.log(await step([S('put'), arg, process.stdin], 'put ' + arg));
+  else if (verb === 'show') {
+    const e = await evaluate(await source());
+    if (world[arg + '.am']) console.log('source ' + world[arg + '.am'].hash);
+    console.log('code   ' + e.key + '\n       ' + e.text);
+    console.log('value  ' + blobHash(show(e.value)) + (e.hit ? '  (cached)' : '  (computed)'));
+    for (const [p, h] of Object.entries(e.deps)) console.log('read   ' + (h || 'absent').slice(0, 7) + ' ' + (p || '(every name)'));
+  } else if (verb === 'ls') {
+    for (const p of Object.keys(world).sort()) console.log(world[p].hash.slice(0, 7) + ' ' + p);
+    console.log((await git(['rev-parse', at + '^{tree}'])).trim().slice(0, 7) + ' (fingerprint)');
+  } else console.log('amorph run <name|expr> | step <name|expr> | show <name|expr> | put <path> < bytes | ls');
+} catch (e: any) {
+  console.error('error: ' + e.message);
+  process.exitCode = 1;
+}
