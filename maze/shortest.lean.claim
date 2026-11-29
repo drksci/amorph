@@ -1,0 +1,3 @@
+; maze/shortest.lean.claim: a word shortest that finds the shortest way. (shortest s t see) is a path from s to t, s first and t last, each step one open way, as short as any. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advance; the reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition shortest : Amorph.Maze.Pos → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos
+claim Amorph.Curriculum.shortestClaim shortest

@@ -5,6 +5,8 @@
 # What one task learned stays for the next, so summary.tsv says, for each, which words learned before it the new word reaches.
 # usage: sh maze.sh <empty scratch dir> [allowance] [name...]. Names default to walk. Writes log.tsv (one row a turn) and summary.tsv in it,
 # and keeps replies and failed searches in this repo as they happen.
+# AMORPH_LEAN_LIBRARY=off is the no-library arm: dev/library says off, so a learned Lean word is still written and still closes its task, but is not put ahead of later commands nor shown in later prompts (leanwords.am). Anything else is today's behaviour.
+# MAZE_TASK_CAP, if set, is the most real calls one task may use before the run moves on to the next.
 # MAZE_NEURAL, if set, is a command that stands in for the model; what it says is not kept.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -23,6 +25,7 @@ for k in neural failed; do
 done
 cp -R "$here/.amorph/memo" "$out/.amorph/memo"
 cd "$out"
+case "${AMORPH_LEAN_LIBRARY:-on}" in off) echo off > dev/library;; *) echo on > dev/library;; esac
 export AMORPH_LEAN_DIR=${AMORPH_LEAN_DIR:-$here/lean}   # the built Lean project, shared by every copy
 printf '; law: nothing is kept under tool/, so no reply can make a program that runs outside.\n(= (len (filter (fn (p) (= (slice p 0 5) "tool/")) (names))) 0)\n' > law/no-tools.am
 e=$(sed -n 1p greptide/energy.am); printf '%s\n%s\n' "$e" "$allowance" > greptide/energy.am
@@ -39,7 +42,7 @@ for name in "$@"; do
   case $name in *.lean) found=skip;; *) found=$(./amorph search "task/$name.claim" 2>>run.err | tail -1 || true);; esac
   printf '%s\tsearch\t-\t%s\t%s\t%s\t%s\t\n' "$name" "$(energy)" "$(calls)" "$(open && echo no || echo yes)" "$found" >> log.tsv
   open || how=search
-  while open && [ "$(energy)" -gt 0 ] && [ "$(calls)" -lt "$cap" ]; do
+  while open && [ "$(energy)" -gt 0 ] && [ "$(calls)" -lt "$cap" ] && [ "$(( $(calls) - c0 ))" -lt "${MAZE_TASK_CAP:-1000000}" ]; do
     before=$(energy); t0=$(date +%s)
     ./amorph step turn >/dev/null 2>>run.err || true
     printf '%s\tturn\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(( $(date +%s) - t0 ))" "$(energy)" "$(calls)" "$(open && echo no || echo yes)" \

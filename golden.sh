@@ -284,6 +284,20 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   cp maze/route.lean.claim task/; nl 'Amorph.Words.walk'
   cp maze/steps.lean.claim task/; nl 'fun s g see => (route s g see).length - 1'
   [ ! -f task/route.lean.claim ] && [ ! -f task/steps.lean.claim ] && [ "$(head -1 lean/Amorph/Words/Walk.lean)" = "-- 0" ] && ok "a word learned later is checked after the words it calls, though its name sorts first" || die "lean word order"
+  # the curriculum: a claim over held-out mazes accepts a reference solution and rejects a wrong one
+  lean 'def nb : Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos := fun p see => (see p).map (Amorph.Maze.step p)\n#eval Amorph.Curriculum.neighboursClaim nb \"golden\"' | grep -q '"data": "true"' && ok "a curriculum claim accepts its reference solution" || die "curriculum accept"
+  lean '#eval Amorph.Curriculum.neighboursClaim (fun _ _ => []) \"golden\"' | grep -q '"data": "false"' && ok "and rejects a wrong answer" || die "curriculum reject"
+  lean '#eval Amorph.Curriculum.distClaim (fun _ _ _ => some 0) \"golden\"' | grep -q '"data": "false"' && ok "a constant distance fails distClaim" || die "curriculum dist"
+  # the library: with dev/library off a word is still written but no later command or prompt carries it
+  rm -f lean/Amorph/Words/*.lean law/*.lean.claim; : > dev/stderr; echo off > dev/library
+  cp maze/neighbours.lean.claim task/; nl 'fun p see => (see p).map (step p)'
+  [ ! -f task/neighbours.lean.claim ] && [ -f lean/Amorph/Words/Neighbours.lean ] && ok "with the library off a task still closes and its word is written" || die "off solve"
+  cp maze/reachable.lean.claim task/; nl 'fun s see => neighbours s see'
+  ! grep -q 'def neighbours' "$tmp/prompt" && ! grep -q 'words already learned' "$tmp/prompt" && grep -q 'Unknown identifier' dev/stderr && ok "with the library off the next prompt and command do not carry the earlier word" || die "off library leaks"
+  echo on > dev/library; : > dev/stderr
+  nl 'fun s see => neighbours s see'
+  grep -q 'def neighbours' "$tmp/prompt" && ! grep -q 'Unknown identifier' dev/stderr && ok "with the library on the same word is shown and found" || die "on library"
+  rm -f task/reachable.lean.claim lean/Amorph/Words/*.lean law/*.lean.claim; : > dev/stderr
 else
   ok "lean checks skipped: no toolchain"
 fi
