@@ -1,0 +1,3 @@
+; procedural: the words that can be said as an op, without spelling them out. The primitives and forms are innate; any other word gets here by firing `threshold` times. Every word in the tree is known and can be said by name, which is how it fires.
+(concat (list "fn" "let" "if" "quote")
+  (concat (prims) (map head (filter (fn (e) (not (< (nth e 1) threshold))) use))))

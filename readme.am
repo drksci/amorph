@@ -23,6 +23,7 @@ Every evaluation records what it read and the address it saw there. That record 
 |---|---|---|
 | cache | the trace of a stored value still matches | the value is computed again |
 | fibre | the trace of a term in flight still matches | it flies again |
+| learning | a term landed, and its trace says which words it fired | nothing is strengthened |
 | expectation | a claim is true in the tree a reply makes | the reply does not land |
 | law | a claim is true in every tree | the step does not land |
 
@@ -53,6 +54,14 @@ Evaluation never leaves the tree. A tool is something built outside it: `(tool \
 
 What answers is not in the tree either. `dev/neural` is wired by a file, `.amorph/dev/neural`, holding a command that reads a prompt on stdin and writes terms on stdout. `.amorph` is not part of the world, so a term can read every path, the kernel included, and find only that one path leads out. Replies are cached under the address of the prompt, with no expiry.
 
+## Learned language
+
+Knowing a word and being able to act with it are kept apart. Every term in the tree is known: it can be read, and it can be said by name. A word is procedural once it has fired `threshold` times, and only procedural words can be said as an op. The primitives and the four forms are procedural from the start.
+
+Nothing in a reply does the learning. When a term lands, the trace of its flight already lists every word it read, and `strengthen` adds one to each in `use.am`. It is wiring, in the same place a cache entry would be written.
+
+A reply is structured. `schema.am` draws a JSON schema from procedural memory, with the procedural words as the only values `op` may take, and `turn` hands it to `dev/neural` beside the prompt, as the file `$AMORPH_SCHEMA`. A harness that can enforce a schema then cannot emit an op the tree has not learned. `codec/reply.ts` decodes the JSON back to terms, and `act` checks the same rule itself, so an early op bounces whatever the harness does. As words fire, the schema grows.
+
 ## Laws
 
 A law is a term at `law/<name>.am` that must evaluate to true. A step whose resulting tree breaks one is refused whole, whoever asked for it. A step may add a law and may not change or remove one. The laws here say that every term is sound and that the buffer fits its window and points only at terms that exist.
@@ -75,5 +84,8 @@ This file is drawn by `readme.am`, and redrawn every turn.
 - Fibres overlap in evaluation only. They land one at a time, and a tool or the model is waited on in turn.
 - A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. A reply may write a tool or the kernel. Nothing is committed for you, so `git diff` shows what a turn did.
 - A law added by a turn binds every later turn. One that cannot stay true stops the loop until it is removed by hand.
+- Working memory is re-evaluated in the present, so an `(absorb \"dev/stdin\")` still in the buffer shows the next input before any reply has taken it in.
+- Only the reply is structured. The prompt is still source text.
+- A word fires when a flight reads it, including through other words. One call to `absorb` strengthens everything `absorb` is built from.
 - Content is read whole, and every file in the tree is read and hashed at start.
 "))

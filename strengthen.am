@@ -1,0 +1,9 @@
+; strengthen: the reflex that runs when a term lands. Every word it fired gains one.
+(fn (fired)
+  (let (known (map head use))
+    (put "use.am"
+      (str "; use: how many landed terms have fired each word. Written by reflex, never by a reply.\n"
+        (show (list 'quote (concat
+          (map (fn (e) (list (head e) (if (has fired (head e)) (+ (nth e 1) 1) (nth e 1)))) use)
+          (map (fn (w) (list w 1)) (filter (fn (w) (not (has known w))) fired)))))
+        "\n"))))

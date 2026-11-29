@@ -10,4 +10,4 @@
     (join (map (fn (a) (let (src (text (str "tmp/" a ".am")))
                  (str "; tmp/" a "\n" src "\n; = " (slice (show (try src)) 0 300)))) buffer) "\n")
     (if (= (text "dev/stderr") "") "" (str "\n\n; dev/stderr: what did not land last turn, and why\n" (text "dev/stderr")))
-    "\n\n; reply: one or more terms\n"))
+    "\n\n; reply: JSON in this shape. op is for procedural words; any other word in the tree is said by name.\n" schema "\n"))

@@ -53,6 +53,16 @@ is "the same prompt is answered from the cache" "$(n '(out "something else")' 2>
 is "the output is a file in the tree" "$(cat dev/stdout)" "hello"
 is "a reply that lands joins the buffer as itself" "$(last)" '(out "hello")'
 grep -q 'tmp/' README.md && ok "the turn redrew the README" || die "README not redrawn"
+
+# learned language: what fires is strengthened by reflex, and what is procedural shapes the schema
+./amorph run use | grep -q '("out" 1)' && ok "a landed term strengthens the words it fired" || die "no strengthening"
+is "a word is known before it is procedural" "$(./amorph run '(has procedural "out")')" "false"
+n '{"terms":[{"op":"out","args":[{"s":"early"}]}]}' >/dev/null 2>&1
+err | grep -q 'out is not procedural yet' && ok "a known word used as an op bounces until it is procedural" || die "early op landed"
+is "a reply can be JSON, saying a known word by name" "$(n '{"terms":[{"name":"out","args":[{"s":"hi"}]}]}' 2>/dev/null)" "hi"
+printf 'cat >/dev/null; cp "$AMORPH_SCHEMA" "%s/schema"; echo 1\n' "$tmp" > "$tmp/neural"
+AMORPH_NEURAL="sh $tmp/neural" ./amorph step turn >/dev/null 2>&1
+grep -q '"terms"' "$tmp/schema" && ! grep -q '"out"' "$tmp/schema" && ok "the schema reaches the device, without words not yet procedural" || die "schema"
 printf 'what is fib 10?\n\n(fib 10)\n' | ./amorph put dev/stdin >/dev/null 2>&1
 n '1' >/dev/null 2>&1
 grep -q "what is fib 10?" "$tmp/prompt" && die "input leaked into the prompt" || ok "input is not in the prompt, only its address"
@@ -109,6 +119,9 @@ is "the buffer is a ring" "$(./amorph run '(len buffer)')" "$(./amorph run windo
 is "tmp holds exactly the terms in the ring, one file per distinct term" "$(ls tmp | wc -l | tr -d ' ')" "$(./amorph run buffer | tr -d '()"' | tr ' ' '\n' | sort -u | wc -l | tr -d ' ')"
 grep -q "; turn.am" "$tmp/prompt" && ! grep -qi "you are" "$tmp/prompt" && ok "the prompt is the tree's own source, with no prose" || die "prose in prompt"
 grep -rq "$tmp" . --exclude-dir=.amorph && die "the tree mentions its wiring" || ok "nothing in the tree says what answers"
+is "a word that has fired enough is procedural" "$(./amorph run '(has procedural "out")')" "true"
+./amorph run schema | grep -q '"out"' && ok "and is in the schema" || die "not in schema"
+is "and can be said as an op" "$(n '{"terms":[{"op":"out","args":[{"s":"now"}]}]}' 2>/dev/null)" "now"
 printf 'cat >/dev/null; echo "(out (fib 10))"\n' > "$tmp/neural"
 is "send is input, then turns until there is output" "$(AMORPH_NEURAL="sh $tmp/neural" ./amorph send what is fib 10 2>/dev/null)" "55"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"

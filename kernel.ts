@@ -252,6 +252,11 @@ const prims: Record<string, Function> = {
   // terms is the terms of a reply, each as source. A reply that does not parse stays whole.
   terms: P((src: string) => { try { return readAll(src).map(show); } catch { return [src]; } }),
   address: P((s: string) => blobHash(s)),
+  // decode reads text through a codec, as get does for a path.
+  decode: async (ctx: Ctx, ext: string, text: string) => {
+    const codec = await codecOf('.' + ext, ctx);
+    return codec ? (await codec.decode(text, ctx.stack)).value : fail('no codec for ' + ext);
+  },
   prims: () => Object.keys(prims).sort(),
   // the world
   names: (ctx: Ctx) => { ctx.trace[''] = now(''); return Object.keys(world).sort(); },
@@ -284,11 +289,14 @@ async function device(name: string, sent: string | Bytes) {
   const wired = process.env['AMORPH_' + name.toUpperCase()] || ((await kept('dev', name)) ?? '').trim();
   const tool = name === 'neural' ? undefined : Object.keys(world).find(p => p === 'tool/' + name || p.startsWith(`tool/${name}.`));
   if (!wired && !tool) fail(`dev/${name} is not connected. Put the command that answers it in .amorph/dev/${name}`);
-  const key = name === 'neural' && typeof sent === 'string' ? blobHash(sent) : null;
+  // dev/<name>.schema, if there is one, is handed over beside what was put, as the file $AMORPH_SCHEMA.
+  const shape = world[`dev/${name}.schema`], shapeFile = join(tmpdir(), `amorph-${process.pid}-schema.json`);
+  if (shape) await writeFile(shapeFile, content[shape.hash]);
+  const key = name === 'neural' && typeof sent === 'string' ? blobHash(sent + (shape?.hash ?? '')) : null;
   const cached = key && await kept('neural', key);
   if (typeof cached === 'string') return cached;
   let reply: string;
-  if (wired) reply = await exec('sh', ['-c', wired], sent);
+  if (wired) reply = await exec('sh', ['-c', wired], sent, shape ? { AMORPH_SCHEMA: shapeFile } : {}).finally(() => rm(shapeFile, { force: true }));
   else {
     const file = join(tmpdir(), `amorph-${process.pid}-${tool!.replace(/\//g, '-')}`);
     await writeFile(file, await blob(tool!));
@@ -302,8 +310,8 @@ async function device(name: string, sent: string | Bytes) {
 // result breaks one is refused whole, and a step may add a law but never change or remove one.
 // A fibre is a term in flight. Fibres made together are evaluated together, each against the
 // tree as it stood, and land one at a time. Landing uses the same trace that caching does: if
-// anything the fibre read has since changed, it flies again. Then its effects, and (landed), are
-// enacted as one. If it is unsound, fails or breaks a law, nothing of it remains and
+// anything the fibre read has since changed, it flies again. Then its effects, and (landed fired),
+// are enacted as one, where fired is every name the flight read. If it is unsound, fails or breaks a law, nothing of it remains and
 // (bounced why) is enacted in its place.
 type Flight = { value?: Value; error?: string; trace: Trace };
 const isFibre = (x: Value): x is any[] => Array.isArray(x) && x.length === 5 && isSym(x[0]) && x[0].sym === 'fibre';
@@ -338,7 +346,10 @@ async function step(value: Value, message: string) {
       let f: Flight = await x[4];
       if (Object.entries(f.trace).some(([p, h]) => now(p) !== h)) f = await flight(x[1]);
       const before = { ...world }, heard = said.length, errs = erred.length;
-      const why = f.error ? [f.error] : await enact([f.value!, x[2]]).then(() => broken(base), (e: Error) => [e.message]);
+      // what fired: every term the flight read. The same trace that caches and lands also teaches.
+      const fired = Object.keys(f.trace).filter(p => p.endsWith('.am') && !p.startsWith('tmp/') && world[p]).map(p => p.slice(0, -3));
+      const why = f.error ? [f.error] : await enact(f.value!).then(() => apply(x[2], [fired], ctx)).then(enact)
+        .then(() => broken(base), (e: Error) => [e.message]);
       if (!why.length) return;
       reset(before);
       said.length = heard;
@@ -350,7 +361,7 @@ async function step(value: Value, message: string) {
     let made = isFn(c) ? await apply(c, [], ctx) : c;
     if (made === false) return world[p] ? reset({ ...world, [p]: undefined as any }) : undefined;
     if (!isBlob(made) && typeof made !== 'string' && !isBytes(made)) made = ((await codecOf(p, ctx))?.encode ?? show)(made);
-    const dev = /^dev\/(?!stdin$|stdout$|stderr$)(.+)$/.exec(p);
+    const dev = /^dev\/(?!stdin$|stdout$|stderr$)([^.]+)$/.exec(p);
     if (dev) made = await device(dev[1], made as string | Bytes);
     const hash = isBlob(made) ? made.blob : await store(made as string | Bytes);
     if (p === 'dev/stdout') said.push(hash);

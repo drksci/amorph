@@ -1,2 +1,2 @@
-; turn: one turn of the loop. The prompt goes to dev/neural and act handles what comes back.
-(list (put "dev/neural" prompt) (fn () (act (text "dev/neural"))))
+; turn: one turn of the loop. The schema and the prompt go to dev/neural, and act handles what comes back.
+(list (put "dev/neural.schema" schema) (put "dev/neural" prompt) (fn () (act (text "dev/neural"))))
