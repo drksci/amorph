@@ -9,6 +9,7 @@ Git is already a content-addressed store, so amorph adds none of its own. The tr
 ./amorph show fib20                             # source hash, bytecode, value hash, what it read
 ./amorph step tick                              # one self-mutation, as one commit
 ./amorph step '(teach "sq" "(x) => x * x")'     # a term adds a primitive
+./amorph send what is fib 10?                   # input, then turns until there is output
 AMORPH_AT=HEAD~1 ./amorph run '(sq 7)'          # the world before that, under the kernel it had then
 sh golden.sh                                    # the rest of the properties, in a scratch clone
 ```
@@ -42,65 +43,72 @@ git show HEAD:amorph | node - run fib20
 
 Git fetches each blob the run touches and no others.
 
-## An organism on top
+## A model in the loop
 
-The repository is the body and the language is how it thinks. One heartbeat is `./amorph step beat`:
+The tree is the program and the language is the interface. One turn is `./amorph step turn`:
 
-1. `prompt.am` draws the prompt: `self.md`, the body as a list of names, what was heard, and working memory.
+1. `prompt.am` draws the prompt as terms: `system.md`, the tree as addresses and names, the budget, the address of the input, and the buffer.
 2. The prompt is put to `dev/neural`. Whatever is wired to that path replies with one term, and the path then holds the reply.
-3. `sound` checks it before it runs: it must parse, every name must exist, and every call of a known function must have the right number of arguments. An unsound reply is sent back with the reason, up to three times, and never becomes a thought. If none is sound the nerve has fired and nothing else has happened.
-4. The term is evaluated.
-5. Its puts, the new memory and the regenerated README go in as one commit.
+3. `sound` checks the reply before it runs: it must parse, every name must exist, and every call of a known function must have the right number of arguments. An unsound reply is sent back with the reason, up to three times, and is never evaluated. If none is sound, `dev/neural` has changed and nothing else has.
+4. The term is evaluated. Its puts, the turn pushed to the buffer and the redrawn README go in as one commit.
 
-Working memory is `memory.am`, a ring of the last `span` beats. A beat that falls off the ring is forgotten by the organism and kept by git: `AMORPH_AT` runs any earlier self.
+The buffer is a ring of the last `window` items. Each item is a chunk stored at `buffer/<its address>`, so the same content is the same path. An item that leaves the ring leaves the tree and stays in history, where `AMORPH_AT` can run any earlier state.
 
-Speech and hearing are two paths, `dev/stdin` and `dev/stdout`, wired outward. `say` streams the outside into `dev/stdin`. A term speaks by returning `(put "dev/stdout" "hello")`, and the kernel streams that blob to stdout once its commit exists. Both sides of a conversation are therefore content-addressed and in history, and speaking stays a value.
+## Input and output
 
-An organ is host code at `organ/<name>.ts` and `(use "clock")` reaches one. Organs are the only other way across the edge, and a value that used one is never cached. The organism can write a new organ with a put and use it on a later beat.
+`dev/stdin` and `dev/stdout` are paths like any other, wired outward. `./amorph send what is fib 10?` (or `./amorph send < notes.md`) streams the outside into `dev/stdin`. A term writes output by returning `(put "dev/stdout" "hello")`, and the kernel streams that blob to stdout once its commit exists. Both directions are content-addressed and in history.
 
-Talking to it is `./amorph say what is fib 10?` (or pipe anything in: `./amorph say < notes.md`), which fills `dev/stdin` and beats once. What it says back is the only thing on stdout; commit summaries go to stderr. Thinking costs one unit of `energy` and being spoken to adds five. At zero it sleeps until it hears something, so it cannot run on unattended.
+Input is not put in front of the model. The prompt carries only the address of `dev/stdin` and whether it is new. To take it in, the model has to emit a term that does so: `(absorb "dev/stdin")` decomposes the input into chunks and pushes each to the buffer under its own address. A chunk that is itself a sound term is marked as one and can be run from the buffer. So a reply to a question takes at least two turns, one to read and one to answer. `send` runs turns until something is written to `dev/stdout`, at most four; commit summaries go to stderr and stdout carries only what was written.
+
+A tool is host code at `tool/<name>.ts`, called with `(use "clock")`. A value that used one is never cached. A put can add a tool, and a later turn can use it.
+
+A turn costs one unit of `budget` and new input adds five. At zero the loop stops until there is new input, so it cannot run on unattended.
 
 ## Blind spot
 
-What thinks is not in the body. `dev/neural` is wired with `git config amorph.neural '<command>'`, where the command reads a prompt on stdin and writes one term on stdout. Git config is not content: it is not in the tree, has no hash and is never pushed. The organism can read every file it is made of, the kernel included, and find only that a path leads out. It knows that it thinks and has nothing to read about what does the thinking.
+What answers is not in the tree. `dev/neural` is wired with `git config amorph.neural '<command>'`, where the command reads a prompt on stdin and writes one term on stdout. Git config is not content: it is not in the tree, has no address and is never pushed. A term can read every path, the kernel included, and find only that one path leads out.
 
-## World at generation 5
+## World at generation 6
 
 | name | hash | what |
 |---|---|---|
-| `act.am` | `c0d91d6` | act: run a sound thought. Its puts, the emptied ear, the spent energy and the new memory are the beat. |
+| `absorb.am` | `f067779` | absorb: pipe a path into the buffer, chunk by chunk. (absorb "dev/stdin") is how input is taken in. |
+| `act.am` | `4f01b0e` | act: evaluate a sound reply. Its puts, the spent budget and the turn pushed to the buffer are one commit. |
 | `amorph` | `b0300fc` | seed: the only code read from disk. It finds the kernel in the git object store and becomes it. |
-| `beat.am` | `d076bb9` | beat: one heartbeat. Hear, think a sound thought, act, remember. Asleep when there is no fuel. |
+| `budget.am` | `3641fad` | budget: turns left. New input adds five. |
+| `buffer.am` | `de536d9` | buffer: the ring, oldest first, as addresses of items under buffer/. |
 | `check.am` | `50d4558` | check: the properties that can be tested from inside the world. |
+| `chunks.am` | `6407e9e` | chunks: text decomposed into items, one per non-empty line. |
 | `codec/json.ts` | `d21bfbb` | codec/json: JSON as data. An object becomes a list of (key value) pairs. |
+| `credit.am` | `95e76e6` | credit: budget for this turn. New input adds five. |
 | `dev/neural` | `e69de29` | dev/neural |
 | `dev/stdin` | `e69de29` | dev/stdin |
 | `dev/stdout` | `e69de29` | dev/stdout |
 | `doc.am` | `18b1507` | doc: the line a path describes itself with, looked for in its first two lines. |
-| `energy.am` | `ddedbf4` | energy: beats left before sleep. Being spoken to adds five. |
 | `fib.am` | `f5ee38c` | fib: the nth Fibonacci number. It refers to itself by name. |
 | `fib20.am` | `940d387` | fib20: a value worth caching. |
-| `fuel.am` | `b1d5f03` | fuel: energy for this beat. Being spoken to adds five. |
-| `gen.am` | `195a6c5` | gen: how many times this world has ticked. |
-| `golden.sh` | `adad5d5` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
-| `kernel.ts` | `2caaa30` | kernel: the evaluator. The seed loads this file from the git object store, never from disk. |
-| `memory.am` | `1afd51e` | memory: working memory, a ring of the last few beats. Older ones live on in git history. |
-| `prompt.am` | `7b982b8` | prompt: what the cortex is shown each beat. Self, body, energy, what was heard, working memory. |
-| `readme.am` | `9d2e923` | readme: draws README.md from the world as it stands. |
-| `self.md` | `17674c5` | self.md |
-| `span.am` | `eeb0f77` | span: how many beats working memory holds. |
+| `gen.am` | `e0aadd6` | gen: how many times this world has ticked. |
+| `golden.sh` | `cdfae4d` | golden: the properties that need a second copy of the world. Runs in a scratch clone. |
+| `heard.am` | `fb9bc2d` | heard: the address of the last input that was credited. |
+| `infer.am` | `456ad3c` | infer: put the prompt to dev/neural and act on the reply if it is sound. Unsound replies are sent back, at most `tries` times. |
+| `kernel.ts` | `d54ceb4` | kernel: the evaluator. The seed loads this file from the git object store, never from disk. |
+| `prompt.am` | `1b19051` | prompt: what is put to dev/neural each turn, one term per line. Input appears only as an address. |
+| `push.am` | `6b4c712` | push: add items to the buffer, each at buffer/<its address>. The ring keeps the last `window` and the rest leave the tree. |
+| `readme.am` | `ad21ea4` | readme: draws README.md from the world as it stands. |
+| `system.md` | `15de462` | amorph: a git tree that is a program. Every path is content-addressed. (text path) reads one, (put path content) replaces one, (put path false) removes one. The puts a term returns are committed together. |
 | `teach.am` | `4f808b2` | teach: add a primitive to the world, written in the host language. |
-| `think.am` | `2e65864` | think: put the prompt to dev/neural and act on the reply if it is sound. Unsound replies are sent back, at most `tries` times. |
 | `tick.am` | `98481dd` | tick: one self-mutation. Bump gen, then redraw the README in the world that made. |
+| `turn.am` | `4f97811` | turn: one turn of the loop, if there is budget for it. |
+| `window.am` | `16302de` | window: how many items the buffer holds. |
 
 This file is drawn by `readme.am`. `tick` redraws it.
 
 ## Limits
 
 - `HEAD` is the truth. An edit in the working tree does nothing until it is committed.
-- `step` can run arbitrary host code, since a term may write a `.ts` file or the kernel. A beat runs what a language model wrote, with the permissions of whoever ran it. Each beat is one commit, there to be read before the next.
-- The blind spot holds for terms. An organ is host code, so one the organism grew could go looking.
-- `sound` is a gate and not a proof. A sound term can still fail when it runs (an organ throws, a list is shorter than expected), and that failure is what the beat remembers. Types on terms would close most of that gap and are not built.
+- `step` can run arbitrary host code, since a term may write a `.ts` file or the kernel. A turn runs whatever came back from `dev/neural`, with the permissions of whoever ran it. Each turn is one commit, there to be read before the next.
+- The blind spot holds for terms. A tool is host code, so one added by a turn could go looking.
+- `sound` is a gate and not a proof. A sound term can still fail when it runs (a tool throws, a list is shorter than expected), and that failure is what the turn records. Types on terms would close most of that gap and are not built.
 - Streaming stops at the store's edge. Inside the language a value is whole; only opaque blobs pass through as streams.
 - A term may refer to itself. Two terms that wait on each other are reported and not resolved.
 - The language is in the spirit of [Bend](https://github.com/bendlang/bend) but is not Bend, which is not used here.
