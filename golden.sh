@@ -250,8 +250,19 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   lean 'def double (n : Nat) : Nat := n + n\n#eval double 21' | grep -q '"data": "42"' && ok "a total def runs through dev/lean" || die "lean eval"
   lean 'def bad : Nat := \"x\"' | tr -d ' \n' | grep -q '"severity":"error".*"pos":{"line":1' && ok "a Lean error comes back with its position" || die "lean error"
   lean 'partial def loop (n : Nat) : Nat := loop n' | grep -q 'refused: partial' && ok "a partial def is refused before the REPL" || die "partial allowed"
+  bfs='def bw : Nat → List Amorph.Maze.Pos → List (List Amorph.Maze.Pos) → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos\n| 0, _, _, _, _ => []\n| f+1, seen, front, g, see => match front.find? (fun p => p.head? == some g) with\n  | some p => p.reverse\n  | none => let r := front.foldl (fun (a : List Amorph.Maze.Pos × List (List Amorph.Maze.Pos)) p => match p with\n      | [] => a\n      | c::_ => (see c).foldl (fun a d => let q := Amorph.Maze.step c d; if a.1.contains q then a else (q::a.1, (q::p)::a.2)) a) (seen, [])\n    bw f r.1 r.2 g see\ndef bfs : Amorph.Tasks.Walker := fun s g see => bw 50 [s] [[s]] g see\n'
   n=$(ls .amorph/lean | wc -l)
   lean 'def double (n : Nat) : Nat := n + n\n#eval double 21' | grep -q '"data": "42"' && [ "$(ls .amorph/lean | wc -l)" = "$n" ] && ok "the same command is answered from the cache" || die "lean cache"
+  # mazes in Lean: Amorph.Maze and Amorph.Tasks, through the same device
+  t0=$(date +%s.%N)
+  lean 'open Amorph.Maze in\n#eval let a : Maze := {seed := \"a\", size := 6}\n(List.range 6).all (fun x => (List.range 6).all fun y => look a (x, y) == look {seed := \"a\", size := 6} (x, y))' | grep -q '"data": "true"' && ok "the same seed gives the same look across the grid" || die "lean look same"
+  lean 'open Amorph.Maze in\n#eval (List.range 6).any (fun x => (List.range 6).any fun y => look {seed := \"a\", size := 6} (x, y) != look {seed := \"b\", size := 6} (x, y))' | grep -q '"data": "true"' && ok "another seed gives another maze" || die "lean look differs"
+  lean 'open Amorph.Maze in\n#eval far {seed := \"s0\", size := 6, loops := true} < far {seed := \"s0\", size := 6}' | grep -q '"data": "true"' && ok "a braid is shorter than the perfect maze for seed s0" || die "lean braid far"
+  lean "$bfs"'#eval Amorph.Tasks.routeClaim bfs \"golden\"' | grep -q '"data": "true"' && ok "a hand-written breadth first walker makes routeClaim true" || die "lean route bfs"
+  lean '#eval Amorph.Tasks.walkClaim (fun s g _ => [s, g]) \"golden\"' | grep -q '"data": "false"' && ok "a walker that jumps to the goal fails walkClaim" || die "lean walk jump"
+  lean "$bfs"'#eval Amorph.Tasks.stepsClaim (fun s g see => (bfs s g see).length - 1) \"golden\"' | grep -q '"data": "true"' && ok "a stepsClaim with the walker's own length is true" || die "lean steps bfs"
+  lean '#eval Amorph.Tasks.stepsClaim (fun _ _ _ => 0) \"golden\"' | grep -q '"data": "false"' && ok "a constant 0 fails stepsClaim" || die "lean steps zero"
+  echo "lean maze checks took $(echo "$(date +%s.%N) - $t0" | bc)s" >&2
 else
   ok "lean checks skipped: no toolchain"
 fi
