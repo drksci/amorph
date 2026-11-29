@@ -1,0 +1,6 @@
+(learn "route/next" "(fn (c see) (map (fn (d) (list (+ (head c) (nth (list 0 1 0 -1) d)) (+ (nth c 1) (nth (list 1 0 -1 0) d)))) (filter (fn (d) (has (see c) d)) (list 0 1 2 3))))")
+(learn "route/add" "(fn (a p n) (if (has (head a) n) a (list (cons n (head a)) (cons (cons n p) (nth a 1)))))")
+(learn "route/hit" "(fn (g f) (filter (fn (p) (= (head p) g)) f))")
+(learn "route/step" "(fn (see s f) (fold (fn (a p) (fold (fn (b n) (route/add b p n)) a (route/next (head p) see))) (list s (list)) f))")
+(learn "route/go" "(fn (g see s f) (if (= (len (route/hit g f)) 0) (let (nx (route/step see s f)) (route/go g see (head nx) (nth nx 1))) (walk/rev (head (route/hit g f)))))")
+(learn "route" "(fn (s g see) (route/go g see (list s) (list (list s))))")

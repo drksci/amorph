@@ -1,0 +1,1 @@
+(learn "steps" "(fn (start goal see) (- (len (walk start goal see)) 1))")

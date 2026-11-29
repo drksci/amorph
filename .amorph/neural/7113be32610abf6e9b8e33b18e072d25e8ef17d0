@@ -1,0 +1,4 @@
+(learn "walk/rev" "(fn (l) (fold (fn (a x) (cons x a)) (list) l))")
+(learn "walk/push" "(fn (p d see) (let (c (head p)) (let (n (list (+ (head c) (nth (list 0 1 0 -1) d)) (+ (nth c 1) (nth (list 1 0 -1 0) d)))) (if (has (see c) d) (if (has p n) false (cons n p)) false))))")
+(learn "walk/go" "(fn (p g see) (if (= (head p) g) (walk/rev p) (fold (fn (r d) (if (= r false) (let (q (walk/push p d see)) (if (= q false) false (walk/go q g see))) r)) false (list 0 1 2 3))))")
+(learn "walk" "(fn (start goal see) (walk/go (list start) goal see))")

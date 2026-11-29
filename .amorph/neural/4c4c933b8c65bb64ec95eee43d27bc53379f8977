@@ -1,0 +1,1 @@
+(learn "walk" "(fn (start target see) (route start target see))")

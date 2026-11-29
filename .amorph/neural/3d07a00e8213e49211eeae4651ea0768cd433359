@@ -1,0 +1,6 @@
+(learn "rev" "(fn (l) (fold (fn (a x) (cons x a)) (list) l))")
+(learn "step" "(fn (c v see) (filter (fn (n) (not (= n false))) (map (fn (d) (nb c v d)) (see c))))")
+(learn "grow" "(fn (s f see) (fold (fn (a p) (fold (fn (k n) (list (cons n (head k)) (cons (cons n p) (nth k 1)))) a (step (head p) (head a) see))) (list s (list)) f))")
+(learn "bfs" "(fn (g see s f) (if (= (len f) 0) false (let (h (filter (fn (p) (= (head p) g)) f)) (if (< 0 (len h)) (rev (head h)) (let (r (grow s f see)) (bfs g see (head r) (nth r 1)))))))")
+(learn "route" "(fn (start goal see) (bfs goal see (list start) (list (list start))))")
+(route (list 0 0) (list 0 1) (fn (p) (list 0 1 2 3)))

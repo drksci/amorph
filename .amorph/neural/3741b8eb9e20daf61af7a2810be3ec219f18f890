@@ -1,0 +1,7 @@
+(learn "wk/rev" "(fn (l) (fold (fn (a x) (cons x a)) (list) l))")
+(learn "wk/add" "(fn (l n) (fold (fn (a c) (cons c a)) l n))")
+(learn "wk/push" "(fn (s p n) (fold (fn (a c) (cons (cons c p) a)) s n))")
+(learn "wk/cell" "(fn (c d) (list (+ (head c) (nth (list 0 1 0 -1) d)) (+ (nth c 1) (nth (list 1 0 -1 0) d))))")
+(learn "wk/nx" "(fn (c o v) (fold (fn (a d) (let (n (wk/cell c d)) (if (has o d) (if (has v n) a (cons n a)) a))) (list) (list 0 1 2 3)))")
+(learn "wk/go" "(fn (s v t see) (let (p (head s)) (if (= (head p) t) (wk/rev p) (let (n (wk/nx (head p) (see (head p)) v)) (wk/go (wk/push (tail s) p n) (wk/add v n) t see)))))")
+(learn "walk" "(fn (start target see) (wk/go (list (list start)) (list start) target see))")

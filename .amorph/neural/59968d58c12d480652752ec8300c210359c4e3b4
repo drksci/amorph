@@ -1,0 +1,5 @@
+(learn "route/add" '(fn (b q p) (if (< 1 (len (split (head b) (str "|" (show q) "|")))) b (list (str (head b) (show q) "|") (cons (cons q p) (nth b 1))))))
+(learn "route/nx" '(fn (st p see) (fold (fn (b d) (route/add b (wk/cell (head p) d) p)) st (see (head p)))))
+(learn "route/at" '(fn (f g) (filter (fn (p) (= (head p) g)) f)))
+(learn "route/go" '(fn (s f g see) (if (= (route/at f g) (list)) (let (n (fold (fn (a p) (route/nx a p see)) (list s (list)) f)) (route/go (head n) (nth n 1) g see)) (wk/rev (head (route/at f g))))))
+(learn "route" '(fn (start goal see) (route/go (str "|" (show start) "|") (list (list start)) goal see)))
