@@ -1,0 +1,7 @@
+; maze/route.claim: the task opened at task/route.claim. A word route that finds the shortest way to the goal of a maze with loops it has never seen. (route start goal see) is the cells it passes through, start first and goal last, where (see pos) is what look shows at pos: the open ways out, 0 north, 1 east, 2 south, 3 west. The path must be as short as any: no fewer steps are possible. route may see the maze and never read it: nothing route reaches may be maze, braid, look, goal or maze/. The three mazes, 4 to 6 cells on a side, are drawn from the address of route itself, so no reply can know them in advance.
+(let (k (address (text "route.am")))
+ (if (< 0 (len (filter (fn (p) (if (= (slice p 0 5) "maze/") true (has (list "maze.am" "braid.am" "look.am" "goal.am") p))) (innate (list "route.am"))))) false
+  (all (fn (i) (let (m (braid (str k i) (+ 4 (maze/mod (view/hex (slice (address (str k i)) 0 1)) 3))))
+                 (let (p (route (list 0 0) (goal m) (fn (pos) (look m pos))))
+                  (if (maze/walks m p) (= (len p) (+ 1 (maze/far m))) false))))
+       (list 0 1 2))))

@@ -1,6 +1,8 @@
-; maze/carve: which wall cell (x y) of a maze opens, 0 to the north or 1 to the east, or -1 for none. The top row opens east, the right column north, the top right corner neither, and every other cell one of the two from its hash. Each cell choosing alone gives a perfect maze: one path between any two cells.
+; maze/carve: which walls cell (x y) of a maze opens: 0 to the north, 1 to the east, 2 both, or -1 none. The top row opens east, the right column north, the top right corner neither, and every other cell one of the two from its hash. Each cell choosing alone gives a perfect maze: one path between any two cells. In a braid, a cell whose hash says so opens both, which makes loops.
 (fn (m x y)
  (let (s (nth m 1))
   (if (= y (- s 1)) (if (= x (- s 1)) -1 1)
    (if (= x (- s 1)) 0
-    (if (< 7 (view/hex (slice (address (str (head m) " " x " " y)) 0 1))) 0 1)))))
+    (let (h (address (str (head m) " " x " " y)))
+     (if (if (< 2 (len m)) (< (view/hex (slice h 1 2)) 5) false) 2
+      (if (< 7 (view/hex (slice h 0 1))) 0 1)))))))

@@ -1,0 +1,10 @@
+; maze/far: how many steps the shortest path takes from (0 0) to the goal of maze m, found breadth first: each round is every cell one step further that no round has reached.
+(fn (m)
+ (let (g (goal m))
+  (let (ring (fn (self seen front n)
+     (if (has front g) n
+      (let (next (fold (fn (a p) (fold (fn (b q) (if (< 1 (len (split (head b) (str "|" (show q) "|")))) b (list (str (head b) (show q) "|") (cons q (nth b 1)))))
+                                     a (map (fn (d) (list (+ (head p) (nth (list 0 1 0 -1) d)) (+ (nth p 1) (nth (list 1 0 -1 0) d)))) (look m p))))
+                       (list seen (list)) front))
+       (self self (head next) (nth next 1) (+ n 1))))))
+   (ring ring "|(0 0)|" (list (list 0 0)) 0))))

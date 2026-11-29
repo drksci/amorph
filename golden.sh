@@ -211,6 +211,14 @@ is "nor does one that reads the maze" "$(./amorph run '(head (trace (text "task/
 printf '; wall: a right hand on the wall.\n(fn (pos d goal see path)\n (if (= pos goal) path\n  (let (open (see pos))\n   (let (nd (head (filter (fn (t) (has open t)) (list (nth (list 1 2 3 0) d) d (nth (list 3 0 1 2) d) (nth (list 2 3 0 1) d)))))\n    (let (np (list (+ (head pos) (nth (list 0 1 0 -1) nd)) (+ (nth pos 1) (nth (list 1 0 -1 0) nd))))\n     (wall np nd goal see (cons np path)))))))\n' > wall.am
 printf '; walk: learned.\n(fn (start goal see) (fold (fn (a x) (cons x a)) (list) (wall start 0 goal see (list start))))\n' > walk.am
 is "a hand-written wall-follower makes the claim true" "$(./amorph run '(head (trace (text "task/walk.claim")))')" "(ok true)"
+is "a braid has loops: its shortest path is shorter than the perfect maze's of the same seed" "$(./amorph run '(< (maze/far (braid "b" 5)) (maze/far (maze "b" 5)))')" "true"
+cp maze/route.claim task/route.claim
+printf '; route: learned.\n(fn (start goal see) (walk start goal see))\n' > route.am
+[ "$(./amorph run '(head (trace (text "task/route.claim")))')" != "(ok true)" ] && ok "a wall-follower is not a shortest route (in a braid it may never arrive)" || die "wall-follower passed route"
+printf '; bfs: learned.\n(fn (front seen goal see)\n (let (done (filter (fn (p) (= (head p) goal)) front))\n  (if (< 0 (len done)) (head done)\n   (let (next (fold (fn (a p) (fold (fn (b q) (if (< 1 (len (split (head b) (str "|" (show q) "|")))) b (list (str (head b) (show q) "|") (cons (cons q p) (nth b 1)))))\n                                   a (map (fn (d) (list (+ (head (head p)) (nth (list 0 1 0 -1) d)) (+ (nth (head p) 1) (nth (list 1 0 -1 0) d)))) (see (head p)))))\n                    (list seen (list)) front))\n    (bfs (nth next 1) (head next) goal see)))))\n' > bfs.am
+printf '; route: learned.\n(fn (start goal see) (fold (fn (a x) (cons x a)) (list) (bfs (list (list start)) (str "|" (show start) "|") goal see)))\n' > route.am
+is "a breadth-first route is" "$(./amorph run '(head (trace (text "task/route.claim")))')" "(ok true)"
+rm -f task/route.claim route.am bfs.am
 rm -f task/walk.claim walk.am wall.am
 echo '{"steps":50000,"neuralPerDay":0}' > .amorph/limits.json
 n '(out "capped")' 2>&1 | grep -q 'daily call limit reached' && ok "past the daily cap the model is not called" || die "daily cap"

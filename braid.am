@@ -1,0 +1,2 @@
+; braid: a maze with loops, drawn from a seed. It is a maze whose cells sometimes open both ways, so there can be more than one path between two cells, and a walk that finds the goal need not find it the shortest way.
+(fn (seed size) (list seed size true))
