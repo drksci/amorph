@@ -1,10 +1,10 @@
-// kernel: the evaluator. The seed loads this file from the git object store, never from disk.
+// kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { Readable, type Writable } from 'node:stream';
 
 type Bytes = AsyncIterable<Uint8Array>;
@@ -19,7 +19,6 @@ type Result = { value: Value; deps: Trace; key?: string; text?: string; hit?: bo
 
 const fail = (m: string): never => { throw new Error(m); };
 
-// ---- git is the store: bytes stream in and out, nothing is read until asked for ----
 function exec(cmd: string, args: string[], input: string | Bytes = '', env = {}, sink?: Writable): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -34,20 +33,35 @@ function exec(cmd: string, args: string[], input: string | Bytes = '', env = {},
       : resolve(Buffer.concat(out).toString()));
   });
 }
-const git = (args: string[], input: string | Bytes = '', env = {}, sink?: Writable) => exec('git', args, input, env, sink);
-const blobHash = (s: string) => createHash('sha1').update(`blob ${Buffer.byteLength(s)}\0${s}`).digest('hex');
-const store = async (content: string | Bytes) => (await git(['hash-object', '-w', '--stdin'], content)).trim();
 
-// The world is the tree at a commit: path -> { mode, hash }. Listing it reads no blob.
-// AMORPH_AT names any past commit, and that world runs under the kernel it had then.
-const at = process.env.AMORPH_AT || 'HEAD';
-const world: Record<string, { mode: string; hash: string }> = {};
-for (const line of (await git(['ls-tree', '-r', at])).split('\n')) {
-  const m = /^(\d+) blob (\w+)\t(.+)$/.exec(line);
-  if (m) world[m[3]] = { mode: m[1], hash: m[2] };
+// ---- the store: files, named by path and addressed by content ----
+// The world is the files beside the kernel: path -> the address of its content, the same
+// address git would give that blob. Keeping the tree, sharing it and going back in time are
+// git's job, as for any codebase. Running it is not. Whatever is derived or local, the caches
+// and the wiring of devices, lives in .amorph, which is not part of the world.
+const root = import.meta.dirname, local = join(root, '.amorph');
+const address = (b: Buffer) => createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');
+const blobHash = (s: string) => address(Buffer.from(s));
+const content: Record<string, Buffer> = {};
+async function store(made: string | Buffer | Bytes) {
+  const parts: Buffer[] = [];
+  if (typeof made === 'string' || Buffer.isBuffer(made)) parts.push(Buffer.from(made));
+  else for await (const part of made) parts.push(Buffer.from(part));
+  const bytes = Buffer.concat(parts), hash = address(bytes);
+  content[hash] = bytes;
+  return hash;
 }
-const blobs: Record<string, Promise<string>> = {};
-const blob = (p: string) => world[p] ? (blobs[world[p].hash] ??= git(['cat-file', 'blob', world[p].hash])) : fail('no such path: ' + p);
+const world: Record<string, { mode: string; hash: string }> = {};
+for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
+  const p = join(entry.parentPath, entry.name).slice(root.length + 1);
+  if (entry.isFile() && !/^(\.git|\.amorph|node_modules)(\/|$)/.test(p)) world[p] = { mode: '100644', hash: await store(await readFile(join(root, p))) };
+}
+const blob = async (p: string) => world[p] ? content[world[p].hash].toString() : fail('no such path: ' + p);
+const kept = (kind: string, key: string) => readFile(join(local, kind, key), 'utf8').catch(() => null);
+const keep = async (kind: string, key: string, text: string) => {
+  await mkdir(join(local, kind), { recursive: true });
+  await writeFile(join(local, kind, key), text);
+};
 let digest: string | null = null;
 const now = (p: string) => p === ''
   ? (digest ??= blobHash(Object.keys(world).sort().map(k => k + ' ' + world[k].hash).join('\n')))
@@ -199,15 +213,15 @@ async function get(p: string, ctx: Ctx): Promise<Value> {
 const pure = (x: Value): boolean => Array.isArray(x) ? x.every(pure) : !isObj(x) ? typeof x !== 'function' : isSym(x) || isBlob(x);
 async function evaluate(src: string, stack: string[] = []): Promise<Result> {
   const code = compile(read(src)), text = JSON.stringify(code);
-  const key = blobHash(text), ref = 'refs/amorph/memo/' + key;
-  const memo = await git(['cat-file', 'blob', ref]).catch(() => null);
+  const key = blobHash(text);
+  const memo = await kept('memo', key);
   if (memo) {
     const m = JSON.parse(memo);
     if (Object.entries(m.deps).every(([p, h]) => now(p) === h)) return { value: read(m.value), deps: m.deps, key, text, hit: true };
   }
   const ctx: Ctx = { trace: {}, stack };
   const value = await run(code, [], ctx);
-  if (pure(value)) await git(['update-ref', ref, await store(JSON.stringify({ deps: ctx.trace, value: show(value) }))]);
+  if (pure(value)) await keep('memo', key, JSON.stringify({ deps: ctx.trace, value: show(value) }));
   return { value, deps: ctx.trace, key, text, hit: false };
 }
 
@@ -255,7 +269,7 @@ const prims: Record<string, Function> = {
 
 // ---- value -> mutation ----
 // A term cannot write. It returns (put path content) values and step applies them, in order,
-// as one commit, wherever they sit in the value. A function, as content or standing among the
+// all or nothing, wherever they sit in the value. A function, as content or standing among the
 // puts, is called in the world the earlier puts made. Content false removes the path.
 // A string or a byte stream is stored as it is, a handle is reused, anything else goes through the codec.
 // dev/stdin and dev/stdout are paths like any other, so what is heard and said is content-addressed
@@ -263,18 +277,18 @@ const prims: Record<string, Function> = {
 // to dev/stdout is streamed to the process's stdout once its commit exists, and dev/stderr likewise.
 // Every other dev/<name> goes out and comes back: what is put there is handed to whatever is
 // connected, and the path then holds the reply. Evaluation itself never leaves the tree.
-// dev/neural is connected by a line of git config, which is not content and not in the tree,
-// so nothing in the world can read what it is that answers. Its replies are cached under the
+// dev/neural is connected by a file in .amorph, which is not part of the world, so nothing
+// in the world can read what it is that answers. Its replies are cached under the
 // address of what was put, for good: the same prompt is never sent twice.
 // Any other device is a tool: a program whose source is kept at tool/<name>.<ext> and which
 // runs outside, with what was put on stdin.
 const isPut = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'put';
 async function device(name: string, sent: string | Bytes) {
-  const wired = process.env['AMORPH_' + name.toUpperCase()] || (await git(['config', 'amorph.' + name]).catch(() => '')).trim();
+  const wired = process.env['AMORPH_' + name.toUpperCase()] || ((await kept('dev', name)) ?? '').trim();
   const tool = name === 'neural' ? undefined : Object.keys(world).find(p => p === 'tool/' + name || p.startsWith(`tool/${name}.`));
-  if (!wired && !tool) fail(`dev/${name} is not connected. Connect it with: git config amorph.${name} '<command>'`);
-  const key = name === 'neural' && typeof sent === 'string' ? 'refs/amorph/neural/' + blobHash(sent) : null;
-  const cached = key && await git(['cat-file', 'blob', key]).catch(() => null);
+  if (!wired && !tool) fail(`dev/${name} is not connected. Put the command that answers it in .amorph/dev/${name}`);
+  const key = name === 'neural' && typeof sent === 'string' ? blobHash(sent) : null;
+  const cached = key && await kept('neural', key);
   if (typeof cached === 'string') return cached;
   let reply: string;
   if (wired) reply = await exec('sh', ['-c', wired], sent);
@@ -284,7 +298,7 @@ async function device(name: string, sent: string | Bytes) {
     reply = await exec(/\.(ts|js|mjs)$/.test(tool!) ? 'node' : 'sh', [file], sent).finally(() => rm(file, { force: true }));
   }
   reply = reply.trim().replace(/^```\w*\n|\n```$/g, '');
-  if (key) await git(['update-ref', key, await store(reply)]);
+  if (key) await keep('neural', key, reply);
   return reply;
 }
 // Laws are terms at law/<name>.am that must evaluate to true. They gate every commit: a step whose
@@ -308,7 +322,6 @@ async function broken(base: typeof world): Promise<string[]> {
   return out;
 }
 async function step(value: Value, message: string) {
-  if (at !== 'HEAD') fail('the past is read-only');
   const base = { ...world }, said: string[] = [], erred: string[] = [], ctx: Ctx = { trace: {}, stack: [] };
   const enact = async (x: Value): Promise<void> => {
     if (isFn(x)) return typeof x === 'function' || (x as Closure).n ? undefined : enact(await apply(x, [], ctx));
@@ -342,29 +355,20 @@ async function step(value: Value, message: string) {
     return 'refused: ' + why.join('; ');
   }
   const done = changed.length ? await commit(changed, message) : 'nothing changed';
-  for (const hash of said) await git(['cat-file', 'blob', hash], '', {}, process.stdout);
-  for (const hash of erred) await git(['cat-file', 'blob', hash], '', {}, process.stderr);
+  for (const hash of said) process.stdout.write(content[hash]);
+  for (const hash of erred) process.stderr.write(content[hash]);
   spoke ||= said.length > 0;
   return done;
 }
 let spoke = false;
-async function commit(changed: string[], message: string) {
-  const env = { GIT_INDEX_FILE: join(tmpdir(), 'amorph-index-' + process.pid) };
-  await git(['read-tree', 'HEAD'], '', env);
-  for (const p of changed) await git(world[p]
-    ? ['update-index', '--add', '--cacheinfo', `${world[p].mode},${world[p].hash},${p}`]
-    : ['update-index', '--force-remove', p], '', env);
-  const tree = (await git(['write-tree', '--missing-ok'], '', env)).trim();
-  await rm(env.GIT_INDEX_FILE, { force: true });
-  const made = (await git(['commit-tree', tree, '-p', 'HEAD', '-m', message])).trim();
-  await git(['update-ref', 'HEAD', made]);
-  if ((await git(['rev-parse', '--is-bare-repository'])).trim() === 'false') {
-    const top = (await git(['rev-parse', '--show-toplevel'])).trim(), kept = changed.filter(p => world[p]);
-    await git(['-C', top, 'reset', '-q', 'HEAD', '--', ...changed]);
-    if (kept.length) await git(['-C', top, 'checkout', 'HEAD', '--', ...kept]);
-    for (const p of changed) if (!world[p]) await rm(join(top, p), { force: true });
+// A step that lands is written to the files in one go. Until then it exists only in memory.
+async function commit(changed: string[], _message: string) {
+  for (const p of changed) {
+    if (!world[p]) { await rm(join(root, p), { force: true }); continue; }
+    await mkdir(dirname(join(root, p)), { recursive: true });
+    await writeFile(join(root, p), content[world[p].hash]);
   }
-  return made.slice(0, 7) + ' ' + changed.join(' ');
+  return changed.join(' ');
 }
 
 // ---- the verbs ----
@@ -376,7 +380,7 @@ process.on('exit', code => { if (code === 13) console.error('error: names that w
 try {
   if (verb === 'run') {
     const { value } = await evaluate(await source());
-    if (isBlob(value)) await git(['cat-file', 'blob', value.blob], '', {}, process.stdout);
+    if (isBlob(value)) process.stdout.write(content[value.blob]);
     else console.log(typeof value === 'string' ? value : show(value));
   } else if (verb === 'step') console.error(await step((await evaluate(await source())).value, 'step ' + arg));
   else if (verb === 'send') {
@@ -392,7 +396,7 @@ try {
     for (const [p, h] of Object.entries(e.deps)) console.log('read   ' + (h || 'absent').slice(0, 7) + ' ' + (p || '(every name)'));
   } else if (verb === 'ls') {
     for (const p of Object.keys(world).sort()) console.log(world[p].hash.slice(0, 7) + ' ' + p);
-    console.log((await git(['rev-parse', at + '^{tree}'])).trim().slice(0, 7) + ' (fingerprint)');
+    console.log(now('').slice(0, 7) + ' (fingerprint)');
   } else console.log('amorph run <name|expr> | step <name|expr> | show <name|expr> | put <path> < bytes | send <words> | ls');
 } catch (e: any) {
   console.error('error: ' + e.message);
