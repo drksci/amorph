@@ -321,6 +321,12 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   nl 'fun s see => neighbours s see'
   grep -q 'def neighbours' "$tmp/prompt" && ! grep -q 'Unknown identifier' dev/stderr && ok "with the library on the same word is shown and found" || die "on library"
   rm -f task/reachable.lean.claim lean/Amorph/Words/*.lean law/*.lean.claim lean/checked; : > dev/stderr
+  # the plain baseline: no tree, no library; a stand-in answers, the reply is checked as leanact checks it, and a retry sends the last error
+  printf "$bfsbody" > "$tmp/bfs.txt"; echo 'fun s g see => "x"' > "$tmp/bad.txt"
+  bl() { PATH="${PATH#$tmp/nogit:}" MAZE_NEURAL="cat > $tmp/seen; cat $1" sh "$here/baseline.sh" "$2" 2 route.lean >/dev/null 2>&1 || true; tail -1 "$2/baseline.tsv" | cut -f1-3; }
+  is "the baseline solves route in one try from a correct reply" "$(bl "$tmp/bfs.txt" "$tmp/bl1")" "$(printf 'route.lean\tyes\t1')"
+  is "and with a reply that is a type error it stops after the tries and records unsolved" "$(bl "$tmp/bad.txt" "$tmp/bl2")" "$(printf 'route.lean\tno\t2')"
+  grep -q 'the last reply did not land: 1:15 Type mismatch' "$tmp/seen" && ! grep -q 'words already learned' "$tmp/seen" && [ ! -e "$tmp/bl2/lean/Amorph/Words/Route.lean" ] && ok "the retry carries the last error only, and the baseline learns no word" || die "baseline retry"
 else
   ok "lean checks skipped: no toolchain"
 fi
