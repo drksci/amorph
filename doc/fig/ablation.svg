@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="350" viewBox="0 0 960 350" role="img" font-family="system-ui,sans-serif">
+<style>
+.t{font:600 15px system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
+.s{font:12px system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#59636e}
+.l{font:12px system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
+.b{font:600 12px system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
+.n{font:11px system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#59636e}
+.m{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#59636e}
+.ax{stroke:#59636e;stroke-width:1;fill:none}
+.gr{stroke:#59636e;stroke-opacity:.18;stroke-width:1}
+.bx{fill:#59636e;fill-opacity:.07;stroke:#59636e;stroke-opacity:.55;stroke-width:1.2}
+.ln{stroke:#59636e;stroke-width:1.5;fill:none}
+.ink{fill:#1f2328}
+.c1{fill:#257de0}.c2{fill:#e76624}.c3{fill:#00a888}.c4{fill:#d28e05}
+.k1{stroke:#257de0}.k2{stroke:#e76624}.k3{stroke:#00a888}.k4{stroke:#d28e05}
+.fail{fill:none;stroke:#e5484d;stroke-width:1.5}
+.failt{fill:#e5484d}
+.lawg{stroke:#00a888;stroke-width:1.5;fill:none}
+.bad{stroke:#e5484d;stroke-width:1.5;fill:none}
+@media (prefers-color-scheme:dark){
+.t,.l,.b{fill:#e6edf3}.s,.m,.n{fill:#9198a1}.ink{fill:#e6edf3}
+.ax,.ln{stroke:#9198a1}.gr{stroke:#9198a1}.bx{fill:#9198a1;stroke:#9198a1}
+.c1{fill:#338ced}.k1{stroke:#338ced}
+}
+</style>
+<title>Library ablation: model seconds and characters of code, library against no library, first and last six tasks</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ink"/></marker></defs>
+<text x="24" y="30" class="t" text-anchor="start">Library ablation: twelve related maze tasks, every one solved in both arms</text><text x="24" y="50" class="s" text-anchor="start">The prompts differ only in whether learned words are shown and carried. Cost, not reliability, changed.</text><text x="24" y="80" class="b" text-anchor="start">model seconds</text><path d="M64 270H454" class="gr"/><text x="58" y="274" class="m" text-anchor="end">0</text><path d="M64 230H454" class="gr"/><text x="58" y="234" class="m" text-anchor="end">50</text><path d="M64 190H454" class="gr"/><text x="58" y="194" class="m" text-anchor="end">100</text><path d="M64 150H454" class="gr"/><text x="58" y="154" class="m" text-anchor="end">150</text><path d="M64 110H454" class="gr"/><text x="58" y="114" class="m" text-anchor="end">200</text><path d="M94 270V200.39999999999998Q94 196.39999999999998 98 196.39999999999998H144Q148 196.39999999999998 148 200.39999999999998V270z" class="c1"/><text x="121" y="190.39999999999998" class="m" text-anchor="middle">92</text><path d="M156 270V205.2Q156 201.2 160 201.2H206Q210 201.2 210 205.2V270z" class="c2"/><text x="183" y="195.2" class="m" text-anchor="middle">86</text><text x="152" y="288" class="s" text-anchor="middle">first 6 tasks</text><path d="M284 270V228.4Q284 224.4 288 224.4H334Q338 224.4 338 228.4V270z" class="c1"/><text x="311" y="218.4" class="m" text-anchor="middle">57</text><path d="M346 270V133.2Q346 129.2 350 129.2H396Q400 129.2 400 133.2V270z" class="c2"/><text x="373" y="123.19999999999999" class="m" text-anchor="middle">176</text><text x="342" y="288" class="s" text-anchor="middle">last 6 tasks</text><path d="M64 270H454" class="ax"/><text x="494" y="80" class="b" text-anchor="start">characters of code written</text><path d="M534 270H924" class="gr"/><text x="528" y="274" class="m" text-anchor="end">0</text><path d="M534 230H924" class="gr"/><text x="528" y="234" class="m" text-anchor="end">1,000</text><path d="M534 190H924" class="gr"/><text x="528" y="194" class="m" text-anchor="end">2,000</text><path d="M534 150H924" class="gr"/><text x="528" y="154" class="m" text-anchor="end">3,000</text><path d="M534 110H924" class="gr"/><text x="528" y="114" class="m" text-anchor="end">4,000</text><path d="M564 270V201.56Q564 197.56 568 197.56H614Q618 197.56 618 201.56V270z" class="c1"/><text x="591" y="191.56" class="m" text-anchor="middle">1,811</text><path d="M626 270V166.2Q626 162.2 630 162.2H676Q680 162.2 680 166.2V270z" class="c2"/><text x="653" y="156.2" class="m" text-anchor="middle">2,695</text><text x="622" y="288" class="s" text-anchor="middle">first 6 tasks</text><path d="M754 270V235.56Q754 231.56 758 231.56H804Q808 231.56 808 235.56V270z" class="c1"/><text x="781" y="225.56" class="m" text-anchor="middle">961</text><path d="M816 270V125.16Q816 121.16 820 121.16H866Q870 121.16 870 125.16V270z" class="c2"/><text x="843" y="115.16" class="m" text-anchor="middle">3,721</text><text x="812" y="288" class="s" text-anchor="middle">last 6 tasks</text><path d="M534 270H924" class="ax"/><rect x="24" y="306" width="13" height="10" rx="2" class="c1"/><text x="42" y="316" class="s" text-anchor="start">library: learned words shown and callable</text><rect x="330" y="306" width="13" height="10" rx="2" class="c2"/><text x="348" y="316" class="s" text-anchor="start">no library: every task from scratch</text><text x="24" y="338" class="s" text-anchor="start">One run per arm. On the last six tasks, about 3x less model time and 4x less code with the library. Source: README table; replies kept in .amorph/neural.</text>
+</svg>

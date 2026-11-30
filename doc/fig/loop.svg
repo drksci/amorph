@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="316" viewBox="0 0 960 316" role="img" font-family="system-ui,sans-serif">
+<style>
+.t{font:600 15px system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
+.s{font:12px system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#59636e}
+.l{font:12px system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
+.b{font:600 12px system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1f2328}
+.n{font:11px system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#59636e}
+.m{font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#59636e}
+.ax{stroke:#59636e;stroke-width:1;fill:none}
+.gr{stroke:#59636e;stroke-opacity:.18;stroke-width:1}
+.bx{fill:#59636e;fill-opacity:.07;stroke:#59636e;stroke-opacity:.55;stroke-width:1.2}
+.ln{stroke:#59636e;stroke-width:1.5;fill:none}
+.ink{fill:#1f2328}
+.c1{fill:#257de0}.c2{fill:#e76624}.c3{fill:#00a888}.c4{fill:#d28e05}
+.k1{stroke:#257de0}.k2{stroke:#e76624}.k3{stroke:#00a888}.k4{stroke:#d28e05}
+.fail{fill:none;stroke:#e5484d;stroke-width:1.5}
+.failt{fill:#e5484d}
+.lawg{stroke:#00a888;stroke-width:1.5;fill:none}
+.bad{stroke:#e5484d;stroke-width:1.5;fill:none}
+@media (prefers-color-scheme:dark){
+.t,.l,.b{fill:#e6edf3}.s,.m,.n{fill:#9198a1}.ink{fill:#e6edf3}
+.ax,.ln{stroke:#9198a1}.gr{stroke:#9198a1}.bx{fill:#9198a1;stroke:#9198a1}
+.c1{fill:#338ced}.k1{stroke:#338ced}
+}
+</style>
+<title>The amorph loop: task, prompt from the tree, model, Lean check, law gate, then the change lands or bounces</title>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ink"/></marker></defs>
+<text x="24" y="30" class="t" text-anchor="start">One step: nothing lands unless it compiles and every law still holds</text><rect x="24" y="110" width="150" height="74" rx="8" class="bx"/><text x="99" y="135" class="b" text-anchor="middle">task</text><text x="99" y="151" class="s" text-anchor="middle">a message, or a</text><text x="99" y="167" class="s" text-anchor="middle">typed hole + claim</text><rect x="204" y="110" width="170" height="74" rx="8" class="bx"/><text x="289" y="135" class="b" text-anchor="middle">prompt</text><text x="289" y="151" class="s" text-anchor="middle">drawn by the tree from</text><text x="289" y="167" class="s" text-anchor="middle">its own source and laws</text><rect x="404" y="110" width="120" height="74" rx="8" class="bx"/><text x="464" y="135" class="b" text-anchor="middle">model</text><text x="464" y="151" class="s" text-anchor="middle">replies with code</text><text x="464" y="167" class="s" text-anchor="middle">and maybe a law</text><rect x="554" y="110" width="170" height="74" rx="8" class="bx"/><text x="639" y="135" class="b" text-anchor="middle">Lean check</text><text x="639" y="151" class="s" text-anchor="middle">types, totality, the new</text><text x="639" y="167" class="s" text-anchor="middle">claim on generated data</text><rect x="754" y="110" width="182" height="74" rx="8" class="bx"/><text x="845" y="135" class="b" text-anchor="middle">law gate</text><text x="845" y="151" class="s" text-anchor="middle">every earlier law, run</text><text x="845" y="167" class="s" text-anchor="middle">over the new code</text><path d="M174 147H202" class="ln" marker-end="url(#ar)"/><path d="M374 147H402" class="ln" marker-end="url(#ar)"/><path d="M524 147H552" class="ln" marker-end="url(#ar)"/><path d="M724 147H752" class="ln" marker-end="url(#ar)"/><rect x="704" y="244" width="232" height="58" rx="8" class="bx" style="stroke:#00a888;stroke-opacity:1"/><text x="820" y="268" class="b" text-anchor="middle">lands, in one step</text><text x="820" y="286" class="s" text-anchor="middle">code saved; its claim becomes a law</text><path d="M845 184V242" class="ln" marker-end="url(#ar)"/><text x="853" y="220" class="s" text-anchor="start">all true</text><path d="M704 273H289V186" class="ln" marker-end="url(#ar)"/><text x="470" y="266" class="s" text-anchor="middle">the next prompt shows the tree as it now is</text><rect x="470" y="44" width="260" height="40" rx="8" class="bx" style="stroke:#e5484d;stroke-opacity:1"/><text x="600" y="62" class="b" text-anchor="middle">bounce: nothing changes</text><text x="600" y="77" class="s" text-anchor="middle">dev/stderr names why, or which law</text><path d="M754 130H742V64H732" class="ln" marker-end="url(#ar)"/><path d="M639 110V86" class="ln"/><text x="736" y="100" class="s" text-anchor="end">any false</text><path d="M470 64H289V108" class="ln" marker-end="url(#ar)"/><text x="296" y="58" class="s" text-anchor="start">one retry, carrying the reason</text><text x="24" y="226" class="s" text-anchor="start">A law can be added, and</text><text x="24" y="242" class="s" text-anchor="start">never weakened or removed</text><text x="24" y="258" class="s" text-anchor="start">by a step (the session arm may</text><text x="24" y="274" class="s" text-anchor="start">amend one, logged and scored).</text>
+</svg>
