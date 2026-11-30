@@ -1,0 +1,1 @@
+Our data has some repeated ids, so one more rule: no id may ever appear twice in a result.

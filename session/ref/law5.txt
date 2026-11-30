@@ -1,0 +1,4 @@
+fun (answer : List Row → Query → List Row) (addr : String) =>
+  (queriesAt addr).all fun q => match q.limit with
+    | none => true
+    | some n => (answer (rowsAt addr) q).length ≤ n

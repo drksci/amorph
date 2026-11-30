@@ -1,0 +1,2 @@
+; sessionlaws: the paths of the laws the session pilot has kept so far, law/session-<NN>.lean.claim, one for each message that stated a standing requirement, in the order of the messages. A law file is `-- message <NN>: <the user's words>`, then `-- law: <name>`, then the Lean claim.
+(filter (fn (p) (if (= (slice p 0 12) "law/session-") (= (slice p -11) ".lean.claim") false)) (names))

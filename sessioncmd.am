@@ -1,0 +1,7 @@
+; sessioncmd: the one Lean command that checks a new `answer` of the session pilot: the definition, with the code indented under it, then an #eval for each claim, given as texts, in order, each run over three addresses drawn from addr (addr 0, 1 and 2), then extra (more commands, as text, or ""). A claim is a Bool function of `answer` and an address; it is ascribed that type, so its binders need no types of their own. The definition begins on line 3 of the command, so a reply's own line n is the REPL's line n + 3.
+(fn (code claims addr extra)
+ (str "namespace Amorph.Words\nopen Amorph.Session\ndef answer : List Row → Query → List Row :=\n"
+  (join (map (fn (l) (str "  " l)) (lines code)) "\n") "\n"
+  (join (map (fn (c) (str "#eval [\"" addr "0\", \"" addr "1\", \"" addr "2\"].all ((\n" (join (map (fn (l) (str "  " l)) (lines c)) "\n") "\n  : (List Row → Query → List Row) → String → Bool) answer)\n")) claims) "")
+  extra
+  "end Amorph.Words\n"))

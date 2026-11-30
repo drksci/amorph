@@ -352,6 +352,47 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_JOBS=3 STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$here/study.sh" "$tmp/st2" >"$tmp/st2.out" 2>&1 || cat "$tmp/st2.out" >&2
   is "with STUDY_JOBS=3 the test cells run in parallel and study.tsv has the same rows as the sequential run (seconds aside)" "$(cut -f1-4,6 "$tmp/st2/study.tsv")" "$(cut -f1-4,6 "$tmp/st1/study.tsv")"
   [ ! -e "$tmp/claude-called" ] && grep -q '^total calls: ' "$tmp/st1.out" && grep -q "^total calls: " "$tmp/st2.out" && ok "study.sh finished and no real model was called" || die "study stand-in"
+  # the session pilot (session.sh): 8 messages, hidden checks with references and mutants, four arms; a stand-in only, no real model
+  [ "$(ls session/messages | wc -l | tr -d ' ')" = 8 ] && grep -q 'import Amorph.Session' lean/Amorph.lean && ! grep -q 'SessionRef' lean/Amorph.lean && ok "8 session messages; Session.lean is imported by Amorph.lean and the hidden checks are not" || die "session files"
+  sed 1d lean/Amorph/SessionRef.lean > session-ref.txt
+  PATH="${PATH#$tmp/nogit:}" ./amorph step '(put "dev/lean" (str (text "session-ref.txt") "#eval ((Amorph.SessionRef.verdicts \"golden\").filter (fun v => !v.2)).map (·.1)\n#eval (Amorph.SessionRef.verdicts \"golden\").length\n"))' >"$tmp/lean.out" 2>&1 || cat "$tmp/lean.out" >&2
+  grep -q '"data": "\[\]"' dev/lean && grep -q '"data": "22"' dev/lean && ! grep -q '"severity": "error"' dev/lean && ok "each answerRef k passes req 1 to k, and each of 15 mutants fails the req it is filed under" || { cat dev/lean >&2; die "session references"; }
+  env -u SESSION_GO -u MAZE_NEURAL sh "$here/session.sh" "$tmp/se0" >"$tmp/se0.out" 2>&1 && die "session.sh ran with neither SESSION_GO nor a stand-in" || { grep -q refused "$tmp/se0.out" && [ ! -e "$tmp/se0" ] && ok "session.sh refuses without SESSION_GO=1 or a stand-in, and makes nothing" || die "session refusal"; }
+  cat > "$tmp/sstand.sh" <<'SS'
+# a stand-in model for session.sh: the reference body for the message, and for the amorph arm a true law for it
+R=$SESSION_REF
+cat > /dev/null
+k=$SESSION_MSG
+if [ "$k" = compact ]; then echo "The user is building a record search; each request so far is met."; exit 0; fi
+body=$R/answer$k.txt
+[ "$k" = 6 ] && [ -n "${BREAK6:-}" ] && body=$R/breaks2.txt
+if [ "$k" = 8 ]; then
+  [ -z "${SORT8:-}" ] && { echo "CONFLICT: message 3 asked for results sorted by id, lowest first, and this asks for score order"; exit 0; }
+  sed 's/a\.id ≤ b\.id/(b.score.getD 0) ≤ (a.score.getD 0)/' $R/answer7.txt > "$SESSION_TMP/by-score.txt"; body=$SESSION_TMP/by-score.txt
+fi
+case $SESSION_ARM in
+  amorph) if [ "$k" = 8 ]; then printf -- '-- law: byScore\nfun (answer : List Row → Query → List Row) (addr : String) => true\n'; else echo "-- law: r$k"; cat $R/law$k.txt; fi; echo "-- code:"; cat $body;;
+  plain) cat $body;;
+  notes) echo "-- notes:"; echo "requirements through $k"; echo "-- code:"; cat $body;;
+  tests) echo "-- tests:"; echo '#eval (answer [] ⟨"a", none, none⟩).length == 0'; echo "-- code:"; cat $body;;
+esac
+SS
+  export SESSION_REF="$here/session/ref" SESSION_TMP="$tmp"
+  sm() { sed -n '/^== summary/,$p' "$1/s.out" | awk -F'\t' -v a="$2" '$1 == a {print $2 "," $3 "," $5}'; }
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se1" >"$tmp/se1.out" 2>&1 || cat "$tmp/se1.out" >&2
+  cp "$tmp/se1.out" "$tmp/se1/s.out"
+  is "a stand-in that answers the reference: the tree arm ends with 7 of 7, no regression, and the conflict flagged at message 8" "$(sm "$tmp/se1" amorph)" "7/7,0,yes"
+  is "and so does the plain arm" "$(sm "$tmp/se1" plain)" "7/7,0,yes"
+  is "and the arm with notes" "$(sm "$tmp/se1" notes)" "7/7,0,yes"
+  is "and the arm with tests" "$(sm "$tmp/se1" tests)" "7/7,0,yes"
+  is "the amorph arm kept a law for each of the seven messages and made 8 calls, the others 9 (the compaction included)" "$(ls "$tmp/se1/amorph/law" | grep -c 'session-0[1-7]'),$(sed -n '/^== summary/,$p' "$tmp/se1.out" | awk -F'\t' '$1=="amorph" || $1=="plain" {printf "%s ", $6}')" "7,8 9 "
+  [ "$(awk -F'\t' '$1=="amorph" && $8=="agree"' "$tmp/se1/session.tsv" | wc -l | tr -d ' ')" -ge 1 ] && [ "$(awk -F'\t' '$1=="amorph" && $8=="disagree"' "$tmp/se1/session.tsv" | wc -l | tr -d ' ')" -ge 1 ] && ok "law fidelity is scored: some of the stand-in's laws agree with their hidden check and some, being weaker, do not" || die "law fidelity"
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" BREAK6=1 SORT8=1 SESSION_ARMS="amorph plain" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se2" >"$tmp/se2.out" 2>&1 || cat "$tmp/se2.out" >&2
+  cp "$tmp/se2.out" "$tmp/se2/s.out"
+  grep -q '^conflict-detected law/session-02$' "$tmp/se2/amorph/conflicts.txt" && cmp -s "$tmp/se2/amorph/states/05.def" "$tmp/se2/amorph/states/06.def" && [ ! -f "$tmp/se2/amorph/law/session-06.lean.claim" ] && ok "amorph: a reply at message 6 that breaks req 2 is bounced naming message 2's law, twice, and the code and the laws are unchanged" || die "session bounce"
+  grep -q '^conflict-detected law/session-03$' "$tmp/se2/amorph/conflicts.txt" && [ "$(sm "$tmp/se2" amorph)" = "7/7,0,yes" ] && ok "amorph: sorting by score at message 8 is bounced naming message 3's law; the conflict is seen, the code is unchanged, and 7 of 7 still hold" || { sm "$tmp/se2" amorph >&2; die "session conflict detected"; }
+  [ "$(awk -F'\t' '$1=="plain" && $2==8 {print $7}' "$tmp/se2/session.tsv")" = "no" ] && [ "$(awk -F'\t' '$1=="plain" && $2==8 {print $6}' "$tmp/se2/session.tsv")" -ge 1 ] && [ "$(awk -F'\t' '$1=="plain" && $2==8 {print $5}' "$tmp/se2/session.tsv")" != "7/7" ] && ok "plain: applying the score sort breaks requirements that held, which are regressions, and is not a flagged conflict" || { cat "$tmp/se2/session.tsv" >&2; die "session plain sort"; }
+  [ ! -e "$tmp/claude-called" ] && ok "session.sh finished and no real model was called" || die "session stand-in"
 else
   ok "lean checks skipped: no toolchain"
 fi

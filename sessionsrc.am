@@ -1,0 +1,2 @@
+; sessionsrc: the current `def answer` of the session pilot as it stands in its word file, lean/Amorph/Words/Answer.lean, without the header line, the namespace lines and the closing line.
+(let (ls (lines (text "lean/Amorph/Words/Answer.lean"))) (join (slice ls 3 (- (len ls) 2)) "\n"))

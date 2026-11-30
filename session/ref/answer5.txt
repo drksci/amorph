@@ -1,0 +1,10 @@
+fun rows q =>
+  let l := (rows.filter fun r =>
+    r.name.startsWith q.pfx && !r.deleted &&
+    (match q.minScore, r.score with
+     | none, _ => true
+     | some _, none => false
+     | some m, some s => decide (m ≤ s))).mergeSort fun a b => a.id ≤ b.id
+  match q.limit with
+  | none => l
+  | some n => l.take n

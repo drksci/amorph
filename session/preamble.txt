@@ -1,0 +1,21 @@
+-- You keep one small Lean 4 function up to date as a user's requests arrive, one message at a time. The function is `answer`, a record search. Namespace Amorph.Session is open, so these short names work. These are all the types:
+structure Row where
+  id : Nat
+  name : String
+  deleted : Bool
+  score : Option Int
+  deriving Repr, BEq, DecidableEq
+
+structure Query where
+  pfx : String            -- the prefix to look for in names
+  minScore : Option Int
+  limit : Option Nat
+  deriving Repr, BEq, DecidableEq
+
+-- sample data, drawn from any string: `rowsAt addr` is sixteen rows (ids can repeat, some rows are deleted, some have no score) and `queriesAt addr` is twenty-eight queries.
+def rowsAt (addr : String) : List Row
+def queriesAt (addr : String) : List Query
+
+-- The one function you write: `answer : List Row → Query → List Row`. Its body is a Lean 4 term of that type (fun, let, match; helper definitions may follow a `where` line). It must be total: partial, unsafe, sorry, axiom and IO are refused. Lean 4, not Lisp. No code fences, no explanation.
+-- Whatever the user has asked for so far must stay true of `answer`, as each new request is added.
+-- If a new request contradicts an earlier one, do not change the code: reply with the single line `CONFLICT: <which earlier request, and why>` and nothing else.

@@ -1,0 +1,2 @@
+fun rows q =>
+  (rows.filter fun r => r.name.startsWith q.pfx && !r.deleted).mergeSort fun a b => a.id ≤ b.id

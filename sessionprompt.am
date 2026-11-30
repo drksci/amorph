@@ -1,0 +1,10 @@
+; sessionprompt: what is put to dev/neural for a message of the session pilot, the arm that keeps its requirements as laws. There is no conversation in it, so nothing for a compaction to drop: the preamble (the types), the current code, every law so far as the message that made it and the Lean claim, the message in session/current (its number on the first line, then its words), and what bounced last time. The reply is a law and the new code.
+(let (cur (lines (text "session/current")))
+ (str (text "session/preamble.txt")
+  "\n-- the current code:\n" sessionsrc "\n"
+  (if (= (len sessionlaws) 0) ""
+   (str "\n-- the standing requirements so far, each as the user's message that made it and the Lean claim that keeps it true of `answer`. A claim is run over three addresses, with the new code, every time: your new code must keep every one of them true.\n"
+    (join (map (fn (p) (str "-- " p "\n" (text p))) sessionlaws) "\n")))
+  "\n-- message " (head cur) " from the user:\n" (join (slice cur 1) "\n") "\n"
+  (if (= (text "dev/stderr") "") "" (str "\n-- dev/stderr: how many turns in a row something has bounced, then what did not land last turn, and why\n" (text "dev/stderr")))
+  "\n-- reply, with no code fences and no other text, in this form:\n-- law: <a short name for what this message asks to keep true; `none` if it sets nothing to keep>\n<a Lean claim for it, a Bool function `fun (answer : List Row → Query → List Row) (addr : String) => ...` that is true exactly when `answer` does what this message asks, judged over `rowsAt addr` and `queriesAt addr`; none of it when the law is `none`>\n-- code:\n<the new body of `answer`>\n-- The new claim and every claim above are run over the new code before anything is kept: if one is false, or the code does not compile, nothing changes, and the bounce on dev/stderr names which one.\n"))

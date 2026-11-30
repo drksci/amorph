@@ -1,0 +1,1 @@
+Last feature: if any of the rows that would be returned has a name exactly equal to the prefix, return only those rows and leave out the ones that merely start with the prefix.
