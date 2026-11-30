@@ -1,0 +1,3 @@
+; leanordered: the paths of the Lean words learned so far in the order they were learned, or none when dev/library says off. A word's file begins with a comment line "-- <n> <address of the reply that made it>", n counting the words learned before it, so a later word may call an earlier one whatever their names.
+(if (= (head (lines (text "dev/library"))) "off") (list)
+ (fold concat (list) (map (fn (i) (filter (fn (p) (= (nth (split (head (lines (text p))) " ") 1) (str i))) leanfiles)) (leanseq (len leanfiles)))))

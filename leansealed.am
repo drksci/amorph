@@ -1,0 +1,2 @@
+; leansealed: one string made of every learned Lean word and every Lean law, each as its path, a line break and its text, sorted by path. Its address is what lean/checked must say (law/lean-words-checked), so any change to a word or a claim that leanact did not make is seen.
+(join (map (fn (p) (str p "\n" (text p) "\n")) (filter (fn (p) (if (= (slice p 0 18) "lean/Amorph/Words/") (= (slice p -5) ".lean") (if (= (slice p 0 4) "law/") (= (slice p -11) ".lean.claim") false))) (names))) "")

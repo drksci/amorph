@@ -1,0 +1,2 @@
+; leansigs: what a prompt shows of the words learned so far: the `def <name> : <type> :=` line of each, one per line, in the order they were learned. Empty when dev/library says off.
+(join (map (fn (p) (head (filter (fn (l) (= (slice l 0 4) "def ")) (lines (text p))))) leanordered) "\n")

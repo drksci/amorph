@@ -277,21 +277,42 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   grep -q 'the claim is false' dev/stderr && [ -f task/route.lean.claim ] && ok "a reply that elaborates but fails the claim bounces as false" || die "lean false claim"
   nl "$(printf "$bfsbody")"
   [ ! -f task/route.lean.claim ] && [ -f lean/Amorph/Words/Route.lean ] && [ -f law/route.lean.claim ] && ok "a breadth first body solves route: the task is gone, Words/Route.lean and the law exist" || die "lean route solve"
+  # the stamp: lean/checked says the words are the ones leanact checked, and the law holds
+  [ -f lean/checked ] && is "after a solve the stamp is the address of the words and claims" "$(./amorph run '(= (text "lean/checked") (address leansealed))')" "true" && is "and the law holds" "$(./amorph run law/lean-words-checked)" "true"
+  head -1 lean/Amorph/Words/Route.lean | grep -Eq '^-- 0 [0-9a-f]{40}$' && ok "a word's header keeps the address of the reply that made it" || die "lean header"
   cp maze/steps.lean.claim task/
   nl 'fun s g see => (route s g see).length - 1'
-  grep -q 'def route' "$tmp/prompt" && [ ! -f task/steps.lean.claim ] && [ -f lean/Amorph/Words/Steps.lean ] && ok "steps calls the learned route: the prompt showed it, and the task is solved" || die "lean steps reuse"
+  grep -q 'def route : Amorph.Tasks.Walker' "$tmp/prompt" && ! grep -q 'go 50' "$tmp/prompt" && [ ! -f task/steps.lean.claim ] && [ -f lean/Amorph/Words/Steps.lean ] && ok "steps calls the learned route: the prompt showed its signature and not its body, and the task is solved" || die "lean steps reuse"
+  # the gate: a word replaced by hand is refused, and the file stays
+  sum=$(sha1sum lean/Amorph/Words/Route.lean)
+  ./amorph step '(put "lean/Amorph/Words/Route.lean" "junk")' 2>&1 | grep -q 'refused: lean-words-checked' && [ "$(sha1sum lean/Amorph/Words/Route.lean)" = "$sum" ] && ok "a word put straight to its file is refused by the gate and the file is unchanged" || die "lean word replaced"
+  # a later reply that redefines an earlier word is bounced, and nothing changes
+  cp maze/route.lean.claim task/; : > dev/stderr
+  nl 'fun s g _ => [s, g]'
+  grep -q 'bounced lean' dev/stderr && [ -f task/route.lean.claim ] && [ "$(sha1sum lean/Amorph/Words/Route.lean)" = "$sum" ] && ok "a reply that redefines an earlier word is bounced and the word stays" || die "lean redefine"
+  rm -f task/route.lean.claim; : > dev/stderr
+  # a law that no longer holds blocks a new word: route's claim made false by hand (and restamped), then neighbours is offered
+  cp law/route.lean.claim "$tmp/route.claim"; sed 's/^claim .*/claim Amorph.Tasks.routeClaim (fun s g _ => [s, g])/' "$tmp/route.claim" > law/route.lean.claim
+  ./amorph step '(put "lean/checked" (fn () (address leansealed)))' >/dev/null 2>&1
+  cp maze/neighbours.lean.claim task/
+  nl 'fun p see => (see p).map (step p)'
+  grep -q 'breaks law/route.lean.claim' dev/stderr && [ -f task/neighbours.lean.claim ] && [ ! -f lean/Amorph/Words/Neighbours.lean ] && ok "a new word is bounced when an older law no longer holds, and nothing is written" || die "lean breaks law"
+  cp "$tmp/route.claim" law/route.lean.claim; ./amorph step '(put "lean/checked" (fn () (address leansealed)))' >/dev/null 2>&1
+  nl 'fun p see => (see p).map (step p)'
+  [ ! -f task/neighbours.lean.claim ] && [ -f lean/Amorph/Words/Neighbours.lean ] && ok "and with the law restored it is accepted, the older claims checked with it" || die "lean accepted after restore"
+  rm -f lean/Amorph/Words/Neighbours.lean law/neighbours.lean.claim; ./amorph step '(put "lean/checked" (fn () (address leansealed)))' >/dev/null 2>&1; : > dev/stderr
   # learned words go ahead of a command in the order they were learned, not by name: route may call a walk learned before it
-  rm -f lean/Amorph/Words/*.lean law/route.lean.claim law/steps.lean.claim; : > dev/stderr
+  rm -f lean/Amorph/Words/*.lean law/route.lean.claim law/steps.lean.claim lean/checked; : > dev/stderr
   cp maze/walk.lean.claim task/; nl "$(printf "$bfsbody")"
   cp maze/route.lean.claim task/; nl 'Amorph.Words.walk'
   cp maze/steps.lean.claim task/; nl 'fun s g see => (route s g see).length - 1'
-  [ ! -f task/route.lean.claim ] && [ ! -f task/steps.lean.claim ] && [ "$(head -1 lean/Amorph/Words/Walk.lean)" = "-- 0" ] && ok "a word learned later is checked after the words it calls, though its name sorts first" || die "lean word order"
+  [ ! -f task/route.lean.claim ] && [ ! -f task/steps.lean.claim ] && [ "$(head -1 lean/Amorph/Words/Walk.lean | cut -d' ' -f1-2)" = "-- 0" ] && ok "a word learned later is checked after the words it calls, though its name sorts first" || die "lean word order"
   # the curriculum: a claim over held-out mazes accepts a reference solution and rejects a wrong one
   lean 'def nb : Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos := fun p see => (see p).map (Amorph.Maze.step p)\n#eval Amorph.Curriculum.neighboursClaim nb \"golden\"' | grep -q '"data": "true"' && ok "a curriculum claim accepts its reference solution" || die "curriculum accept"
   lean '#eval Amorph.Curriculum.neighboursClaim (fun _ _ => []) \"golden\"' | grep -q '"data": "false"' && ok "and rejects a wrong answer" || die "curriculum reject"
   lean '#eval Amorph.Curriculum.distClaim (fun _ _ _ => some 0) \"golden\"' | grep -q '"data": "false"' && ok "a constant distance fails distClaim" || die "curriculum dist"
   # the library: with dev/library off a word is still written but no later command or prompt carries it
-  rm -f lean/Amorph/Words/*.lean law/*.lean.claim; : > dev/stderr; echo off > dev/library
+  rm -f lean/Amorph/Words/*.lean law/*.lean.claim lean/checked; : > dev/stderr; echo off > dev/library
   cp maze/neighbours.lean.claim task/; nl 'fun p see => (see p).map (step p)'
   [ ! -f task/neighbours.lean.claim ] && [ -f lean/Amorph/Words/Neighbours.lean ] && ok "with the library off a task still closes and its word is written" || die "off solve"
   cp maze/reachable.lean.claim task/; nl 'fun s see => neighbours s see'
@@ -299,7 +320,7 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   echo on > dev/library; : > dev/stderr
   nl 'fun s see => neighbours s see'
   grep -q 'def neighbours' "$tmp/prompt" && ! grep -q 'Unknown identifier' dev/stderr && ok "with the library on the same word is shown and found" || die "on library"
-  rm -f task/reachable.lean.claim lean/Amorph/Words/*.lean law/*.lean.claim; : > dev/stderr
+  rm -f task/reachable.lean.claim lean/Amorph/Words/*.lean law/*.lean.claim lean/checked; : > dev/stderr
 else
   ok "lean checks skipped: no toolchain"
 fi

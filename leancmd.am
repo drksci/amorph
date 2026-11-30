@@ -1,0 +1,5 @@
+; leancmd: the one Lean command that checks a reply to task p: the words learned so far (carried), the definition (leantop), then an #eval for each of the older claims, given as (claim address) pairs and run first, and the task's own claim over the address of the reply.
+(fn (words p said olds)
+ (str words (leantop p said)
+  (join (map (fn (c) (str "#eval " (head c) " \"" (nth c 1) "\"\n")) olds) "")
+  "#eval " (leanline p "claim") " \"" (address said) "\"\nend Amorph.Words\n"))

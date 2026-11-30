@@ -1,0 +1,2 @@
+; leanword: where a Lean word is kept: (leanword "route") is "lean/Amorph/Words/Route.lean".
+(fn (name) (let (i (len (head (split "abcdefghijklmnopqrstuvwxyz" (slice name 0 1))))) (str "lean/Amorph/Words/" (slice "ABCDEFGHIJKLMNOPQRSTUVWXYZ" i (+ i 1)) (slice name 1) ".lean")))

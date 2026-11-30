@@ -1,0 +1,4 @@
+; leantop: the Lean definition a reply makes for task p, in namespace Amorph.Words with Amorph.Maze and Amorph.Tasks open so their short names work: `def <name> : <type> :=` and the reply indented under it.
+(fn (p said)
+ (let (cog (leanline p "cognition"))
+  (str "namespace Amorph.Words\nopen Amorph.Maze Amorph.Tasks\ndef " (head (split cog " : ")) " : " (nth (split cog " : ") 1) " :=\n" (join (map (fn (l) (str "  " l)) (lines said)) "\n") "\n")))

@@ -1,0 +1,12 @@
+; leanjudge: reads the REPL's reply r to a leancmd whose definition began after `before` lines. It is "" when there is no error and every #eval printed true, else why not: the REPL's own error, the first error with its line and column counted in the reply, or the first of labels, one for each #eval in order, whose #eval did not print true.
+(fn (r before labels)
+ (let (ms (let (v (leanfield r "messages")) (if (= v false) (list) v)))
+ (let (bad (filter (fn (m) (= (leanfield m "severity") "error")) ms))
+ (let (infos (filter (fn (m) (= (leanfield m "severity") "info")) ms))
+ (let (miss (filter (fn (i) (if (< i (len infos)) (not (= (leanfield (nth infos i) "data") "true")) true)) (leanseq (len labels))))
+  (if (leanfield r "error") (leanfield r "error")
+   (if (< 0 (len bad))
+    (let (m (head bad))
+    (let (at (leanfield m "pos"))
+     (str (- (leanfield at "line") before) ":" (let (c (leanfield at "column")) (if (< 1 c) (- c 2) c)) " " (slice (leanfield m "data") 0 600))))
+    (if (< 0 (len miss)) (nth labels (head miss)) ""))))))))

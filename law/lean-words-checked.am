@@ -1,0 +1,2 @@
+; law: the learned Lean words are the ones leanact checked. With no word files this holds; otherwise lean/checked is the address of every word and Lean claim together, and leanact writes it only after every claim has printed true against the words as they now are.
+(if (= (len leanfiles) 0) true (= (text "lean/checked") (address leansealed)))

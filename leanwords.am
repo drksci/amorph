@@ -1,3 +1,2 @@
-; leanwords: the source of every Lean word learned so far, to go ahead of a new command, in the order they were learned: a word's file begins with a comment line "-- <n>", n counting the words learned before it, so a later word may call an earlier one whatever their names. The first line of dev/library says whether the library is on: when it is "off" this is empty, so a word is still written when it is learned but no later command carries it and no prompt shows it (the no-library arm of an ablation, set by maze.sh from AMORPH_LEAN_LIBRARY).
-(if (= (head (lines (text "dev/library"))) "off") ""
- (join (map (fn (i) (join (map (fn (p) (text p)) (filter (fn (p) (= (head (lines (text p))) (str "-- " i))) leanfiles)) "")) (leanseq (len leanfiles))) ""))
+; leanwords: the source of every Lean word learned so far, to go ahead of a new command, in the order they were learned (leanordered). When dev/library says off this is empty, so a word is still written when it is learned but no later command carries it (the no-library arm of an ablation, set by maze.sh from AMORPH_LEAN_LIBRARY).
+(join (map (fn (p) (text p)) leanordered) "")
