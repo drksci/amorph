@@ -1,0 +1,3 @@
+; maze/distMap.lean.claim: a word distMap that gives every reachable cell its distance. (distMap s see) is a list of pairs (cell, steps): every cell reachable from s by open ways, once each, in any order, with the number of steps of the shortest way from s to it (0 for s). (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advance; the reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition distMap : Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List (Amorph.Maze.Pos × Nat)
+claim Amorph.Study.distMapClaim distMap

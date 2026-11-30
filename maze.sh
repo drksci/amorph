@@ -8,11 +8,13 @@
 # AMORPH_LEAN_LIBRARY=off is the no-library arm: dev/library says off, so a learned Lean word is still written and still closes its task, but is not put ahead of later commands nor shown in later prompts (leanwords.am). Anything else is today's behaviour.
 # MAZE_TASK_CAP, if set, is the most real calls one task may use before the run moves on to the next.
 # MAZE_NEURAL, if set, is a command that stands in for the model; what it says is not kept.
+# MAZE_WORDS, if set, is a directory laid out like the tree (lean/Amorph/Words/*, law/*.lean.claim, lean/checked), copied over the new copy before the first task: a library grown elsewhere, with the laws and stamp that go with it, to start from.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: sh maze.sh <scratch dir> [allowance] [name...]}; allowance=${2:-600}; cap=${MAZE_CAP:-20}
 shift; [ $# -gt 0 ] && shift; [ $# -gt 0 ] || set -- walk
-mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude .) | (cd "$out" && tar xf -)
+mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude --exclude lean/.lake .) | (cd "$out" && tar xf -)
+if [ -n "${MAZE_WORDS:-}" ]; then [ -d "$MAZE_WORDS" ] || { echo "maze.sh: MAZE_WORDS is not a directory: $MAZE_WORDS" >&2; exit 1; }; cp -R "$MAZE_WORDS"/. "$out"/; fi
 [ -n "${MAZE_NEURAL:-}" ] && echo "$MAZE_NEURAL" > "$out/.amorph/dev/neural" || cp "$here/.amorph/dev/neural" "$out/.amorph/dev/neural"
 # caches: a real run reads and writes this repo's reply and failed-search caches directly, so every reply is kept the moment it
 # arrives, even if the run is cut off, and parallel runs share them. A stand-in (MAZE_NEURAL) gets copies, so nothing it says is kept.
@@ -32,7 +34,7 @@ e=$(sed -n 1p greptide/energy.am); printf '%s\n%s\n' "$e" "$allowance" > greptid
 energy() { ./amorph run greptide/energy; }
 calls() { [ -f .amorph/ledger ] && wc -l < .amorph/ledger | tr -d ' ' || echo 0; }
 mkdir -p task
-printf 'task\tstep\tseconds\tenergy\tcalls\tsolved\treply\tstderr\n' > log.tsv
+printf 'task\tstep\tseconds\tenergy\tcalls\tsolved\treply\tstderr\tchars\n' > log.tsv
 printf 'task\tsolved\thow\tcalls\tenergy_spent\tnodes\tstrength\treuses\n' > summary.tsv
 before_words=""; before_lean=""
 for name in "$@"; do
@@ -45,8 +47,8 @@ for name in "$@"; do
   while open && [ "$(energy)" -gt 0 ] && [ "$(calls)" -lt "$cap" ] && [ "$(( $(calls) - c0 ))" -lt "${MAZE_TASK_CAP:-1000000}" ]; do
     before=$(energy); t0=$(date +%s)
     ./amorph step turn >/dev/null 2>>run.err || true
-    printf '%s\tturn\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(( $(date +%s) - t0 ))" "$(energy)" "$(calls)" "$(open && echo no || echo yes)" \
-      "$(tr '\n\t' '  ' < dev/neural | cut -c1-1500)" "$(tr '\n\t' '  ' < dev/stderr | tail -c 600)" >> log.tsv
+    printf '%s\tturn\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$(( $(date +%s) - t0 ))" "$(energy)" "$(calls)" "$(open && echo no || echo yes)" \
+      "$(tr '\n\t' '  ' < dev/neural | cut -c1-1500)" "$(tr '\n\t' '  ' < dev/stderr | tail -c 600)" "$(wc -c < dev/neural | tr -d ' ')" >> log.tsv
     [ "$(energy)" = "$before" ] && break   # a reply that spends nothing changes nothing: the same prompt would come again
   done
   ok=yes; open && ok=no; [ $ok = yes ] && [ "$how" = - ] && how=model

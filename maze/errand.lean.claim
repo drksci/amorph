@@ -1,0 +1,3 @@
+; maze/errand.lean.claim: a word errand that makes a trip through several cells in order. (errand s goals t see) is a walk from s, s first and t last, each step one open way, that passes through the goals in the order of the list, and is as short as any such walk. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advance; the reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition errand : Amorph.Maze.Pos → List Amorph.Maze.Pos → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos
+claim Amorph.Study.errandClaim errand

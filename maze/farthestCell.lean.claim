@@ -1,0 +1,3 @@
+; maze/farthestCell.lean.claim: a word farthestCell that finds the cell farthest from a start. (farthestCell s see) is a pair (c, n): c is a cell reachable from s that is as many steps from s along its shortest way as any other reachable cell is, and n is that number of steps. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advance; the reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition farthestCell : Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → Amorph.Maze.Pos × Nat
+claim Amorph.Study.farthestCellClaim farthestCell

@@ -1,0 +1,3 @@
+; maze/regionSize.lean.claim: a word regionSize that counts the cells reachable from a cell. (regionSize s see) is how many cells can be reached from s by open ways, s included. Some of the maze's cells may not be reachable. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advance; the reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition regionSize : Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → Nat
+claim Amorph.Study.regionSizeClaim regionSize

@@ -7,7 +7,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: sh baseline.sh <scratch dir> <tries> <name...>}; tries=${2:?usage: sh baseline.sh <scratch dir> <tries> <name...>}
 shift 2; [ $# -gt 0 ] || { echo "usage: sh baseline.sh <scratch dir> <tries> <name...>" >&2; exit 1; }
-mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude .) | (cd "$out" && tar xf -)
+mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude --exclude lean/.lake .) | (cd "$out" && tar xf -)
 [ -n "${MAZE_NEURAL:-}" ] && echo "$MAZE_NEURAL" > "$out/.amorph/dev/neural" || cp "$here/.amorph/dev/neural" "$out/.amorph/dev/neural"
 mkdir -p "$here/.amorph/neural" "$here/.amorph/failed" "$here/.amorph/memo"
 for k in neural failed; do

@@ -1,0 +1,3 @@
+; maze/spread.lean.claim: a word spread that takes one breadth first step. (spread front seen see) is every cell that is one open way from some cell of front and not in seen, each cell once, in any order. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advance; the reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition spread : List Amorph.Maze.Pos → List Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos
+claim Amorph.Study.spreadClaim spread

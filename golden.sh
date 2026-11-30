@@ -327,6 +327,29 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   is "the baseline solves route in one try from a correct reply" "$(bl "$tmp/bfs.txt" "$tmp/bl1")" "$(printf 'route.lean\tyes\t1')"
   is "and with a reply that is a type error it stops after the tries and records unsolved" "$(bl "$tmp/bad.txt" "$tmp/bl2")" "$(printf 'route.lean\tno\t2')"
   grep -q 'the last reply did not land: 1:15 Type mismatch' "$tmp/seen" && ! grep -q 'words already learned' "$tmp/seen" && [ ! -e "$tmp/bl2/lean/Amorph/Words/Route.lean" ] && ok "the retry carries the last error only, and the baseline learns no word" || die "baseline retry"
+  # the study (study.sh): 26 tasks with a reference each; every claim accepts its reference and rejects a trivial wrong answer, in one REPL command
+  n=$(grep -l '^claim Amorph.Study\.' maze/*.lean.claim | wc -l | tr -d ' ')
+  bad=0; for f in $(grep -l '^claim Amorph.Study\.' maze/*.lean.claim); do b=$(basename "$f" .lean.claim); grep -q "^cognition $b : " "$f" && grep -q "^claim Amorph.Study.${b}Claim $b\$" "$f" && grep -q "^def ${b}Claim " lean/Amorph/Study.lean && [ ! -e "$b.am" ] || bad=1; done
+  [ "$n" = 26 ] && [ $bad = 0 ] && ok "26 study tasks, each a cognition and a claim defined in Study.lean, none named like a word of the tree" || die "study task files"
+  ! grep -q 'Amorph.StudyRef\|StudyRef' lean/Amorph.lean && ok "the references are not imported by Amorph.lean" || die "study refs imported"
+  sed 1d lean/Amorph/StudyRef.lean > study-ref.txt
+  PATH="${PATH#$tmp/nogit:}" ./amorph step '(put "dev/lean" (str (text "study-ref.txt") "#eval ((Amorph.StudyRef.verdicts \"golden\").filter (fun v => !v.2)).map (·.1)\n#eval (Amorph.StudyRef.verdicts \"golden\").length\n"))' >"$tmp/lean.out" 2>&1 || cat "$tmp/lean.out" >&2
+  grep -q '"data": "\[\]"' dev/lean && grep -q '"data": "26"' dev/lean && ! grep -q '"severity": "error"' dev/lean && ok "every study claim accepts its reference and rejects a constant or trivial answer" || { cat dev/lean >&2; die "study references"; }
+  # maze.sh MAZE_WORDS: a library grown in one run is the starting library of another
+  printf "$bfsbody" > "$tmp/bfs.txt"; echo 'Amorph.Words.walk' > "$tmp/useword.txt"
+  mz() { PATH="${PATH#$tmp/nogit:}" MAZE_NEURAL="cat >/dev/null; cat $1" MAZE_WORDS="${4:-}" sh "$here/maze.sh" "$2" 1000 "$3" >/dev/null 2>&1 || true; sed -n 2p "$2/summary.tsv" | cut -f1-2; }
+  is "a stand-in grows the word walk" "$(mz "$tmp/bfs.txt" "$tmp/mw1" walk.lean)" "$(printf 'walk.lean\tyes')"
+  mkdir -p "$tmp/frozen/lean/Amorph/Words" "$tmp/frozen/law" && cp "$tmp/mw1/lean/Amorph/Words/Walk.lean" "$tmp/frozen/lean/Amorph/Words/" && cp "$tmp/mw1/law/walk.lean.claim" "$tmp/frozen/law/" && cp "$tmp/mw1/lean/checked" "$tmp/frozen/lean/checked"
+  is "without MAZE_WORDS a reply that calls walk finds no such word" "$(mz "$tmp/useword.txt" "$tmp/mw2" route.lean)" "$(printf 'route.lean\tno')"
+  is "with MAZE_WORDS=<the frozen library> the same reply calls it and the task is solved" "$(mz "$tmp/useword.txt" "$tmp/mw3" route.lean "$tmp/frozen")" "$(printf 'route.lean\tyes')"
+  [ -f "$tmp/mw3/lean/Amorph/Words/Walk.lean" ] && [ "$(cd "$tmp/mw3" && ./amorph run law/lean-words-checked 2>/dev/null)" = true ] && ok "and the frozen words, laws and stamp were in the copy before the first task" || die "maze words copy"
+  # study.sh: refuses without a stand-in or STUDY_GO; with a stand-in that answers a type error it finishes, all unsolved, and calls no model
+  mkdir -p "$tmp/noclaude" && printf '#!/bin/sh\ntouch "%s/claude-called"\nexit 1\n' "$tmp" > "$tmp/noclaude/claude" && chmod +x "$tmp/noclaude/claude"
+  printf 'cat >/dev/null; echo %s\n' "'fun s g see => \"x\"'" > "$tmp/tyerr.sh"
+  env -u STUDY_GO -u MAZE_NEURAL sh "$here/study.sh" "$tmp/st0" >"$tmp/st0.out" 2>&1 && die "study.sh ran with neither STUDY_GO nor a stand-in" || { grep -q refused "$tmp/st0.out" && [ ! -e "$tmp/st0" ] && ok "study.sh refuses without STUDY_GO=1 or a stand-in, and makes nothing" || die "study refusal"; }
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$here/study.sh" "$tmp/st1" >"$tmp/st1.out" 2>&1 || cat "$tmp/st1.out" >&2
+  is "a stand-in that answers a type error: study.tsv has a row per arm, none solved" "$(tail -n +2 "$tmp/st1/study.tsv" | cut -f1-3 | tr '\t\n' ' ')" "evolved errand no fresh errand no baseline errand no "
+  [ ! -e "$tmp/claude-called" ] && grep -q '^total calls: ' "$tmp/st1.out" && ok "study.sh finished and no real model was called" || die "study stand-in"
 else
   ok "lean checks skipped: no toolchain"
 fi
