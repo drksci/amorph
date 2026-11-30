@@ -28,7 +28,14 @@
 # usage: sh study.sh <scratch dir>   (new or empty). Real calls only with STUDY_GO=1. Without it the script refuses unless MAZE_NEURAL is set: a command
 # that stands in for the model, and then no real call is made. Writes study.tsv in the scratch dir (arm, task, solved, calls, seconds, reply_chars; one row
 # per arm and held-out task) and prints a summary per arm. Also: <dir>/grow (the grown tree and its summary.tsv), <dir>/frozen, <dir>/test/<arm>-<task>.
+# Parallel test cells: the test cells (arm x task) are independent, each in its own copy of the tree with its own cap of 2, so they run as background jobs, at most STUDY_JOBS
+# at once (default 6), when calls used so far + 2 x cells fits the cap; otherwise one after another. Grow stays sequential. Rows are written in the fixed task/arm order either
+# way. Per-cell seconds are still measured per cell, but parallel cells share the machine, so they may be inflated slightly by contention.
+# STUDY_FROZEN=<dir> skips grow and uses that frozen library (copied to <dir>/frozen); STUDY_ARMS="<arms>" (default "evolved fresh baseline") runs and reports only those arms.
 # For a cheap trial: STUDY_GROW_N=<n> runs only the first n grow tasks, STUDY_TEST_N=<n> only the first n held-out ones.
+#
+# NOTE (2026-11-30), appended; the pre-registration above is unchanged. Test cells now run in parallel (STUDY_JOBS), and STUDY_FROZEN / STUDY_ARMS allow a rerun of one arm on a
+# frozen library. Tasks, prompts and caps are as registered; only the scheduling and the seconds' measurement conditions differ.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: sh study.sh <scratch dir>}
@@ -49,6 +56,7 @@ least() { [ "$1" -lt "$2" ] && echo "$1" || echo "$2"; }
 
 # 1. grow
 r=$(least 40 "$(room)")
+[ -z "${STUDY_FROZEN:-}" ] || r=0
 growargs=""; for n in $grow; do growargs="$growargs $n.lean"; done
 if [ "$r" -gt 0 ]; then
   echo "== grow: $(echo $grow | wc -w | tr -d ' ') tasks, at most $r calls"
@@ -57,11 +65,14 @@ fi
 g=0; [ -f "$out/grow/.amorph/ledger" ] && g=$(wc -l < "$out/grow/.amorph/ledger" | tr -d ' ')
 used=$((used + g))
 gs=0; [ -f "$out/grow/summary.tsv" ] && gs=$(awk -F'\t' 'NR>1 && $2=="yes"' "$out/grow/summary.tsv" | wc -l | tr -d ' ')
-echo "grow: solved $gs of $(echo $grow | wc -w | tr -d ' '), $g calls"
+[ -n "${STUDY_FROZEN:-}" ] && echo "grow: skipped, frozen library $STUDY_FROZEN" || echo "grow: solved $gs of $(echo $grow | wc -w | tr -d ' '), $g calls"
 
 # 2. freeze
 mkdir -p "$out/frozen/lean/Amorph/Words" "$out/frozen/law"
-if [ -d "$out/grow" ]; then
+if [ -n "${STUDY_FROZEN:-}" ]; then
+  [ -d "$STUDY_FROZEN" ] || { echo "study.sh: STUDY_FROZEN $STUDY_FROZEN is not a directory" >&2; exit 1; }
+  cp -R "$STUDY_FROZEN"/. "$out/frozen/"
+elif [ -d "$out/grow" ]; then
   cp "$out"/grow/lean/Amorph/Words/*.lean "$out/frozen/lean/Amorph/Words/" 2>/dev/null || true
   cp "$out"/grow/law/*.lean.claim "$out/frozen/law/" 2>/dev/null || true
   [ -f "$out/grow/lean/checked" ] && cp "$out/grow/lean/checked" "$out/frozen/lean/checked"
@@ -69,37 +80,63 @@ fi
 echo "frozen: $(ls "$out/frozen/lean/Amorph/Words" | wc -l | tr -d ' ') words"
 
 # 3. test
+arms=${STUDY_ARMS:-evolved fresh baseline}
+jobs=${STUDY_JOBS:-6}
+ncells=$(( $(echo $test_ | wc -w) * $(echo $arms | wc -w) ))
+par=no; [ "$jobs" -gt 1 ] && [ $((used + 2 * ncells)) -le "$cap" ] && par=yes
 printf 'arm\ttask\tsolved\tcalls\tseconds\treply_chars\n' > "$out/study.tsv"
 mkdir -p "$out/test"
-row() { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" "$6" >> "$out/study.tsv"; }
+# cell <arm> <task> <calls>: runs one cell, leaves its row in <dir>.row and its calls in <dir>.used
+cell() {
+  arm=$1; t=$2; c=$3; d="$out/test/$arm-$t"; t0=$(date +%s)
+  if [ $arm = baseline ]; then
+    sh "$here/baseline.sh" "$d" "$c" "$t.lean" > "$d.out" 2>&1 || echo "study: $arm $t ended with an error, see $d.out" >&2
+    s=$(date +%s)
+    if [ -f "$d/baseline.tsv" ]; then
+      tail -n +2 "$d/baseline.tsv" | awk -F'\t' -v a=$arm -v t="$t" -v s=$((s - t0)) '{printf "%s\t%s\t%s\t%s\t%s\t%s\n", a, t, $2, $3, s, $5}' > "$d.row"
+      tail -n +2 "$d/baseline.tsv" | awk -F'\t' '{n += $3} END {print n + 0}' > "$d.used"
+    else printf '%s\t%s\tno\t0\t%s\t0\n' $arm "$t" $((s - t0)) > "$d.row"; echo 0 > "$d.used"; fi
+  else
+    if [ $arm = evolved ]; then w="$out/frozen"; else w=""; fi
+    MAZE_WORDS=$w MAZE_TASK_CAP=$c MAZE_CAP=$c sh "$here/maze.sh" "$d" 1000 "$t.lean" > "$d.out" 2>&1 || echo "study: $arm $t ended with an error, see $d.out" >&2
+    s=$(date +%s)
+    if [ -f "$d/summary.tsv" ]; then
+      n=$(awk -F'\t' 'NR==2{print $4}' "$d/summary.tsv")
+      printf '%s\t%s\t%s\t%s\t%s\t%s\n' $arm "$t" "$(awk -F'\t' 'NR==2{print $2}' "$d/summary.tsv")" "$n" $((s - t0)) "$(awk -F'\t' 'NR>1 && $2=="turn" {n += $9} END {print n + 0}' "$d/log.tsv")" > "$d.row"
+      echo "$n" > "$d.used"
+    else printf '%s\t%s\tno\t0\t%s\t0\n' $arm "$t" $((s - t0)) > "$d.row"; echo 0 > "$d.used"; fi
+  fi
+}
+pids=""
 for t in $test_; do
-  for arm in evolved fresh baseline; do
-    c=$(least 2 "$(room)")
-    if [ "$c" -le 0 ]; then row $arm "$t" no 0 0 0; continue; fi
-    d="$out/test/$arm-$t"; t0=$(date +%s)
-    if [ $arm = baseline ]; then
-      sh "$here/baseline.sh" "$d" "$c" "$t.lean" > "$d.out" 2>&1 || echo "study: $arm $t ended with an error, see $d.out" >&2
-      s=$(date +%s)
-      if [ -f "$d/baseline.tsv" ]; then
-        tail -n +2 "$d/baseline.tsv" | awk -F'\t' -v a=$arm -v t="$t" -v s=$((s - t0)) '{printf "%s\t%s\t%s\t%s\t%s\t%s\n", a, t, $2, $3, s, $5}' >> "$out/study.tsv"
-        used=$((used + $(tail -n +2 "$d/baseline.tsv" | awk -F'\t' '{print $3}')))
-      else row $arm "$t" no 0 $((s - t0)) 0; fi
+  for arm in $arms; do
+    d="$out/test/$arm-$t"
+    if [ $par = yes ]; then
+      c=2
+      while :; do  # wait for a free slot
+        live=""; for p in $pids; do kill -0 "$p" 2>/dev/null && live="$live $p"; done; pids=$live
+        [ "$(echo $pids | wc -w)" -lt "$jobs" ] && break; sleep 1
+      done
+      cell $arm "$t" $c & pids="$pids $!"
     else
-      if [ $arm = evolved ]; then MAZE_WORDS="$out/frozen"; else MAZE_WORDS=""; fi
-      MAZE_WORDS=$MAZE_WORDS MAZE_TASK_CAP=$c MAZE_CAP=$c sh "$here/maze.sh" "$d" 1000 "$t.lean" > "$d.out" 2>&1 || echo "study: $arm $t ended with an error, see $d.out" >&2
-      s=$(date +%s)
-      if [ -f "$d/summary.tsv" ]; then
-        n=$(awk -F'\t' 'NR==2{print $4}' "$d/summary.tsv")
-        row $arm "$t" "$(awk -F'\t' 'NR==2{print $2}' "$d/summary.tsv")" "$n" $((s - t0)) "$(awk -F'\t' 'NR>1 && $2=="turn" {n += $9} END {print n + 0}' "$d/log.tsv")"
-        used=$((used + n))
-      else row $arm "$t" no 0 $((s - t0)) 0; fi
+      c=$(least 2 "$(room)")
+      if [ "$c" -le 0 ]; then printf '%s\t%s\tno\t0\t0\t0\n' $arm "$t" > "$d.row"; echo 0 > "$d.used"; else cell $arm "$t" $c; fi
+      used=$((used + $(cat "$d.used")))
     fi
+  done
+done
+wait
+for t in $test_; do
+  for arm in $arms; do
+    d="$out/test/$arm-$t"
+    cat "$d.row" >> "$out/study.tsv"
+    [ $par = no ] || used=$((used + $(cat "$d.used")))
   done
 done
 
 echo "== test, of $(echo $test_ | wc -w | tr -d ' ') held-out tasks (study.tsv)"
 printf 'arm\tsolved\tcalls\tseconds\treply_chars\n'
-for arm in evolved fresh baseline; do
+for arm in $arms; do
   awk -F'\t' -v a=$arm -v n="$(echo $test_ | wc -w | tr -d ' ')" '$1==a {s += ($3=="yes"); c += $4; t += $5; r += $6} END {printf "%s\t%d/%d\t%d\t%d\t%d\n", a, s, n, c, t, r}' "$out/study.tsv"
 done
 echo "total calls: $used of at most $cap"

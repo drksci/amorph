@@ -282,7 +282,7 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   head -1 lean/Amorph/Words/Route.lean | grep -Eq '^-- 0 [0-9a-f]{40}$' && ok "a word's header keeps the address of the reply that made it" || die "lean header"
   cp maze/steps.lean.claim task/
   nl 'fun s g see => (route s g see).length - 1'
-  grep -q 'def route : Amorph.Tasks.Walker' "$tmp/prompt" && ! grep -q 'go 50' "$tmp/prompt" && [ ! -f task/steps.lean.claim ] && [ -f lean/Amorph/Words/Steps.lean ] && ok "steps calls the learned route: the prompt showed its signature and not its body, and the task is solved" || die "lean steps reuse"
+  grep -q 'def route : Amorph.Tasks.Walker' "$tmp/prompt" && grep -A1 'def route : Amorph.Tasks.Walker' "$tmp/prompt" | tail -1 | grep -q '^  -- a ' && ! grep -q 'go 50' "$tmp/prompt" && [ ! -f task/steps.lean.claim ] && [ -f lean/Amorph/Words/Steps.lean ] && ok "steps calls the learned route: the prompt showed its signature and description and not its body, and the task is solved" || die "lean steps reuse"
   # the gate: a word replaced by hand is refused, and the file stays
   sum=$(sha1sum lean/Amorph/Words/Route.lean)
   ./amorph step '(put "lean/Amorph/Words/Route.lean" "junk")' 2>&1 | grep -q 'refused: lean-words-checked' && [ "$(sha1sum lean/Amorph/Words/Route.lean)" = "$sum" ] && ok "a word put straight to its file is refused by the gate and the file is unchanged" || die "lean word replaced"
@@ -347,9 +347,11 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   mkdir -p "$tmp/noclaude" && printf '#!/bin/sh\ntouch "%s/claude-called"\nexit 1\n' "$tmp" > "$tmp/noclaude/claude" && chmod +x "$tmp/noclaude/claude"
   printf 'cat >/dev/null; echo %s\n' "'fun s g see => \"x\"'" > "$tmp/tyerr.sh"
   env -u STUDY_GO -u MAZE_NEURAL sh "$here/study.sh" "$tmp/st0" >"$tmp/st0.out" 2>&1 && die "study.sh ran with neither STUDY_GO nor a stand-in" || { grep -q refused "$tmp/st0.out" && [ ! -e "$tmp/st0" ] && ok "study.sh refuses without STUDY_GO=1 or a stand-in, and makes nothing" || die "study refusal"; }
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$here/study.sh" "$tmp/st1" >"$tmp/st1.out" 2>&1 || cat "$tmp/st1.out" >&2
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_JOBS=1 STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$here/study.sh" "$tmp/st1" >"$tmp/st1.out" 2>&1 || cat "$tmp/st1.out" >&2
   is "a stand-in that answers a type error: study.tsv has a row per arm, none solved" "$(tail -n +2 "$tmp/st1/study.tsv" | cut -f1-3 | tr '\t\n' ' ')" "evolved errand no fresh errand no baseline errand no "
-  [ ! -e "$tmp/claude-called" ] && grep -q '^total calls: ' "$tmp/st1.out" && ok "study.sh finished and no real model was called" || die "study stand-in"
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_JOBS=3 STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$here/study.sh" "$tmp/st2" >"$tmp/st2.out" 2>&1 || cat "$tmp/st2.out" >&2
+  is "with STUDY_JOBS=3 the test cells run in parallel and study.tsv has the same rows as the sequential run (seconds aside)" "$(cut -f1-4,6 "$tmp/st2/study.tsv")" "$(cut -f1-4,6 "$tmp/st1/study.tsv")"
+  [ ! -e "$tmp/claude-called" ] && grep -q '^total calls: ' "$tmp/st1.out" && grep -q "^total calls: " "$tmp/st2.out" && ok "study.sh finished and no real model was called" || die "study stand-in"
 else
   ok "lean checks skipped: no toolchain"
 fi
