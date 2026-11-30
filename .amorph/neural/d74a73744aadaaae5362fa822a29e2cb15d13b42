@@ -1,0 +1,24 @@
+fun s see => s :: walk 64 see s [s]
+where
+  mv (p : Pos) (d : Nat) : Pos :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  bfs (fuel : Nat) (see : Pos → List Nat) (seen : List Pos) (frontier : List (Pos × List Pos)) (ok : Pos → Bool) : Option (Pos × List Pos) :=
+    match fuel with
+    | 0 => none
+    | k + 1 =>
+      match frontier.find? (fun f => ok f.1) with
+      | some f => some f
+      | none =>
+        let r := frontier.foldl (fun acc f => ((see f.1).map (mv f.1)).foldl (fun a q => if a.1.contains q then a else (q :: a.1, (q, q :: f.2) :: a.2)) acc) (seen, [])
+        bfs k see r.1 r.2 ok
+  walk (fuel : Nat) (see : Pos → List Nat) (cur : Pos) (visited : List Pos) : List Pos :=
+    match fuel with
+    | 0 => []
+    | k + 1 =>
+      match bfs 64 see [cur] [(cur, [cur])] (fun q => (see q).length == 1 && !(visited.contains q)) with
+      | none => []
+      | some (t, rp) => (rp.reverse).tail ++ walk k see t (t :: visited)

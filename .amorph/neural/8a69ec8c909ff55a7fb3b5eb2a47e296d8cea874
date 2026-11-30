@@ -1,0 +1,1 @@
+fun p seen see => (see p).filterMap fun d => let q := step p d; if seen.contains q then none else some q

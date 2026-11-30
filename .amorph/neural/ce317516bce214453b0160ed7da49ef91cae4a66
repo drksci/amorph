@@ -1,0 +1,1 @@
+fun p see => let l := see p; (if l.contains 0 then 1 else 0) + (if l.contains 1 then 1 else 0) + (if l.contains 2 then 1 else 0) + (if l.contains 3 then 1 else 0)

@@ -1,0 +1,9 @@
+fun k s see => bfs see k [s] [s]
+where
+  bfs (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat
+  | 0, _, vis => vis.length
+  | _ + 1, [], vis => vis.length
+  | n + 1, front, vis =>
+    let nxt := front.flatMap (fun p => (see p).map (Amorph.Maze.step p))
+    let fresh := nxt.eraseDups.filter (fun q => !vis.contains q)
+    bfs see n fresh (vis ++ fresh)

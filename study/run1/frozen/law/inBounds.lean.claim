@@ -1,0 +1,3 @@
+; maze/inBounds.lean.claim: a word inBounds that says whether a cell lies inside a maze. (inBounds n p) is true when p is a cell of an n by n maze: both coordinates of p are below n. The cells and paths tried are drawn from the address of the reply itself, so no reply can know them in advance. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition inBounds : Nat → Amorph.Maze.Pos → Bool
+claim Amorph.Study.inBoundsClaim inBounds

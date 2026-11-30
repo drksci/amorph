@@ -1,0 +1,14 @@
+fun s t xs see =>
+  if s = t then some [s] else go t xs see 64 [[s]] [s]
+where
+  go (t : Amorph.Maze.Pos) (xs : List Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → Option (List Amorph.Maze.Pos)
+  | 0, _, _ => none
+  | n + 1, fr, seen =>
+    match fr.find? (fun q => match q with | c :: _ => c == t | [] => false) with
+    | some q => some q.reverse
+    | none =>
+      let cand := fr.flatMap (fun q => match q with
+        | [] => []
+        | c :: _ => List.map (fun p => p :: q) (List.filter (fun p => !(xs.contains p) && !(seen.contains p)) (List.map (fun d => step c d) (see c))))
+      let nf := cand.foldl (fun acc q => if acc.any (fun r => r.head? == q.head?) then acc else acc ++ [q]) []
+      go t xs see n nf (seen ++ nf.filterMap (fun q => q.head?))

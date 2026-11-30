@@ -1,0 +1,22 @@
+fun s see => s :: walk see 1000 s [s]
+where
+  nbrs (see : Pos → List Nat) (p : Pos) : List Pos := (see p).map (step p)
+  isDead (see : Pos → List Nat) (p : Pos) : Bool := (see p).length == 1
+  go (see : Pos → List Nat) (seen : List Pos) : Nat → List Pos → List (List Pos) → Option (List Pos)
+    | 0, _, _ => none
+    | _, _, [] => none
+    | f+1, vis, path :: rest =>
+      match path with
+      | [] => none
+      | c :: _ =>
+        if isDead see c && !(seen.contains c) then some path
+        else
+          let new := (nbrs see c).filter (fun q => !(vis.contains q))
+          go see seen f (vis ++ new) (rest ++ new.map (fun q => q :: path))
+  walk (see : Pos → List Nat) : Nat → Pos → List Pos → List Pos
+    | 0, _, _ => []
+    | f+1, cur, seen =>
+      match go see seen 1000 [cur] [[cur]] with
+      | none => []
+      | some [] => []
+      | some (t :: rest) => (t :: rest).reverse.tail ++ walk see f t (t :: seen)

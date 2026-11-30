@@ -347,7 +347,7 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   mkdir -p "$tmp/noclaude" && printf '#!/bin/sh\ntouch "%s/claude-called"\nexit 1\n' "$tmp" > "$tmp/noclaude/claude" && chmod +x "$tmp/noclaude/claude"
   printf 'cat >/dev/null; echo %s\n' "'fun s g see => \"x\"'" > "$tmp/tyerr.sh"
   env -u STUDY_GO -u MAZE_NEURAL sh "$here/study.sh" "$tmp/st0" >"$tmp/st0.out" 2>&1 && die "study.sh ran with neither STUDY_GO nor a stand-in" || { grep -q refused "$tmp/st0.out" && [ ! -e "$tmp/st0" ] && ok "study.sh refuses without STUDY_GO=1 or a stand-in, and makes nothing" || die "study refusal"; }
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$here/study.sh" "$tmp/st1" >"$tmp/st1.out" 2>&1 || cat "$tmp/st1.out" >&2
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$here/study.sh" "$tmp/st1" >"$tmp/st1.out" 2>&1 || cat "$tmp/st1.out" >&2
   is "a stand-in that answers a type error: study.tsv has a row per arm, none solved" "$(tail -n +2 "$tmp/st1/study.tsv" | cut -f1-3 | tr '\t\n' ' ')" "evolved errand no fresh errand no baseline errand no "
   [ ! -e "$tmp/claude-called" ] && grep -q '^total calls: ' "$tmp/st1.out" && ok "study.sh finished and no real model was called" || die "study stand-in"
 else

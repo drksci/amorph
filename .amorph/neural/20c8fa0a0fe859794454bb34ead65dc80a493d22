@@ -1,0 +1,28 @@
+fun s c t see =>
+  match route see s c 256 [(s, [s])] [s] with
+  | none => none
+  | some a =>
+    match route see c t 256 [(c, [c])] [c] with
+    | none => none
+    | some b => some (a ++ b.tail)
+where
+  addDirs (h : Pos) (p : List Pos) : List Nat → List Pos → List (Pos × List Pos) → List (Pos × List Pos) × List Pos
+  | [], vis, acc => (acc, vis)
+  | d :: ds, vis, acc =>
+    let q := step h d
+    if q ∈ vis then addDirs h p ds vis acc
+    else addDirs h p ds (q :: vis) ((q, q :: p) :: acc)
+  expand (see : Pos → List Nat) : List (Pos × List Pos) → List Pos → List (Pos × List Pos) × List Pos
+  | [], vis => ([], vis)
+  | (h, p) :: rest, vis =>
+    let r := addDirs h p (see h) vis []
+    let r2 := expand see rest r.2
+    (r.1 ++ r2.1, r2.2)
+  route (see : Pos → List Nat) (a b : Pos) : Nat → List (Pos × List Pos) → List Pos → Option (List Pos)
+  | 0, _, _ => none
+  | n + 1, front, vis =>
+    match front.find? (fun x => x.1 == b) with
+    | some x => some x.2.reverse
+    | none =>
+      let r := expand see front vis
+      route see a b n r.1 r.2

@@ -1,0 +1,5 @@
+fun s goals see => legs see s goals
+where
+  legs (see : Amorph.Maze.Pos → List Nat) (p : Amorph.Maze.Pos) : List Amorph.Maze.Pos → Option Nat
+    | [] => some 0
+    | g :: gs => (distTo p g see).bind fun d => (legs see g gs).map fun t => d + t

@@ -1,0 +1,21 @@
+task	solved	how	calls	energy_spent	nodes	strength	reuses
+moveBy.lean	yes	model	1	100	6	-	none
+inBounds.lean	yes	model	1	100	6	-	none
+openCount.lean	yes	model	1	100	6	-	none
+isDeadEnd.lean	yes	model	1	100	6	-	none
+isJunction.lean	yes	model	1	100	6	-	none
+adjacent.lean	yes	model	1	100	6	-	none
+joinPaths.lean	yes	model	1	100	6	-	none
+freshNbrs.lean	yes	model	1	100	6	-	none
+spread.lean	yes	model	1	100	11	-	none
+region.lean	yes	model	1	100	19	-	none
+regionSize.lean	yes	model	2	100	13	-	none
+distMap.lean	yes	model	1	100	18	-	 moveBy
+distTo.lean	yes	model	1	100	17	-	none
+pathBetween.lean	yes	model	1	100	22	-	none
+sealCells.lean	yes	model	1	100	6	-	none
+pathToNearest.lean	yes	model	1	100	9	-	 pathBetween
+deadEndCells.lean	yes	model	1	100	14	-	none
+components.lean	yes	model	1	100	32	-	none
+legsTotal.lean	yes	model	1	100	10	-	 distTo
+lostIfSealed.lean	yes	model	1	100	12	-	 regionSize distTo

@@ -1,0 +1,3 @@
+; maze/joinPaths.lean.claim: a word joinPaths that joins two paths. (joinPaths a b) is one path, a then b, for paths a and b where a ends at the cell b starts at; that cell appears once. The cells and paths tried are drawn from the address of the reply itself, so no reply can know them in advance. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition joinPaths : List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+claim Amorph.Study.joinPathsClaim joinPaths

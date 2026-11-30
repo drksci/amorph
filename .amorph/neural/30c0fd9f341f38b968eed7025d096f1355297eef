@@ -1,0 +1,20 @@
+fun s t xs see =>
+  if s = t then some [s] else
+  (go t xs see 64 [[s]] [s]).map List.reverse
+where
+  go (t : Amorph.Maze.Pos) (xs : List Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) :
+      Nat → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → Option (List Amorph.Maze.Pos)
+    | 0, _, _ => none
+    | _ + 1, [], _ => none
+    | n + 1, frontier, seen =>
+      let cand := frontier.flatMap fun path =>
+        match path with
+        | [] => []
+        | c :: _ =>
+          ((((see c).map (fun d => Amorph.Words.moveBy c d)).filter
+            (fun q => decide (q ∉ seen) && decide (q ∉ xs))).map (fun q => q :: path))
+      let fresh := cand.foldl
+        (fun acc p => if acc.any (fun a => a.head? == p.head?) then acc else acc ++ [p]) []
+      match fresh.find? (fun p => p.head? == some t) with
+      | some p => some p
+      | none => go t xs see n fresh (seen ++ fresh.filterMap List.head?)

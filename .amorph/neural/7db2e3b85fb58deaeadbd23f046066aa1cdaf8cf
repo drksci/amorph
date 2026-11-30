@@ -1,0 +1,12 @@
+fun k s see => go see k [s] [s]
+where
+  nbrs (see : Amorph.Maze.Pos → List Nat) (p : Amorph.Maze.Pos) : List Amorph.Maze.Pos := (see p).map (step p)
+  expand (vis : List Amorph.Maze.Pos) (cs : List Amorph.Maze.Pos) : List Amorph.Maze.Pos × List Amorph.Maze.Pos :=
+    cs.foldl (fun acc q => if acc.1.contains q then acc else (q :: acc.1, q :: acc.2)) (vis, [])
+  go (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat
+    | 0, _, vis => vis.length
+    | n + 1, fr, vis =>
+      if fr.isEmpty then vis.length
+      else
+        let r := expand vis (fr.flatMap (nbrs see))
+        go see n r.2 r.1

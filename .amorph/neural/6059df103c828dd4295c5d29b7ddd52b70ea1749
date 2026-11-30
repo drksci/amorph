@@ -1,0 +1,12 @@
+fun s goals t see => (legs s goals t see).getD []
+where
+legs (a : Amorph.Maze.Pos) (gs : List Amorph.Maze.Pos) (t : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Option (List Amorph.Maze.Pos) :=
+  match gs with
+  | [] => Amorph.Words.pathBetween a t see
+  | g :: rest =>
+    match Amorph.Words.pathBetween a g see with
+    | none => none
+    | some p =>
+      match legs g rest t see with
+      | none => none
+      | some q => some (p ++ q.tail)

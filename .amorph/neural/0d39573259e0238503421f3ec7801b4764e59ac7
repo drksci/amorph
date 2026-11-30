@@ -1,0 +1,10 @@
+fun s see => go see 36 [s] [s] 0 s
+where
+  go (see : Nat × Nat → List Nat) : Nat → List (Nat × Nat) → List (Nat × Nat) → Nat → (Nat × Nat) → (Nat × Nat) × Nat
+  | 0, _, _, d, last => (last, d)
+  | f + 1, fr, vis, d, last =>
+    let cands := fr.flatMap (fun p => (see p).map (fun k => step p k))
+    let nxt := cands.foldl (fun acc q => if acc.contains q || vis.contains q then acc else acc ++ [q]) []
+    match nxt with
+    | [] => (last, d)
+    | c :: _ => go see f nxt (vis ++ nxt) (d + 1) c

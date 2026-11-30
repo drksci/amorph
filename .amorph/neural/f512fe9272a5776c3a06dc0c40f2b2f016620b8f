@@ -1,0 +1,1 @@
+fun p q see => (see p).any fun d => decide (step p d = q)

@@ -1,0 +1,18 @@
+fun s goals t see => go s goals t see
+where
+  go (cur : Pos) (gs : List Pos) (t : Pos) (see : Pos → List Nat) : List Pos :=
+    match gs with
+    | [] => seg cur t see
+    | g :: rest => (seg cur g see).dropLast ++ go g rest t see
+  seg (a : Pos) (b : Pos) (see : Pos → List Nat) : List Pos :=
+    (bfs b see 100 [[a]] [a]).reverse
+  bfs (b : Pos) (see : Pos → List Nat) (fuel : Nat) (front : List (List Pos)) (vis : List Pos) : List Pos :=
+    match fuel, front with
+    | 0, _ => []
+    | _, [] => []
+    | n + 1, p :: rest =>
+      if p.head! = b then p
+      else
+        let cur := p.head!
+        let cand := ((see cur).map (fun d => step cur d)).filter (fun q => !vis.contains q)
+        bfs b see n (rest ++ cand.map (fun q => q :: p)) (cand ++ vis)

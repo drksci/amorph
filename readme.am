@@ -81,6 +81,20 @@ Detection is exact: `broken memory: writable \"/data/a.txt\" = true (contradicte
 
 A model reply is kept under the address of its prompt, so a run that has happened before costs nothing: the full walk, route and steps curriculum replays in 6.9 s with 0 model calls, against about 95 s live.
 
+### A grown library does not help on held-out tasks the model can already write
+
+Pre-registered in the header of `study.sh` and committed before the run. A tree grew 20 Lean words on graded maze tasks (moveBy up to components and lostIfSealed), at most 2 calls each: it solved 20 of 20 in 21 calls. The library was then frozen and three arms each tried 6 harder held-out tasks (errand, avoidSet, farthestCell, withinSteps, checkpoint, sweep), every task in a fresh copy, at most 2 calls each. Hand-written references for the held-out tasks are 4 to 15 times shorter with the grown words than without, so the library could have helped.
+
+| arm | solved | calls | model seconds | characters written |
+|---|---|---|---|---|
+| evolved (frozen library) | 6 of 6 | 7 | 153 | 4,785 |
+| fresh tree, no words | 6 of 6 | 8 | 195 | 6,187 |
+| plain retry loop | 6 of 6 | 7 | 152 | 5,049 |
+
+H1 (evolved solves more) is not supported: every arm solved every task, so the measure was at its ceiling. H2 (fewer calls and seconds at equal solves) is not supported either: the evolved arm tied the plain loop. The evolved arm called a grown word in 2 of 6 replies (errand and checkpoint, both over pathBetween), and there it wrote much less: checkpoint in 122 characters, against 910 and 1,084. In the other 4 it wrote its own breadth-first search, as the other arms did. 43 calls in all; the replies, results and frozen library are in `study/run1`.
+
+What it means: on tasks a model can already write in one reply, a library saves some typing and nothing else. Any advantage has to be shown on tasks past what one reply can do, or where reuse is forced.
+
 ### Not yet shown
 
 - Whether the tree's own reflexes (strength, forgetting, greptides) help any measure: they have never been switched off and compared.

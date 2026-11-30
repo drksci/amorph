@@ -1,0 +1,10 @@
+fun s see => bfs see 64 [s] [s] 0 (s, 0)
+where
+  bfs (see : Nat × Nat → List Nat) : Nat → List (Nat × Nat) → List (Nat × Nat) → Nat → (Nat × Nat) × Nat → (Nat × Nat) × Nat
+    | 0, _, _, _, best => best
+    | k+1, vis, fr, d, best =>
+      let raw := (fr.map fun p => (see p).map fun e => step p e).flatten
+      let nxt := raw.foldl (fun acc q => if acc.contains q || vis.contains q then acc else acc ++ [q]) []
+      match nxt with
+      | [] => best
+      | q :: _ => bfs see k (vis ++ nxt) nxt (d+1) (q, d+1)

@@ -1,0 +1,7 @@
+fun s see => go s see 64 [s] [s] 0
+where
+go (s : Pos) (see : Pos → List Nat) : Nat → List Pos → List Pos → Nat → Pos × Nat
+  | 0, fr, _, d => (fr.headD s, d)
+  | fuel + 1, fr, vis, d =>
+    let nxt := (fr.flatMap fun p => (see p).map (step p)).foldl (fun acc q => if vis.contains q || acc.contains q then acc else acc ++ [q]) []
+    if nxt.isEmpty then (fr.headD s, d) else go s see fuel nxt (vis ++ nxt) (d + 1)

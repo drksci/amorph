@@ -1,0 +1,13 @@
+fun k s see => (walk k see [s] [s]).length
+where
+  nxt (see : Pos → List Nat) (p : Pos) : List Pos :=
+    (see p).map (fun d => match d with
+      | 0 => (p.1, p.2 + 1)
+      | 1 => (p.1 + 1, p.2)
+      | 2 => (p.1, p.2 - 1)
+      | _ => (p.1 - 1, p.2))
+  walk : Nat → (Pos → List Nat) → List Pos → List Pos → List Pos
+    | 0, _, _, seen => seen
+    | f + 1, see, fr, seen =>
+      let nw := ((fr.flatMap (nxt see)).filter (fun q => !seen.contains q)).eraseDups
+      walk f see nw (seen ++ nw)

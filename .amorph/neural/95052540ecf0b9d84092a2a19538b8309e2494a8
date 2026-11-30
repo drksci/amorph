@@ -1,0 +1,1 @@
+fun xs see p => (see p).filter (fun d => !(xs.contains (step p d)))

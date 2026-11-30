@@ -1,0 +1,23 @@
+fun s t xs see => go 64 t xs see [[s]] [s]
+where
+  ext (xs : List Amorph.Maze.Pos) (p : List Amorph.Maze.Pos) : List Nat → List (List Amorph.Maze.Pos) × List Amorph.Maze.Pos → List (List Amorph.Maze.Pos) × List Amorph.Maze.Pos
+    | [], acc => acc
+    | d :: ds, (out, seen) =>
+      match p with
+      | [] => (out, seen)
+      | c :: _ =>
+        let q := step c d
+        if q ∈ xs ∨ q ∈ seen then ext xs p ds (out, seen)
+        else ext xs p ds ((q :: p) :: out, q :: seen)
+  grow (xs : List Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) (acc : List (List Amorph.Maze.Pos) × List Amorph.Maze.Pos) (p : List Amorph.Maze.Pos) : List (List Amorph.Maze.Pos) × List Amorph.Maze.Pos :=
+    match p with
+    | [] => acc
+    | c :: _ => ext xs p (see c) acc
+  go : Nat → Amorph.Maze.Pos → List Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → Option (List Amorph.Maze.Pos)
+    | 0, _, _, _, _, _ => none
+    | n + 1, t, xs, see, frontier, seen =>
+      match frontier.find? (fun p => p.head? == some t) with
+      | some p => some p.reverse
+      | none =>
+        let nxt := frontier.foldl (grow xs see) ([], seen)
+        go n t xs see nxt.1 nxt.2

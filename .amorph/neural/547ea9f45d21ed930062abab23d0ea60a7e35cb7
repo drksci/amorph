@@ -1,0 +1,1 @@
+fun s c t see => match pathBetween s c see, pathBetween c t see with | some a, some b => some (a ++ b.tail) | _, _ => none

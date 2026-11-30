@@ -1,0 +1,17 @@
+fun s goals t see => s :: chain see s (goals ++ [t])
+where
+  nb (see : Pos → List Nat) (p : Pos) : List Pos := (see p).map (step p)
+  bfs (see : Pos → List Nat) (b : Pos) : Nat → List (List Pos) → List Pos → List Pos
+    | 0, _, _ => []
+    | _ + 1, [], _ => []
+    | n + 1, q :: qs, vis =>
+      match q with
+      | [] => bfs see b n qs vis
+      | p :: _ =>
+        if p == b then q.reverse
+        else
+          let new := (nb see p).filter (fun x => !(vis.contains x))
+          bfs see b n (qs ++ new.map (fun x => x :: q)) (vis ++ new)
+  chain (see : Pos → List Nat) : Pos → List Pos → List Pos
+    | _, [] => []
+    | a, b :: rest => (bfs see b 1000 [[a]] [a]).tail ++ chain see b rest

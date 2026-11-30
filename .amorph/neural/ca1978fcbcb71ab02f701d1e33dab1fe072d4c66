@@ -1,0 +1,19 @@
+fun s see => s :: walk see 40 s [s]
+where
+  bfs (see : Pos → List Nat) : Nat → List Pos → List (List Pos) → List Pos → Option (List Pos)
+    | 0, _, _, _ => none
+    | _ + 1, _, [], _ => none
+    | k + 1, seen, path :: rest, vis =>
+      match path with
+      | [] => none
+      | c :: back =>
+        if (see c).length == 1 && !(vis.contains c) then some path
+        else
+          let kids := ((see c).map (fun d => step c d)).filter (fun q => !(seen.contains q))
+          bfs see k (kids ++ seen) (rest ++ kids.map (fun q => q :: c :: back)) vis
+  walk (see : Pos → List Nat) : Nat → Pos → List Pos → List Pos
+    | 0, _, _ => []
+    | k + 1, cur, vis =>
+      match bfs see 40 [cur] [[cur]] vis with
+      | none => []
+      | some path => path.reverse.tail ++ walk see k path.head (path.head :: vis)

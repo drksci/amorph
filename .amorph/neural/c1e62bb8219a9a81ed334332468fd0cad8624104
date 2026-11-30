@@ -1,0 +1,19 @@
+fun s t xs see =>
+  if s == t then some [s] else go 64 [[s]] [s]
+where
+  go : Nat → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → Option (List Amorph.Maze.Pos)
+  | 0, _, _ => none
+  | _ + 1, [], _ => none
+  | fuel + 1, front, seen =>
+    let r : List (List Amorph.Maze.Pos) × List Amorph.Maze.Pos :=
+      front.foldl (fun (acc : List (List Amorph.Maze.Pos) × List Amorph.Maze.Pos) (path : List Amorph.Maze.Pos) =>
+        match path with
+        | [] => acc
+        | p :: _ =>
+          (see p).foldl (fun (a : List (List Amorph.Maze.Pos) × List Amorph.Maze.Pos) (d : Nat) =>
+            let q := step p d
+            if xs.contains q || a.2.contains q then a
+            else ((q :: path) :: a.1, q :: a.2)) acc) ([], seen)
+    match r.1.find? (fun p => p.head? == some t) with
+    | some p => some p.reverse
+    | none => go fuel r.1 r.2

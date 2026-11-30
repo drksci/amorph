@@ -1,0 +1,8 @@
+fun s see => walk 100 [s] [s]
+where
+  walk : Nat → List Pos → List Pos → Nat
+    | 0, _, seen => seen.length
+    | _ + 1, [], seen => seen.length
+    | n + 1, p :: todo, seen =>
+      let nbrs := ((see p).map (step p)).filter (fun q => !seen.contains q)
+      walk n (nbrs ++ todo) (seen ++ nbrs)

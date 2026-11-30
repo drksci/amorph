@@ -1,0 +1,1 @@
+fun n p => decide (p.1 < n) && decide (p.2 < n)

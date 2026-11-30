@@ -1,0 +1,3 @@
+; maze/moveBy.lean.claim: a word moveBy that moves one step. (moveBy p d) is the cell one step from p in direction d: 0 north, 1 east, 2 south, 3 west. The cells and paths tried are drawn from the address of the reply itself, so no reply can know them in advance. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition moveBy : Amorph.Maze.Pos → Nat → Amorph.Maze.Pos
+claim Amorph.Study.moveByClaim moveBy

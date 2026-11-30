@@ -1,0 +1,3 @@
+; maze/sealCells.lean.claim: a word sealCells that closes cells off. (sealCells xs see) is a see of its own: at each cell it gives the open ways of see there, in the same order, less those that lead into a cell of xs. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advance; the reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition sealCells : List Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → Amorph.Maze.Pos → List Nat
+claim Amorph.Study.sealCellsClaim sealCells

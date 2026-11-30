@@ -1,0 +1,22 @@
+fun s c t see =>
+  match route see s c, route see c t with
+  | some p, some q => some (p ++ q.tail)
+  | _, _ => none
+where
+  mv (p : Amorph.Maze.Pos) : Nat → Amorph.Maze.Pos
+  | 0 => (p.1, p.2 + 1)
+  | 1 => (p.1 + 1, p.2)
+  | 2 => (p.1, p.2 - 1)
+  | _ => (p.1 - 1, p.2)
+  route (see : Amorph.Maze.Pos → List Nat) (a b : Amorph.Maze.Pos) : Option (List Amorph.Maze.Pos) :=
+    search see b 64 [[a]] [a]
+  search (see : Amorph.Maze.Pos → List Nat) (goal : Amorph.Maze.Pos) :
+      Nat → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → Option (List Amorph.Maze.Pos)
+  | 0, _, _ => none
+  | _, [], _ => none
+  | n + 1, [] :: ps, seen => search see goal n ps seen
+  | n + 1, (x :: r) :: ps, seen =>
+    if x == goal then some (x :: r).reverse
+    else
+      let nx := ((see x).map (mv x)).filter (fun y => !seen.contains y)
+      search see goal n (ps ++ nx.map (fun y => y :: x :: r)) (seen ++ nx)

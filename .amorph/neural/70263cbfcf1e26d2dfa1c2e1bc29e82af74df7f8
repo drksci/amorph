@@ -1,0 +1,32 @@
+fun s see => walk 1296 s [s] [s] see
+where
+  moveTo (p : Amorph.Maze.Pos) (d : Nat) : Amorph.Maze.Pos :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  bfs (fuel : Nat) (queue : List (List Amorph.Maze.Pos)) (seen : List Amorph.Maze.Pos) (vis : List Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Option (List Amorph.Maze.Pos) :=
+    match fuel with
+    | 0 => none
+    | n + 1 =>
+      match queue with
+      | [] => none
+      | r :: qs =>
+        match r with
+        | [] => bfs n qs seen vis see
+        | p :: _ =>
+          if (see p).length == 1 && !(vis.contains p) then some r
+          else
+            let nb := ((see p).map (moveTo p)).filter (fun q => !(seen.contains q))
+            bfs n (qs ++ nb.map (fun q => q :: r)) (seen ++ nb) vis see
+  walk (fuel : Nat) (cur : Amorph.Maze.Pos) (vis : List Amorph.Maze.Pos) (acc : List Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : List Amorph.Maze.Pos :=
+    match fuel with
+    | 0 => acc
+    | n + 1 =>
+      match bfs 1296 [[cur]] [cur] vis see with
+      | none => acc
+      | some r =>
+        match r with
+        | [] => acc
+        | t :: _ => walk n t (t :: vis) (acc ++ r.reverse.tail) see

@@ -1,0 +1,10 @@
+fun s see =>
+  go s see 100 [s] [s] 0
+where
+  go (s : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat → Amorph.Maze.Pos × Nat
+  | 0, F, _, k => (F.headD s, k)
+  | fuel + 1, F, V, k =>
+    let N := (F.bind fun p => (see p).filterMap fun d => if V.contains (step p d) then none else some (step p d)).eraseDups
+    match N with
+    | [] => (F.headD s, k)
+    | _ => go s see fuel N (V ++ N) (k + 1)

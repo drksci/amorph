@@ -7,6 +7,7 @@
 # and keeps replies and failed searches in this repo as they happen.
 # AMORPH_LEAN_LIBRARY=off is the no-library arm: dev/library says off, so a learned Lean word is still written and still closes its task, but is not put ahead of later commands nor shown in later prompts (leanwords.am). Anything else is today's behaviour.
 # MAZE_TASK_CAP, if set, is the most real calls one task may use before the run moves on to the next.
+# MAZE_COLD, if set, starts the copy with no cached replies and no failed searches (a stand-in then always answers; for tests).
 # MAZE_NEURAL, if set, is a command that stands in for the model; what it says is not kept.
 # MAZE_WORDS, if set, is a directory laid out like the tree (lean/Amorph/Words/*, law/*.lean.claim, lean/checked), copied over the new copy before the first task: a library grown elsewhere, with the laws and stamp that go with it, to start from.
 set -eu
@@ -23,7 +24,7 @@ if [ -n "${MAZE_WORDS:-}" ]; then [ -d "$MAZE_WORDS" ] || { echo "maze.sh: MAZE_
 # holds the trace it was made from and is checked against the tree before use, so any tree can use any entry.
 mkdir -p "$here/.amorph/neural" "$here/.amorph/failed" "$here/.amorph/memo"
 for k in neural failed; do
-  if [ -n "${MAZE_NEURAL:-}" ]; then cp -R "$here/.amorph/$k" "$out/.amorph/$k"; else ln -s "$here/.amorph/$k" "$out/.amorph/$k"; fi
+  if [ -n "${MAZE_COLD:-}" ]; then mkdir -p "$out/.amorph/$k"; elif [ -n "${MAZE_NEURAL:-}" ]; then cp -R "$here/.amorph/$k" "$out/.amorph/$k"; else ln -s "$here/.amorph/$k" "$out/.amorph/$k"; fi
 done
 cp -R "$here/.amorph/memo" "$out/.amorph/memo"
 cd "$out"

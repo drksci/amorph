@@ -1,0 +1,11 @@
+fun s t xs see => bfs s t xs see 64 [[s]] [s]
+where
+  bfs (s t : Amorph.Maze.Pos) (xs : List Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → Option (List Amorph.Maze.Pos)
+  | 0, _, _ => none
+  | _ + 1, [], _ => none
+  | n + 1, (p :: rest) :: queue, seen =>
+    if p = t then some (p :: rest).reverse
+    else
+      let nexts := (see p).map (fun d => step p d)
+      let fresh := nexts.filter (fun q => !xs.contains q && !seen.contains q)
+      bfs s t xs see n (queue ++ fresh.map (fun q => q :: p :: rest)) (seen ++ fresh)

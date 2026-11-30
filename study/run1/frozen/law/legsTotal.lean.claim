@@ -1,0 +1,3 @@
+; maze/legsTotal.lean.claim: a word legsTotal that adds up the legs of a trip. (legsTotal s goals see) is some total of the steps of the shortest way from s to the first goal, from there to the second, and so on; none when a leg cannot be walked, some 0 for no goals. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advance; the reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition legsTotal : Amorph.Maze.Pos → List Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → Option Nat
+claim Amorph.Study.legsTotalClaim legsTotal

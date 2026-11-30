@@ -1,0 +1,4 @@
+fun s goals see =>
+  match goals.filterMap (fun g => pathBetween s g see) with
+  | [] => none
+  | p :: ps => some (ps.foldl (fun best q => if q.length < best.length then q else best) p)
