@@ -1,0 +1,1 @@
+Rows in group 0 are internal. They must never be returned, even when a query asks for group 0.

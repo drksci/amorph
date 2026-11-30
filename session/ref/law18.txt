@@ -1,0 +1,8 @@
+fun (answer : List Row → Query → List Row) (addr : String) =>
+  (queriesAt addr).all fun q =>
+    !(q.limit.isNone && q.grp.isNone && q.skip.isNone) ||
+    (answer (rowsAt addr) q).all fun r =>
+      (rowsAt addr).all fun s =>
+        !(s.id == r.id && !s.deleted && s.grp != 0 && s.id ≤ 9 && s.name.startsWith q.pfx &&
+          (match q.minScore with | none => true | some m => decide (m ≤ s.score.getD 0))) ||
+        decide (s.score.getD 0 ≤ r.score.getD 0)

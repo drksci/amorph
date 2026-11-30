@@ -1,0 +1,1 @@
+When several matching rows share an id, keep the one with the highest score (a missing score counts as 0). Matching means the row passed every filter.

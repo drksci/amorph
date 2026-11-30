@@ -1,0 +1,2 @@
+fun (answer : List Row → Query → List Row) (addr : String) =>
+  (queriesAt addr).all fun q => (answer (rowsAt addr) q).length ≤ 5

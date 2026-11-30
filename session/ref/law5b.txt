@@ -1,0 +1,5 @@
+fun (answer : List Row → Query → List Row) (addr : String) =>
+  (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r =>
+    match q.minScore with
+    | none => true
+    | some m => decide (m ≤ r.score.getD 0)

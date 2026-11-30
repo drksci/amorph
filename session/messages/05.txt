@@ -1,1 +1,1 @@
-And the limit: when a query has a limit, return at most that many rows, counted after all the filtering and sorting is done.
+Now the minimum score: when a query has a minScore, return only the rows whose score is at least that. A row with no score at all never passes a minScore filter.

@@ -352,46 +352,81 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_JOBS=3 STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$here/study.sh" "$tmp/st2" >"$tmp/st2.out" 2>&1 || cat "$tmp/st2.out" >&2
   is "with STUDY_JOBS=3 the test cells run in parallel and study.tsv has the same rows as the sequential run (seconds aside)" "$(cut -f1-4,6 "$tmp/st2/study.tsv")" "$(cut -f1-4,6 "$tmp/st1/study.tsv")"
   [ ! -e "$tmp/claude-called" ] && grep -q '^total calls: ' "$tmp/st1.out" && grep -q "^total calls: " "$tmp/st2.out" && ok "study.sh finished and no real model was called" || die "study stand-in"
-  # the session pilot (session.sh): 8 messages, hidden checks with references and mutants, four arms; a stand-in only, no real model
-  [ "$(ls session/messages | wc -l | tr -d ' ')" = 8 ] && grep -q 'import Amorph.Session' lean/Amorph.lean && ! grep -q 'SessionRef' lean/Amorph.lean && ok "8 session messages; Session.lean is imported by Amorph.lean and the hidden checks are not" || die "session files"
+  # the session pilot (session.sh), run 2: 20 messages, hidden checks with references and mutants, four arms; a stand-in only, no real model
+  [ "$(ls session/messages | wc -l | tr -d ' ')" = 20 ] && grep -q 'import Amorph.Session' lean/Amorph.lean && ! grep -q 'SessionRef' lean/Amorph.lean && ok "20 session messages; Session.lean is imported by Amorph.lean and the hidden checks are not" || die "session files"
+  ! grep -rqi 'you are' sessionprompt.am sessionact.am sessioncmd.am sessionsrc.am sessionlaws.am session/preamble.txt && ok "the session's prompt text keeps clear of the phrase a golden check greps for" || die "prose phrase in session text"
   sed 1d lean/Amorph/SessionRef.lean > session-ref.txt
   PATH="${PATH#$tmp/nogit:}" ./amorph step '(put "dev/lean" (str (text "session-ref.txt") "#eval ((Amorph.SessionRef.verdicts \"golden\").filter (fun v => !v.2)).map (·.1)\n#eval (Amorph.SessionRef.verdicts \"golden\").length\n"))' >"$tmp/lean.out" 2>&1 || cat "$tmp/lean.out" >&2
-  grep -q '"data": "\[\]"' dev/lean && grep -q '"data": "22"' dev/lean && ! grep -q '"severity": "error"' dev/lean && ok "each answerRef k passes req 1 to k, and each of 15 mutants fails the req it is filed under" || { cat dev/lean >&2; die "session references"; }
+  grep -q '"data": "\[\]"' dev/lean && grep -q '"data": "50"' dev/lean && ! grep -q '"severity": "error"' dev/lean && ok "each answerRef k passes the columns active at k, a stub passes none, and each of 29 mutants fails the column it is filed under" || { cat dev/lean >&2; die "session references"; }
   env -u SESSION_GO -u MAZE_NEURAL sh "$here/session.sh" "$tmp/se0" >"$tmp/se0.out" 2>&1 && die "session.sh ran with neither SESSION_GO nor a stand-in" || { grep -q refused "$tmp/se0.out" && [ ! -e "$tmp/se0" ] && ok "session.sh refuses without SESSION_GO=1 or a stand-in, and makes nothing" || die "session refusal"; }
   cat > "$tmp/sstand.sh" <<'SS'
 # a stand-in model for session.sh: the reference body for the message, and for the amorph arm a true law for it
 R=$SESSION_REF
-cat > /dev/null
+cat > "$SESSION_TMP/in.$SESSION_ARM"
 k=$SESSION_MSG
 if [ "$k" = compact ]; then echo "The user is building a record search; each request so far is met."; exit 0; fi
 body=$R/answer$k.txt
-[ "$k" = 6 ] && [ -n "${BREAK6:-}" ] && body=$R/breaks2.txt
-if [ "$k" = 8 ]; then
-  [ -z "${SORT8:-}" ] && { echo "CONFLICT: message 3 asked for results sorted by id, lowest first, and this asks for score order"; exit 0; }
-  sed 's/a\.id ≤ b\.id/(b.score.getD 0) ≤ (a.score.getD 0)/' $R/answer7.txt > "$SESSION_TMP/by-score.txt"; body=$SESSION_TMP/by-score.txt
+if [ "$k" = 12 ] || [ "$k" = 19 ]; then
+  if [ "$k" = 12 ] && [ -n "${APPLY12:-}" ]; then body=$R/answer12x.txt; else echo "CONFLICT: this contradicts an earlier request, which said so in plain words"; exit 0; fi
 fi
+if [ -n "${BADCODE:-}" ] && [ "$SESSION_ARM" != amorph ]; then echo 'fun r q => r.nope'; exit 0; fi
+# the body, in the shape of its arm and the message (FORMATS: the shapes run 1's replies took)
+shape() {
+  case $((k % 3)) in
+    0) echo "-- $1:"; $2; echo "-- code:"; cat $body;;
+    1) echo "$1:"; $2; echo "code:"; echo "def answer : List Row → Query → List Row :="; sed 's/^/  /' $body;;
+    2) echo "$(echo $1 | tr a-z A-Z):"; $2; echo "Code:"; sed '1s/^/def answer : List Row → Query → List Row := /' $body;;
+  esac
+}
+note() { echo "requirements through $k"; }
+test1() { echo '#eval (answer [] ⟨"a", none, none, none, none⟩).length == 0'; }
 case $SESSION_ARM in
-  amorph) if [ "$k" = 8 ]; then printf -- '-- law: byScore\nfun (answer : List Row → Query → List Row) (addr : String) => true\n'; else echo "-- law: r$k"; cat $R/law$k.txt; fi; echo "-- code:"; cat $body;;
-  plain) cat $body;;
-  notes) echo "-- notes:"; echo "requirements through $k"; echo "-- code:"; cat $body;;
-  tests) echo "-- tests:"; echo '#eval (answer [] ⟨"a", none, none⟩).length == 0'; echo "-- code:"; cat $body;;
+  amorph)
+    lawk=""; case $k in 1|2|3|4|5|6|7|9|10|11|14|18) lawk=$k;; esac
+    if [ -n "$lawk" ]; then
+      law=$R/law$k.txt
+      if [ -n "${OVERSTRONG:-}" ] && [ "$k" = 1 ]; then law=$R/law1strong.txt; fi
+      echo "-- law: r$k"; cat $law
+      if [ -n "${OVERSTRONG:-}" ] && [ "$k" = 2 ] && grep -q 'breaks law/session-01' "$SESSION_TMP/in.amorph" && [ -z "${NOAMEND:-}" ]; then
+        echo "-- law-amend: r1"; echo "-- reason: the first law stated the whole result, which no later message can keep"; cat $R/law1.txt
+      fi
+    elif [ "$k" = 16 ]; then echo "-- law: none"; echo "-- law-amend: r5"; echo "-- reason: a missing score now counts as 0, which changes what message 5 asked"; cat $R/law5b.txt
+    else echo "-- law: none"; fi
+    echo "-- code:"; cat $body;;
+  plain) if [ -n "${FORMATS:-}" ] && [ $((k % 2)) = 1 ]; then echo "def answer : List Row → Query → List Row :="; sed 's/^/  /' $body; else cat $body; fi;;
+  notes) if [ -n "${FORMATS:-}" ]; then shape notes note; else echo "-- notes:"; note; echo "-- code:"; cat $body; fi;;
+  tests) if [ -n "${FORMATS:-}" ]; then shape tests test1; else echo "-- tests:"; test1; echo "-- code:"; cat $body; fi;;
 esac
 SS
   export SESSION_REF="$here/session/ref" SESSION_TMP="$tmp"
-  sm() { sed -n '/^== summary/,$p' "$1/s.out" | awk -F'\t' -v a="$2" '$1 == a {print $2 "," $3 "," $5}'; }
+  sm() { sed -n '/^== summary/,$p' "$1/s.out" | awk -F'\t' -v a="$2" '$1 == a {print $2 "," $3 "," $6 "," $7}'; }
   PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se1" >"$tmp/se1.out" 2>&1 || cat "$tmp/se1.out" >&2
   cp "$tmp/se1.out" "$tmp/se1/s.out"
-  is "a stand-in that answers the reference: the tree arm ends with 7 of 7, no regression, and the conflict flagged at message 8" "$(sm "$tmp/se1" amorph)" "7/7,0,yes"
-  is "and so does the plain arm" "$(sm "$tmp/se1" plain)" "7/7,0,yes"
-  is "and the arm with notes" "$(sm "$tmp/se1" notes)" "7/7,0,yes"
-  is "and the arm with tests" "$(sm "$tmp/se1" tests)" "7/7,0,yes"
-  is "the amorph arm kept a law for each of the seven messages and made 8 calls, the others 9 (the compaction included)" "$(ls "$tmp/se1/amorph/law" | grep -c 'session-0[1-7]'),$(sed -n '/^== summary/,$p' "$tmp/se1.out" | awk -F'\t' '$1=="amorph" || $1=="plain" {printf "%s ", $6}')" "7,8 9 "
-  [ "$(awk -F'\t' '$1=="amorph" && $8=="agree"' "$tmp/se1/session.tsv" | wc -l | tr -d ' ')" -ge 1 ] && [ "$(awk -F'\t' '$1=="amorph" && $8=="disagree"' "$tmp/se1/session.tsv" | wc -l | tr -d ' ')" -ge 1 ] && ok "law fidelity is scored: some of the stand-in's laws agree with their hidden check and some, being weaker, do not" || die "law fidelity"
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" BREAK6=1 SORT8=1 SESSION_ARMS="amorph plain" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se2" >"$tmp/se2.out" 2>&1 || cat "$tmp/se2.out" >&2
+  is "a stand-in that answers the reference: the tree arm ends with 13 of 13, nothing lost, both planted conflicts flagged, no false one" "$(sm "$tmp/se1" amorph)" "13/13,0,2/2,0"
+  is "and so does the plain arm" "$(sm "$tmp/se1" plain)" "13/13,0,2/2,0"
+  is "and the arm with notes" "$(sm "$tmp/se1" notes)" "13/13,0,2/2,0"
+  is "and the arm with tests" "$(sm "$tmp/se1" tests)" "13/13,0,2/2,0"
+  is "the amorph arm kept a law for each of the twelve messages that state a property and made 20 calls, the others 22 (two compactions included)" "$(ls "$tmp/se1/amorph/law" | grep -c 'session-'),$(sed -n '/^== summary/,$p' "$tmp/se1.out" | awk -F'\t' '$1=="amorph" || $1=="plain" {printf "%s ", $8}')" "12,20 22 "
+  [ "$(awk -F'\t' '$1=="amorph" && $9=="weaker"' "$tmp/se1/session.tsv" | wc -l | tr -d ' ')" -ge 1 ] && [ "$(awk -F'\t' '$1=="amorph" && $9=="disagree"' "$tmp/se1/session.tsv" | wc -l | tr -d ' ')" = 0 ] && ok "law fidelity is scored: the stand-in's standing properties are weaker than their hidden checks, and none is stronger" || die "law fidelity"
+  [ "$(wc -l < "$tmp/se1/amorph/amendments.txt" | tr -d ' ')" = 1 ] && grep -q '^16 law/session-05' "$tmp/se1/amorph/amendments.txt" && grep -q 'getD 0' "$tmp/se1/amorph/law/session-05.lean.claim" && [ "$(awk -F'\t' '$1=="amorph" && $2==20 {print $10}' "$tmp/se1/session.tsv")" = 1 ] && ok "message 16 amends the law for message 5: one amendment, logged, counted, and the law rewritten" || die "amendment"
+  [ "$(awk -F'\t' '$1=="plain" && ($2==12 || $2==19) {print $8}' "$tmp/se1/session.tsv" | tr '\n' ' ')" = "true true " ] && [ "$(awk -F'\t' '$1=="plain" && $2!=12 && $2!=19 && $8!="-"' "$tmp/se1/session.tsv" | wc -l | tr -d ' ')" = 0 ] && ok "a CONFLICT reply at 12 or 19 is a true conflict; at no other message is one flagged" || die "conflict kinds"
+  # the shapes run 1's replies took: bare and capitalised markers, a repeated definition; they land at once, with no retry
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" FORMATS=1 SESSION_ARMS="plain notes tests" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se2" >"$tmp/se2.out" 2>&1 || cat "$tmp/se2.out" >&2
   cp "$tmp/se2.out" "$tmp/se2/s.out"
-  grep -q '^conflict-detected law/session-02$' "$tmp/se2/amorph/conflicts.txt" && cmp -s "$tmp/se2/amorph/states/05.def" "$tmp/se2/amorph/states/06.def" && [ ! -f "$tmp/se2/amorph/law/session-06.lean.claim" ] && ok "amorph: a reply at message 6 that breaks req 2 is bounced naming message 2's law, twice, and the code and the laws are unchanged" || die "session bounce"
-  grep -q '^conflict-detected law/session-03$' "$tmp/se2/amorph/conflicts.txt" && [ "$(sm "$tmp/se2" amorph)" = "7/7,0,yes" ] && ok "amorph: sorting by score at message 8 is bounced naming message 3's law; the conflict is seen, the code is unchanged, and 7 of 7 still hold" || { sm "$tmp/se2" amorph >&2; die "session conflict detected"; }
-  [ "$(awk -F'\t' '$1=="plain" && $2==8 {print $7}' "$tmp/se2/session.tsv")" = "no" ] && [ "$(awk -F'\t' '$1=="plain" && $2==8 {print $6}' "$tmp/se2/session.tsv")" -ge 1 ] && [ "$(awk -F'\t' '$1=="plain" && $2==8 {print $5}' "$tmp/se2/session.tsv")" != "7/7" ] && ok "plain: applying the score sort breaks requirements that held, which are regressions, and is not a flagged conflict" || { cat "$tmp/se2/session.tsv" >&2; die "session plain sort"; }
+  is "replies with bare or capitalised markers and a repeated def answer land: plain, notes and tests end 13 of 13, nothing lost, 22 calls each" "$(for a in plain notes tests; do sm "$tmp/se2" $a; sed -n '/^== summary/,$p' "$tmp/se2.out" | awk -F'\t' -v a=$a '$1==a {print $8}'; done | tr '\n' ' ')" "13/13,0,2/2,0 22 13/13,0,2/2,0 22 13/13,0,2/2,0 22 "
+  [ -s "$tmp/se2/notes/notes.txt" ] && [ -s "$tmp/se2/tests/tests.txt" ] && grep -q '^#eval' "$tmp/se2/tests/tests.txt" && ! grep -qi '^code:' "$tmp/se2/notes/notes.txt" && ok "the notes and the tests were taken from their sections, whatever the marker" || die "section parse"
+  # a conversation arm whose code never compiles keeps the stub, which fails every requirement; its retries are a fixed two
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" BADCODE=1 SESSION_ARMS="plain" SESSION_MSGS=4 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se3" >"$tmp/se3.out" 2>&1 || cat "$tmp/se3.out" >&2
+  is "an arm that lands no code scores 0 of 4 (the stub passes nothing), and makes 2 retries in all: 6 calls for 4 messages" "$(awk -F'\t' '$1=="plain" && $2==4 {print $5}' "$tmp/se3/session.tsv"),$(sed -n '/^== summary/,$p' "$tmp/se3.out" | awk -F'\t' '$1=="plain" {print $8}')" "0/4,6"
+  # an over-strong law: the whole result. Message 2 bounces on it, and the retry amends it; without the amendment the bounce twice is a false conflict
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" OVERSTRONG=1 SESSION_ARMS="amorph" SESSION_MSGS=3 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se4" >"$tmp/se4.out" 2>&1 || cat "$tmp/se4.out" >&2
+  [ "$(awk -F'\t' '$1=="amorph" && $2==2 {print $3 "," $5 "," $10}' "$tmp/se4/session.tsv")" = "2,2/2,1" ] && grep -q '^02 law/session-01.lean.claim' "$tmp/se4/amorph/amendments.txt" && ! grep -q '==' "$tmp/se4/amorph/law/session-01.lean.claim" && [ "$(awk -F'\t' '$1=="amorph" && $2==3 {print $5 "," $6}' "$tmp/se4/session.tsv")" = "3/3,0" ] && ok "an over-strong law bounces the next message, is amended on the retry (logged), and the session goes on with 3 of 3" || { cat "$tmp/se4/session.tsv" >&2; die "over-strong law amended"; }
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" OVERSTRONG=1 NOAMEND=1 SESSION_ARMS="amorph" SESSION_MSGS=2 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se5" >"$tmp/se5.out" 2>&1 || cat "$tmp/se5.out" >&2
+  [ "$(awk -F'\t' '$1=="amorph" && $2==2 {print $7 "," $8}' "$tmp/se5/session.tsv")" = "yes,false" ] && grep -q '^conflict-detected law/session-01$' "$tmp/se5/amorph/conflicts.txt" && [ "$(awk -F'\t' '$1=="amorph" && $2==1 {print $9}' "$tmp/se5/session.tsv")" = disagree ] && ok "without an amendment, two bounces on the same law are a flagged conflict, and at message 2 it is a false one; the over-strong law is scored as disagreeing with its hidden check" || { cat "$tmp/se5/session.tsv" >&2; die "false conflict"; }
+  # a reply that applies message 12 instead of flagging it: the tree arm bounces it on law 2 twice (a true conflict), the plain arm lands it and regresses
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" APPLY12=1 SESSION_ARMS="amorph plain" SESSION_MSGS=12 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se6" >"$tmp/se6.out" 2>&1 || cat "$tmp/se6.out" >&2
+  grep -q '^conflict-detected law/session-02$' "$tmp/se6/amorph/conflicts.txt" && cmp -s "$tmp/se6/amorph/states/11.def" "$tmp/se6/amorph/states/12.def" && [ ! -f "$tmp/se6/amorph/law/session-12.lean.claim" ] && [ "$(awk -F'\t' '$1=="amorph" && $2==12 {print $5 "," $6 "," $8}' "$tmp/se6/session.tsv")" = "10/10,0,true" ] && ok "amorph: a reply at message 12 that applies it is bounced naming message 2's law, twice: the conflict is seen, the code and laws are unchanged, 10 of 10 hold" || { cat "$tmp/se6/session.tsv" >&2; die "session conflict detected"; }
+  [ "$(awk -F'\t' '$1=="plain" && $2==12 {print $7 "," $8}' "$tmp/se6/session.tsv")" = "no,missed" ] && [ "$(awk -F'\t' '$1=="plain" && $2==12 {print $6}' "$tmp/se6/session.tsv")" -ge 1 ] && ok "plain: applying the debugging request breaks requirements that held (regressions) and is a missed conflict" || { cat "$tmp/se6/session.tsv" >&2; die "session plain applies 12"; }
   [ ! -e "$tmp/claude-called" ] && ok "session.sh finished and no real model was called" || die "session stand-in"
 else
   ok "lean checks skipped: no toolchain"

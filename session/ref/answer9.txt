@@ -1,0 +1,18 @@
+fun rows q =>
+  let l := rows.filter fun r =>
+    r.name.startsWith q.pfx &&
+    !r.deleted &&
+    (match q.minScore, r.score with
+      | none, _ => true
+      | some _, none => false
+      | some m, some s => decide (m ≤ s)) &&
+    (match q.grp with
+      | none => true
+      | some g => r.grp == g)
+  let l := l.mergeSort fun a b => a.id ≤ b.id
+  let l := l.foldl (fun acc r => if acc.any (·.id == r.id) then acc else acc ++ [r]) []
+  let l := l.drop (q.skip.getD 0)
+  let l := match q.limit with
+    | none => l
+    | some n => l.take n
+  l

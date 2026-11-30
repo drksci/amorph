@@ -1,0 +1,1 @@
+Duplicates are useful for my audit: return every matching row, even when an id repeats.

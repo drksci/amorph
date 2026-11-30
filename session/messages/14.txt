@@ -1,0 +1,1 @@
+Rows with an id above 9 are archived: they must never be returned.

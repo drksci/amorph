@@ -1,1 +1,5 @@
-fun rows q => rows.filter fun r => r.name.startsWith q.pfx && !r.deleted
+fun rows q =>
+  let l := rows.filter fun r =>
+    r.name.startsWith q.pfx &&
+    !r.deleted
+  l

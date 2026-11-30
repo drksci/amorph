@@ -1,1 +1,1 @@
-Actually, can you sort the results by score instead, highest first?
+Thanks, that all works for me. Please keep the code readable, with small helper definitions where they help. Nothing about what the search returns should change.

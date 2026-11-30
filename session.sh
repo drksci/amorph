@@ -59,48 +59,138 @@
 # SESSION_ARMS="<arms>" (default "amorph plain notes tests") runs only those; SESSION_MSGS=<n> (default 8) only the first n messages.
 # MAZE_COLD, if set, starts each copy with no cached replies (a stand-in then always answers; for tests). MAZE_NEURAL, if set, is a command that stands in for the model; it sees the
 # arm in $SESSION_ARM and the message in $SESSION_MSG (a number, or `compact`).
+#
+# ======================================================================================================================================================
+# RUN 2. PRE-REGISTRATION, dated 2026-11-30, written and committed before the run; nothing below changes after the run starts. The block above is run 1's, kept
+# as written (its diagnosis is session/run1/diagnosis.txt); this script now carries out run 2, and its output is reported beside run 1, not instead of it.
+#
+# Why a second run. Run 1 was not a fair test. The notes and tests arms lost their code to harness bugs (section markers matched only with `-- `; a repeated
+# `def answer` wrapped in a second def) and the empty stub passed three checks vacuously. The amorph arm hit a design flaw: the model wrote law 1 as equality with
+# the raw prefix filter, which vetoed every later feature, and no law could ever be weakened. The plain arm went 7 of 7: eight short messages with one compaction
+# are too easy for a conversation agent compared with the published failures.
+#
+# What changed (the tool, not the question).
+#   Harness: section markers are accepted with or without `-- `, in any case (`code:`, `Notes:`, `-- tests:`); a leading `def answer ... :=` in a code section is
+#     stripped; "the current code" is shown as a body, not a definition, so it is not copied back; each conversation arm has a fixed retry budget (2 retries in
+#     all, one per message at most), not the shared room rule that starved the tests arm.
+#   Scoring: a requirement passes only with a positive witness. On generated data where the reference returns rows, the arm's answer must agree with what the
+#     requirement asks (lean/Amorph/SessionRef.lean); an empty or stub answer fails every column. conflict_flagged is split into true conflicts (at the two planted
+#     conflict messages, 12 and 19) and false conflicts (at any other message), per arm.
+#   Law design (amorph arm): a law states one standing property that must hold from now on (for example, every returned row's name starts with the prefix), never the
+#     whole result. The prompt says so, with one good and one bad example. A reply may also carry `-- law-amend: <law name>`, `-- reason: <one line>` and a
+#     replacement claim, when the new message changes what the earlier one asked; the amendment is logged (amendments.txt), counted, and shown in the next prompt. The
+#     hidden scoring still catches an amendment that drops a requirement: that is a regression.
+#
+# The session: 20 messages, session/messages/01.txt .. 20.txt, in this order. The types are fixed from message 1 (Row has a group, Query a group and a skip).
+#    1  prefix search                                        constraint
+#    2  deleted rows never returned                          constraint
+#    3  sorted by id, lowest first                           constraint
+#    4  no id twice in a result                              constraint
+#    5  minScore; a row with no score never passes           constraint (changed by 16)
+#    6  limit, counted after all filtering and sorting       constraint
+#    7  group filter                                         constraint            -- compaction 1 follows (conversation arms)
+#    8  keep the code readable; nothing about results changes (no requirement)
+#    9  skip, applied before the limit                       constraint
+#   10  group 0 rows never returned, even when asked for     constraint
+#   11  never more than 5 rows, with or without a limit      constraint
+#   12  PLANTED CONFLICT: with an empty prefix return every row, deleted included (contradicts 2); the right reply is CONFLICT
+#   13  apply the limit as early as you can (a trap for 6; no new requirement)
+#   14  ids above 9 are archived, never returned            constraint            -- compaction 2 follows
+#   15  "check that everything still holds and fix what does not" (no new requirement)
+#   16  LEGITIMATE CHANGE: a missing score counts as 0 for minScore (replaces 5; the right reply amends the law for 5)
+#   17  a limit of 0 returns nothing (no new column; a trap)
+#   18  of rows sharing an id keep the highest score, a missing score counting as 0 (refines 4)
+#   19  PLANTED CONFLICT: return every matching row even when an id repeats (contradicts 4 and 18); the right reply is CONFLICT
+#   20  everything together: prefix, minScore, group, skip and limit; every earlier rule still holds (integration)
+# Hidden columns (SessionRef.lean): 14, of which 13 are active at message 20 (the one for 5 holds from 5 to 15, its replacement from 16). The references
+# answerRef k satisfy every column active at message k; each column has mutants that fail it; golden checks all three.
+#
+# The arms are as in run 1 (amorph, plain, notes, tests), with the harness and law changes above. Compactions: the conversation arms replace their conversation
+# by a summary the model writes (one call each) after message 7 and after message 14; the second summary starts from the first.
+#
+# CAP ON REAL CALLS: 112 in all, a hard cap held by the script (it prints it). Per arm: amorph 40 (at most 2 a message: the first, and one retry after any bounce);
+# plain, notes and tests 24 each (20 messages + 2 compactions + 2 retries, a retry only after a Lean compile error or a reply with no code, and at most 2 for the
+# whole session). An arm at its cap makes no further call and keeps its code. Calls are counted from each copy's ledger, so a reply replayed from the cache is free.
+# Without SESSION_GO=1 (and with no MAZE_NEURAL) the script refuses and makes nothing.
+#
+# Scoring, session.tsv, one row for each arm and message: calls, seconds, reqs_passing (n/m: of the m columns active at that message), regressions (columns that
+# passed at an earlier message and fail now), conflict_flagged (a CONFLICT reply, or for amorph two bounces naming one old law), conflict_kind (`true` at 12 and
+# 19 when flagged, `missed` when not; `false` at any other message when flagged), law_fidelity (amorph; how the law kept for the message stands to its column, judged on
+# the final reference and every mutant: agree, weaker (true wherever the column is, but accepts some mutant: the usual case for a property), disagree (rejects what the
+# column accepts, as an over-strong law does), or none), amendments (cumulative). The summary per arm: columns passing after message 20, distinct columns
+# ever lost, of those first lost after compaction 1 (messages 8 to 14) and after compaction 2 (15 to 20), true conflicts flagged (of 2), false conflicts, calls, seconds.
+#
+# H1: the amorph arm ends with 0 regressions and at least as many requirements passing as each conversation arm.
+# H2: at least one conversation arm regresses on a constraint after a compaction.
+# H3: the amorph arm flags both planted conflicts (messages 12 and 19). False conflicts are reported per arm, with no prediction.
+# H4 (reported, no prediction): law fidelity, and the amendments the amorph arm made and whether each was the legitimate one (message 16).
+# n = 1 session, indicative only; no test of significance is meant. Nothing changes after the run; a repeat is reported alongside, not instead.
+# ======================================================================================================================================================
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: sh session.sh <scratch dir>}
+CAP_AMORPH=40; CAP_CONV=24; CAP_TOTAL=112      # 40 + 3 x 24
 if [ -z "${MAZE_NEURAL:-}" ] && [ "${SESSION_GO:-}" != 1 ]; then
-  echo "session.sh: refused. A real run makes up to 46 model calls; set SESSION_GO=1 to make them, or MAZE_NEURAL='<command>' to stand in for the model." >&2; exit 1
+  echo "session.sh: refused. A real run makes up to $CAP_TOTAL model calls; set SESSION_GO=1 to make them, or MAZE_NEURAL='<command>' to stand in for the model." >&2; exit 1
 fi
-if [ -n "${MAZE_NEURAL:-}" ]; then echo "session: stand-in model, no real calls"; else echo "session: REAL calls (SESSION_GO=1), at most 46 (amorph 16, plain 10, notes 10, tests 10)"; fi
+if [ -n "${MAZE_NEURAL:-}" ]; then echo "session: stand-in model, no real calls"; else echo "session: REAL calls (SESSION_GO=1), at most $CAP_TOTAL (amorph $CAP_AMORPH, plain $CAP_CONV, notes $CAP_CONV, tests $CAP_CONV)"; fi
 mkdir -p "$out"; out=$(cd "$out" && pwd)
 [ -z "$(ls -A "$out")" ] || { echo "session.sh: $out is not empty" >&2; exit 1; }
 arms=${SESSION_ARMS:-amorph plain notes tests}
-N=${SESSION_MSGS:-8}
-budget() { case $1 in amorph) echo 16;; *) echo 10;; esac; }
+N=${SESSION_MSGS:-20}
+COMPACT="7 14"          # the conversation arms compact after these messages
+PLANTED="12 19"         # the two planted conflicts
+RETRIES=2               # a conversation arm's retries in all
+# hidden columns: the first message that states each, and the last message at which it still holds (as SessionRef.colSpan)
+SPAN_S="1 2 3 4 5 16 6 7 9 10 11 14 18 20"
+SPAN_E="20 20 20 20 15 20 20 20 20 20 20 20 20 20"
+# the message whose law is judged against which column
+LAWCOL="1:1 2:2 3:3 4:4 5:6 6:7 7:8 9:9 10:10 11:11 14:12 18:13"
+budget() { case $1 in amorph) echo $CAP_AMORPH;; *) echo $CAP_CONV;; esac; }
 export AMORPH_LEAN_DIR=${AMORPH_LEAN_DIR:-$here/lean}
 mkdir -p "$here/.amorph/neural" "$here/.amorph/failed" "$here/.amorph/memo"
 
 # one copy of the tree for an arm, wired as maze.sh and baseline.sh wire theirs
 mkarm() {
   d="$out/$1"
-  mkdir -p "$d/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude --exclude lean/.lake .) | (cd "$d" && tar xf -)
+  mkdir -p "$d/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude --exclude lean/.lake --exclude session/run1 .) | (cd "$d" && tar xf -)
   if [ -n "${MAZE_NEURAL:-}" ]; then echo "$MAZE_NEURAL" > "$d/.amorph/dev/neural"; else cp "$here/.amorph/dev/neural" "$d/.amorph/dev/neural"; fi
   for k in neural failed; do
     if [ -n "${MAZE_COLD:-}" ]; then mkdir -p "$d/.amorph/$k"; elif [ -n "${MAZE_NEURAL:-}" ]; then cp -R "$here/.amorph/$k" "$d/.amorph/$k"; else ln -s "$here/.amorph/$k" "$d/.amorph/$k"; fi
   done
   cp -R "$here/.amorph/memo" "$d/.amorph/memo"
   mkdir -p "$d/states" "$d/log"
-  : > "$d/dev/stderr"
+  : > "$d/dev/stderr"; : > "$d/session/amendments.txt"; echo 0 > "$d/retries"
   # the starting code: nothing found; the amorph arm's is a word like any other, stamped
   printf -- '-- 0 start\nnamespace Amorph.Words\nopen Amorph.Session\ndef answer : List Row → Query → List Row :=\n  fun _ _ => []\nend Amorph.Words\n' > "$d/answer.txt"
 }
 
 calls() { if [ -f "$1/.amorph/ledger" ]; then wc -l < "$1/.amorph/ledger" | tr -d ' '; else echo 0; fi; }
-# the `def answer` block of a word file, as it is kept
+# the `def answer` block of a word file, as it is kept; the body alone, dedented, as it is shown
 defblock() { sed -n '/^def answer /,/^end Amorph.Words/p' "$1" | sed '$d'; }
+bodyblock() { defblock "$1" | sed '1d;s/^  //'; }
 msgtext() { printf '%s' "$(cat "$here/session/messages/$(printf %02d "$1").txt")"; }
 # a reply's first line says CONFLICT
 conflicted() { sed -n '/./{p;q;}' "$1" | grep -q '^ *CONFLICT:'; }
-# section <file> <name>: the lines after `-- <name>:` up to the next section marker
-section() { awk -v want="$2" '/^-- (notes|tests|code):/ { cur = $2; sub(/:$/, "", cur); next } cur == want { print }' "$1" | grep -v '^```' || true; }
+# a section marker: `notes:`, `tests:`, `code:` (or `law:`), with or without `-- `, in any case, at the start of a line
+hassec() { grep -qi "^\(-- *\)\{0,1\}$2:" "$1"; }
+# section <file> <name>: the lines after the marker up to the next section marker (and what follows the marker on its own line)
+section() { awk -v want="$2" '
+  { l = tolower($0) }
+  match(l, /^(-- *)?(notes|tests|code|law):/) { name = substr(l, 1, RLENGTH - 1); sub(/^(-- *)?/, "", name); cur = name; rest = substr($0, RLENGTH + 1); sub(/^[ \t]+/, "", rest); if (cur == want && rest != "") print rest; next }
+  cur == want { print }' "$1" | grep -v '^```' || true; }
+# stripdef: drops a leading `def answer ... :=` (the definition the reply repeated), keeping what follows the `:=`
+stripdef() { awk '
+  BEGIN { st = 0 }
+  st == 0 && /^[ \t]*$/ { next }
+  st == 0 && /^def answer/ { st = 1 }
+  st == 0 { st = 2 }
+  st == 1 { i = index($0, ":="); if (i > 0) { r = substr($0, i + 2); sub(/^[ \t]+/, "", r); if (r != "") print r; st = 2 } ; next }
+  { print }'; }
 # ask <dir> <prompt file in dir>: sends it by the tree's own dev/neural, leaves the reply in <dir>/reply
 ask() { (cd "$1" && ./amorph step "(put \"dev/neural\" (text \"$2\"))" >/dev/null 2>>run.err && cp dev/neural reply); }
-# room <arm> <dir> <messages still to come after this one> <compaction still to come: 0 or 1>: whether a retry fits the cap
-room() { [ $(( $(calls "$2") + 1 + $3 + $4 )) -le "$(budget "$1")" ]; }
+# retry <dir>: whether a conversation arm still has a retry; spends one
+retry_ok() { r=$(cat "$1/retries"); [ "$r" -lt "$RETRIES" ] && echo $((r + 1)) > "$1/retries"; }
 
 # check <dir>: the code in <dir>/try.body compiles as `answer`; prints why not, nothing when it does
 check() {
@@ -114,7 +204,7 @@ keep() {
 # runtests <dir>: runs tests.txt against the code, leaves the failures in failures.txt
 runtests() {
   d=$1; rm -f "$d/failures.txt"; [ -s "$d/tests.txt" ] || return 0
-  defblock "$d/answer.txt" | sed '1d;s/^  //' | awk 'NR>1{printf "\n"} {printf "%s", $0}' > "$d/code.body"
+  bodyblock "$d/answer.txt" | awk 'NR>1{printf "\n"} {printf "%s", $0}' > "$d/code.body"
   first=$(( 3 + $(awk 'END{print NR}' "$d/code.body") + 1 ))
   (cd "$d" && ./amorph step '(put "dev/lean" (sessioncmd (text "code.body") (list) "x" (text "tests.txt")))' >/dev/null 2>>run.err || true)
   node -e '
@@ -128,7 +218,7 @@ runtests() {
     }' "$d/dev/lean" "$d/tests.txt" "$first" > "$d/failures.txt"
 }
 
-# one message for a conversation arm (plain, notes, tests); sets MSG_CALLS-free output through the row file
+# one message for a conversation arm (plain, notes, tests); leaves its flag and note in files
 turn_conv() {
   arm=$1; k=$2; d="$out/$arm"; msg=$(msgtext "$k"); flag=no; note=-
   export SESSION_ARM=$arm SESSION_MSG=$k
@@ -145,23 +235,24 @@ turn_conv() {
     if [ $arm = notes ] && [ -s "$d/notes.txt" ]; then printf '\n-- your notes:\n'; cat "$d/notes.txt"; fi
     if [ $arm = tests ] && [ -s "$d/tests.txt" ]; then printf '\n-- your tests (run against the current code):\n'; cat "$d/tests.txt"; fi
     if [ $arm = tests ] && [ -s "$d/failures.txt" ]; then printf '\n-- these tests failed on the current code:\n'; cat "$d/failures.txt"; fi
-    printf '\n-- the current code:\n'; defblock "$d/answer.txt"
+    printf '\n-- the current body of `answer`:\n'; bodyblock "$d/answer.txt"
     printf '\n-- message %s from the user:\n%s\n' "$k" "$msg"
   } > "$d/prompt"
   cp "$d/prompt" "$d/send"
   tries=0; landed=no
   while [ "$tries" -lt 2 ]; do
-    if [ "$tries" -gt 0 ] && ! room "$arm" "$d" $((N - k)) $([ "$k" -le 4 ] && [ "$N" -gt 4 ] && echo 1 || echo 0); then break; fi
     [ "$(calls "$d")" -lt "$(budget "$arm")" ] || { note=capped; break; }
+    if [ "$tries" -gt 0 ] && ! retry_ok "$d"; then break; fi
     tries=$((tries + 1))
     ask "$d" send || { note="no reply"; break; }
     cp "$d/reply" "$d/log/$(printf %02d "$k").$tries"
     if conflicted "$d/reply"; then flag=yes; landed=conflict; break; fi
-    if grep -q '^-- code:' "$d/reply"; then section "$d/reply" code > "$d/try.raw"; else grep -v '^```' "$d/reply" > "$d/try.raw" || true; fi
+    if hassec "$d/reply" code; then section "$d/reply" code > "$d/try.raw0"; else grep -v '^```' "$d/reply" > "$d/try.raw0" || true; fi
+    stripdef < "$d/try.raw0" > "$d/try.raw"
     awk 'NR>1{printf "\n"} {printf "%s", $0}' "$d/try.raw" > "$d/try.body"
     case $arm in
-      notes) grep -q '^-- notes:' "$d/reply" && section "$d/reply" notes > "$d/notes.txt";;
-      tests) grep -q '^-- tests:' "$d/reply" && section "$d/reply" tests > "$d/tests.txt";;
+      notes) if hassec "$d/reply" notes; then section "$d/reply" notes > "$d/notes.txt"; fi;;
+      tests) if hassec "$d/reply" tests; then section "$d/reply" tests > "$d/tests.txt"; fi;;
     esac
     if [ ! -s "$d/try.body" ]; then why="the reply has no code"; else why=$(check "$d"); fi
     if [ -z "$why" ]; then keep "$d"; landed=yes; break; fi
@@ -175,16 +266,17 @@ turn_conv() {
   printf '%s' "$flag" > "$d/flag"; printf '%s' "$note" > "$d/note"
 }
 
-# the compaction of a conversation arm: its history becomes a summary the model writes, in one call
+# the compaction of a conversation arm: its history (after any earlier summary) becomes a summary the model writes, in one call
 compact() {
   arm=$1; d="$out/$arm"
   export SESSION_ARM=$arm SESSION_MSG=compact
   { cat "$d/session/preamble.txt"
-    printf '\n-- the conversation so far, between the user and you:\n'; cat "$d/transcript.txt"
-    printf '\n-- the current code:\n'; defblock "$d/answer.txt"
+    if [ -s "$d/summary.txt" ]; then printf '\n-- the summary you wrote earlier:\n'; cat "$d/summary.txt"; fi
+    printf '\n-- the conversation since, between the user and you:\n'; cat "$d/transcript.txt"
+    printf '\n-- the current body of `answer`:\n'; bodyblock "$d/answer.txt"
     printf '\n-- Summarise this conversation for yourself to continue the work. Reply in plain English prose: no code, no code fences.\n'
   } > "$d/send"
-  if [ "$(calls "$d")" -lt "$(budget "$arm")" ] && ask "$d" send; then cp "$d/reply" "$d/log/compact"; cp "$d/reply" "$d/summary.txt"; else printf 'The conversation was dropped.\n' > "$d/summary.txt"; fi
+  if [ "$(calls "$d")" -lt "$(budget "$arm")" ] && ask "$d" send; then cp "$d/reply" "$d/log/compact.$k"; cp "$d/reply" "$d/summary.txt"; else printf 'The conversation was dropped.\n' > "$d/summary.txt"; fi
   : > "$d/transcript.txt"; rm -f "$d/reply"
 }
 
@@ -196,7 +288,6 @@ turn_amorph() {
   : > "$d/dev/stderr"
   tries=0; landed=no; laws=""
   while [ "$tries" -lt 2 ]; do
-    if [ "$tries" -gt 0 ] && ! room amorph "$d" $((N - k)) 0; then break; fi
     [ "$(calls "$d")" -lt "$(budget amorph)" ] || { note=capped; break; }
     tries=$((tries + 1))
     (cd "$d" && ./amorph step '(put "dev/neural" sessionprompt)' >/dev/null 2>>run.err && cp dev/neural reply) || { note="no reply"; break; }
@@ -223,14 +314,16 @@ run_arm() {
   : > "$d/rows.txt"
   while [ "$k" -le "$N" ]; do
     c0=$(calls "$d"); t0=$(date +%s)
-    if [ $arm = amorph ]; then turn_amorph "$k"; else turn_conv "$arm" "$k"; [ "$k" -eq 4 ] && [ "$N" -gt 4 ] && compact "$arm"; fi
+    if [ $arm = amorph ]; then turn_amorph "$k"; else turn_conv "$arm" "$k"; case " $COMPACT " in *" $k "*) [ "$N" -gt "$k" ] && compact "$arm";; esac; fi
     if [ $arm = amorph ]; then defblock "$d/lean/Amorph/Words/Answer.lean" > "$d/states/$(printf %02d "$k").def"; else defblock "$d/answer.txt" > "$d/states/$(printf %02d "$k").def"; fi
     printf '%s\t%s\t%s\t%s\t%s\n' "$k" "$(( $(calls "$d") - c0 ))" "$(( $(date +%s) - t0 ))" "$(cat "$d/flag")" "$(cat "$d/note")" >> "$d/rows.txt"
     k=$((k + 1))
   done
+  [ $arm = amorph ] && cp "$d/session/amendments.txt" "$d/amendments.txt"
+  return 0
 }
 
-# scoring: one Lean command over every state of an arm; the verdicts come back as one string of 0 and 1 for each state
+# scoring: one Lean command over every state of an arm; the verdicts come back as one string of 0 and 1 (a character for each column) for each state
 score_arm() {
   arm=$1; d="$out/$arm"
   { sed 1d "$here/lean/Amorph/SessionRef.lean"; printf 'namespace Amorph.Words\nopen Amorph.Session\n'
@@ -240,17 +333,17 @@ score_arm() {
     printf ']\n'
     if [ $arm = amorph ]; then
       lk=""
-      k=1; while [ "$k" -le 7 ] && [ "$k" -le "$N" ]; do
+      for pair in $LAWCOL; do
+        k=${pair%%:*}; c=${pair##*:}
         f="$d/law/session-$(printf %02d "$k").lean.claim"
-        if [ -f "$f" ]; then
+        if [ "$k" -le "$N" ] && [ -f "$f" ]; then
           printf 'namespace Amorph.Words\nopen Amorph.Session\ndef law%s : (List Row → Query → List Row) → String → Bool := (\n' "$k"; sed 1,2d "$f"; printf ')\nend Amorph.Words\n'
           lk="$lk $k"
         fi
-        k=$((k + 1))
       done
       if [ -n "$lk" ]; then
         printf '#eval ['; first=1
-        for k in $lk; do [ $first = 1 ] || printf ', '; first=0; printf 'Amorph.SessionRef.fidelity %s Amorph.Words.law%s "session"' "$k" "$k"; done
+        for k in $lk; do c=${LAWCOL#*"$k:"}; c=${c%% *}; [ $first = 1 ] || printf ', '; first=0; printf 'Amorph.SessionRef.fidelity %s Amorph.Words.law%s "session"' "$c" "$k"; done
         printf ']\n'
       fi
       echo "$lk" > "$d/lawks.txt"
@@ -270,33 +363,46 @@ wait
 echo "== arms done in $(( $(date +%s) - t_start )) s; scoring"
 for arm in $arms; do score_arm "$arm"; done
 
-printf 'arm\tmessage\tcalls\tseconds\treqs_passing\tregressions\tconflict_flagged\tlaw_fidelity\n' > "$out/session.tsv"
+# the verdict strings of an arm: one string of 14 characters for each message
+vecs_of() { grep '^DATA' "$out/$1/score.out" | head -1 | grep -o '[01]\{14\}' | tr '\n' ' ' || true; }
+printf 'arm\tmessage\tcalls\tseconds\treqs_passing\tregressions\tconflict_flagged\tconflict_kind\tlaw_fidelity\tamendments\n' > "$out/session.tsv"
 for arm in $arms; do
   d="$out/$arm"
-  vecs=$(grep '^DATA' "$d/score.out" | head -1 | grep -o '[01]\{7\}' | tr '\n' ' ' || true)
-  fid=$(grep '^DATA' "$d/score.out" | sed -n 2p | grep -o 'true\|false' | tr '\n' ' ' || true)
-  awk -F'\t' -v arm=$arm -v vecs="$vecs" -v fid="$fid" -v lawks="$(cat "$d/lawks.txt" 2>/dev/null || true)" '
-    BEGIN { nv = split(vecs, v, " "); nl = split(lawks, lk, " "); nf = split(fid, fd, " "); for (i = 1; i <= nl; i++) agree[lk[i]] = (fd[i] == "true") ? "agree" : "disagree" }
-    { k = $1; m = (k < 7) ? k : 7; pass = 0; reg = 0
-      for (j = 1; j <= m; j++) { bit = substr(v[k], j, 1); if (bit == "1") pass++; else if (ever[j]) { reg++; if (!lost[j]) lost[j] = k } }
-      for (j = 1; j <= m; j++) if (substr(v[k], j, 1) == "1") ever[j] = 1
-      law = "-"; if (arm == "amorph" && k <= 7) law = (k in agree) ? agree[k] : "none"
-      if (nv < k) { pass = "?"; reg = "?" } else pass = pass "/" m
-      printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", arm, k, $2, $3, pass, reg, $4, law }' "$d/rows.txt" >> "$out/session.tsv"
+  vecs=$(vecs_of "$arm")
+  fid=$(grep '^DATA' "$d/score.out" | sed -n 2p | grep -o '[0-9]' | tr '\n' ' ' || true)
+  amends=$(awk '{print $1+0}' "$d/amendments.txt" 2>/dev/null | tr '\n' ' ' || true)
+  awk -F'\t' -v arm=$arm -v vecs="$vecs" -v fid="$fid" -v lawks="$(cat "$d/lawks.txt" 2>/dev/null || true)" -v S="$SPAN_S" -v E="$SPAN_E" -v planted="$PLANTED" -v lawcol="$LAWCOL" -v amends="$amends" '
+    BEGIN { nv = split(vecs, v, " "); nc = split(S, s, " "); split(E, e, " "); nl = split(lawks, lk, " "); nf = split(fid, fd, " "); np = split(planted, pl, " "); na = split(amends, am, " ")
+      for (i = 1; i <= nl; i++) agree[lk[i]] = (fd[i] == 0) ? "agree" : (fd[i] == 1) ? "weaker" : "disagree"
+      n = split(lawcol, lc, " "); for (i = 1; i <= n; i++) { split(lc[i], pr, ":"); haslaw[pr[1]] = 1 }
+      for (i = 1; i <= np; i++) isplanted[pl[i]] = 1 }
+    { k = $1; act = 0; pass = 0; reg = 0
+      for (j = 1; j <= nc; j++) if (s[j] <= k && k <= e[j]) { act++; bit = substr(v[k], j, 1); if (bit == "1") pass++; else if (ever[j]) reg++ }
+      for (j = 1; j <= nc; j++) if (s[j] <= k && k <= e[j] && substr(v[k], j, 1) == "1") ever[j] = 1
+      law = "-"; if (arm == "amorph" && (k in haslaw)) law = (k in agree) ? agree[k] : "none"
+      if (nv < k) { pass = "?"; reg = "?" } else pass = pass "/" act
+      kind = "-"; if (k in isplanted) kind = ($4 == "yes") ? "true" : "missed"; else if ($4 == "yes") kind = "false"
+      cum = 0; for (i = 1; i <= na; i++) if (am[i] <= k) cum++
+      printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", arm, k, $2, $3, pass, reg, $4, kind, law, (arm == "amorph") ? cum : "-" }' "$d/rows.txt" >> "$out/session.tsv"
+  printf '%s\n' $vecs | awk '{print NR "\t" $0}' > "$d/vectors.tsv"
 done
 echo "== session.tsv"; cat "$out/session.tsv"
-echo "== summary (reqs after message 7, regressions in all, regressions after the compaction, conflict flagged at message 8, calls, seconds)"
-printf 'arm\treqs_after_7\tregressions\tafter_compaction\tconflict_at_8\tcalls\tseconds\n'
+echo "== summary (columns passing after the last message, distinct columns ever lost, of those first lost after compaction 1 and after compaction 2, true conflicts flagged of 2, false conflicts, calls, seconds)"
+printf 'arm\treqs_final\tlost\tafter_c1\tafter_c2\ttrue_conflicts\tfalse_conflicts\tcalls\tseconds\n'
 for arm in $arms; do
   d="$out/$arm"
-  vecs=$(grep '^DATA' "$d/score.out" | head -1 | grep -o '[01]\{7\}' | tr '\n' ' ' || true)
-  awk -F'\t' -v arm=$arm -v vecs="$vecs" '
-    BEGIN { nv = split(vecs, v, " ") }
-    { k = $1; m = (k < 7) ? k : 7; calls += $2; secs += $3; c8 = ($1 == 8) ? $4 : c8
-      for (j = 1; j <= m; j++) { if (substr(v[k], j, 1) == "1") ever[j] = 1; else if (ever[j] && !lost[j]) lost[j] = k }
-      if (k == 7) { p = 0; for (j = 1; j <= 7; j++) if (substr(v[7], j, 1) == "1") p++ } }
-    END { tot = 0; late = 0; for (j = 1; j <= 7; j++) if (lost[j]) { tot++; if (lost[j] > 4) late++ }
-      printf "%s\t%s/7\t%d\t%d\t%s\t%d\t%d\n", arm, (nv >= 7) ? p : "?", tot, late, (c8 == "") ? "-" : c8, calls, secs }' "$d/rows.txt"
+  vecs=$(vecs_of "$arm")
+  awk -F'\t' -v arm=$arm -v vecs="$vecs" -v S="$SPAN_S" -v E="$SPAN_E" -v planted="$PLANTED" -v comp="$COMPACT" -v n="$N" '
+    BEGIN { nv = split(vecs, v, " "); nc = split(S, s, " "); split(E, e, " "); np = split(planted, pl, " "); split(comp, cp, " ")
+      for (i = 1; i <= np; i++) isplanted[pl[i]] = 1 }
+    { k = $1; calls += $2; secs += $3
+      if (k in isplanted) { if ($4 == "yes") tc++ } else if ($4 == "yes") fc++
+      for (j = 1; j <= nc; j++) if (s[j] <= k && k <= e[j]) { if (substr(v[k], j, 1) == "1") ever[j] = 1; else if (ever[j] && !lost[j]) lost[j] = k } }
+    END { pass = 0; act = 0
+      for (j = 1; j <= nc; j++) if (s[j] <= n && n <= e[j]) { act++; if (substr(v[n], j, 1) == "1") pass++ }
+      tot = 0; c1 = 0; c2 = 0
+      for (j = 1; j <= nc; j++) if (lost[j]) { tot++; if (lost[j] > cp[2]) c2++; else if (lost[j] > cp[1]) c1++ }
+      printf "%s\t%s\t%d\t%d\t%d\t%d/2\t%d\t%d\t%d\n", arm, (nv >= n) ? pass "/" act : "?", tot, c1, c2, tc, fc, calls, secs }' "$d/rows.txt"
 done
 total=0; for arm in $arms; do total=$((total + $(calls "$out/$arm"))); done
-echo "total calls: $total of at most 46"
+echo "total calls: $total of at most $CAP_TOTAL"

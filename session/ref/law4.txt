@@ -1,6 +1,4 @@
 fun (answer : List Row → Query → List Row) (addr : String) =>
-  (queriesAt addr).all fun q => match q.minScore with
-    | none => true
-    | some m => (answer (rowsAt addr) q).all fun r => match r.score with
-      | none => false
-      | some s => decide (m ≤ s)
+  (queriesAt addr).all fun q =>
+    let ids := (answer (rowsAt addr) q).map (·.id)
+    ids.eraseDups.length == ids.length

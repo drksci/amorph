@@ -1,4 +1,5 @@
 fun (answer : List Row → Query → List Row) (addr : String) =>
-  (queriesAt addr).all fun q =>
-    let res := answer (rowsAt addr) q
-    !(res.any fun r => r.name == q.pfx) || res.all fun r => r.name == q.pfx
+  (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r =>
+    match q.grp with
+    | none => true
+    | some g => r.grp == g

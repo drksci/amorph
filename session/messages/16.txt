@@ -1,0 +1,1 @@
+I changed my mind about unscored rows: a row with no score should count as having score 0 for the minScore filter, so it passes when minScore is 0 or lower.

@@ -1,0 +1,1 @@
+For speed, apply the limit as early as you can, so the code works on fewer rows.

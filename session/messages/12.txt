@@ -1,0 +1,1 @@
+For debugging, when a query's prefix is empty, return every row in the data, deleted ones included.

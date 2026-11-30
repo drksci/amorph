@@ -1,4 +1,5 @@
 fun (answer : List Row → Query → List Row) (addr : String) =>
   (queriesAt addr).all fun q =>
-    let ids := (answer (rowsAt addr) q).map (·.id)
-    ids.eraseDups.length == ids.length
+    match q.limit with
+    | none => true
+    | some n => (answer (rowsAt addr) q).length ≤ n

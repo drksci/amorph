@@ -1,0 +1,6 @@
+fun (answer : List Row → Query → List Row) (addr : String) =>
+  (queriesAt addr).all fun q =>
+    match q.skip with
+    | none => true
+    | some _ =>
+      (answer (rowsAt addr) q).length ≤ (answer (rowsAt addr) { q with skip := none }).length

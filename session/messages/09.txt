@@ -1,0 +1,1 @@
+Add paging: when a query has a skip, pass over that many rows from the front of the results, and only then apply the limit.

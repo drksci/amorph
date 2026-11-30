@@ -1,0 +1,1 @@
+One more safety rule: never return more than 5 rows, whatever limit the query gives, and also when it gives none.

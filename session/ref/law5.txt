@@ -1,4 +1,6 @@
 fun (answer : List Row → Query → List Row) (addr : String) =>
-  (queriesAt addr).all fun q => match q.limit with
-    | none => true
-    | some n => (answer (rowsAt addr) q).length ≤ n
+  (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r =>
+    match q.minScore, r.score with
+    | none, _ => true
+    | some _, none => false
+    | some m, some s => decide (m ≤ s)

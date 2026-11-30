@@ -1,0 +1,1 @@
+Last check before release: the demo will use a prefix, minScore, group, skip and limit together. Make sure they all work together and that every earlier rule still holds.
