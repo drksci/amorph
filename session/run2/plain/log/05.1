@@ -1,0 +1,1 @@
+fun rows q => ((rows.filter (fun r => !r.deleted && r.name.startsWith q.pfx && (match q.minScore, r.score with | none, _ => true | some _, none => false | some m, some s => decide (m ≤ s)))).mergeSort (fun a b => decide (a.id ≤ b.id))).foldr (fun r acc => match acc with | [] => [r] | x :: _ => if x.id == r.id then acc else r :: acc) []

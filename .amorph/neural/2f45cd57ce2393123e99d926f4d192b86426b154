@@ -1,0 +1,1 @@
+CONFLICT: the earlier request that the survivors are de-duplicated by id, with duplicate ids removed, since keeping every row with a repeated id contradicts it and the later rule that the highest-scoring duplicate is kept.

@@ -1,0 +1,3 @@
+-- message 06: And the limit: when a query has a limit, return at most that many rows, counted after all the filtering and sorting is done.
+-- law: at-most-limit-rows
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => match q.limit with | none => true | some k => decide ((answer (rowsAt addr) q).length ≤ k)

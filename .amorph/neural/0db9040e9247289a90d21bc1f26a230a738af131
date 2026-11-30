@@ -1,0 +1,1 @@
+CONFLICT: the earlier unique-ids rule, where the first sorted row wins among rows sharing an id. Keeping the highest-scoring row instead would pick a different row for the same id, so the two rules disagree.

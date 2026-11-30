@@ -1,0 +1,3 @@
+-- message 03: Results should always come back sorted by id, lowest first.
+-- law: sorted-by-id-ascending
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => ((answer (rowsAt addr) q).zip (answer (rowsAt addr) q).tail).all fun p => decide (p.1.id ≤ p.2.id)

@@ -1,0 +1,1 @@
+CONFLICT: the earlier requirement that the limit is applied last, after filtering, sorting, de-duplication, and skipping, since applying it early would take the wrong rows from the unfiltered, unsorted list.

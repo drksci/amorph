@@ -1,0 +1,8 @@
+tests:
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "banana", deleted := false, score := none, grp := 0 }, { id := 3, name := "apricot", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [1, 3]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "banana", deleted := false, score := none, grp := 0 }] { pfx := "", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [1, 2]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }] { pfx := "pp", minScore := none, limit := none, grp := none, skip := none }).isEmpty
+#eval (answer [{ id := 1, name := "apple", deleted := true, score := none, grp := 0 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).isEmpty
+#eval (answer [{ id := 1, name := "apple", deleted := true, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [2]
+code:
+fun rows q => rows.filter (fun r => !r.deleted && r.name.startsWith q.pfx)

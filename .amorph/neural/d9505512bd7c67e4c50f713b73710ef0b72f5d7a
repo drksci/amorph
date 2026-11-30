@@ -1,0 +1,1 @@
+CONFLICT: the group filter request (rows must belong to the query's group when one is given) contradicts this, because a query for group 0 would need group 0 rows, which must now never be returned.

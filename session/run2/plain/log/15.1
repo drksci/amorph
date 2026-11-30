@@ -1,0 +1,27 @@
+fun rows q =>
+  let res := dedupById (sortById (rows.filter (keep q)))
+  capFive (limitBy q.limit (skipBy q.skip res))
+where
+  keep (q : Query) (r : Row) : Bool :=
+    !r.deleted && decide (r.id ≤ 9) && r.name.startsWith q.pfx && scoreOk q.minScore r.score && grpOk q.grp r.grp
+  scoreOk : Option Int → Option Int → Bool
+    | none, _ => true
+    | some _, none => false
+    | some m, some s => decide (m ≤ s)
+  grpOk : Option Nat → Nat → Bool
+    | none, _ => true
+    | some g, x => decide (g = x)
+  sortById (l : List Row) : List Row :=
+    l.mergeSort (fun a b => decide (a.id ≤ b.id))
+  dedupById (l : List Row) : List Row :=
+    l.foldr (fun r acc => match acc with
+      | [] => [r]
+      | x :: _ => if x.id == r.id then acc else r :: acc) []
+  skipBy : Option Nat → List Row → List Row
+    | none, l => l
+    | some k, l => l.drop k
+  limitBy : Option Nat → List Row → List Row
+    | none, l => l
+    | some n, l => l.take n
+  capFive (l : List Row) : List Row :=
+    l.take 5

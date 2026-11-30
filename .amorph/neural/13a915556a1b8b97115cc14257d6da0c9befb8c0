@@ -1,0 +1,1 @@
+CONFLICT: Request 2 says deleted rows are never returned, but this request says that when the prefix is empty, deleted rows must be returned too.

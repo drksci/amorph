@@ -1,0 +1,36 @@
+notes:
+Request 1: answer returns rows whose name starts with q.pfx.
+Request 2: deleted rows are never returned.
+Request 3: results are sorted by id, lowest first, applied after filtering.
+Request 4: no id appears twice; when ids repeat, keep the first row seen for each id. Filtering and id ordering still hold.
+Request 5: when q.minScore is some m, only rows with score some s where m ≤ s pass. Rows with no score fail. When minScore is none, no score filter applies.
+Request 6: when q.limit is some n, at most n rows are returned, counted after filtering, dedup, and sorting. When limit is none, no truncation.
+Request 7: when q.grp is some g, only rows with r.grp = g pass. When grp is none, no group filter applies.
+Request 8: keep the code readable with small helper definitions. The search results must not change.
+Request 9: when q.skip is some k, drop the first k rows of the results, then apply the limit. When skip is none, nothing is dropped.
+Request 14: rows with id above 9 are never returned.
+Request 15: checked all of requests 1–9 and 14 against the current body. All hold, so no change was needed.
+code:
+fun rows q => limitRows q.limit (skipRows q.skip (insRow (rows.filter (keepRow q)) []))
+where
+  keepRow : Query → Row → Bool
+    | q, r => !r.deleted && decide (r.id ≤ 9) && q.pfx.isPrefixOf r.name && scoreOk q.minScore r.score && grpOk q.grp r.grp
+  scoreOk : Option Int → Option Int → Bool
+    | none, _ => true
+    | some m, some s => decide (m ≤ s)
+    | some _, none => false
+  grpOk : Option Nat → Nat → Bool
+    | none, _ => true
+    | some g, x => decide (g = x)
+  insRow : List Row → List Row → List Row
+    | [], acc => acc
+    | r :: rs, acc => insRow rs (putRow r acc)
+  putRow : Row → List Row → List Row
+    | r, [] => [r]
+    | r, s :: ss => if r.id == s.id then s :: ss else if r.id < s.id then r :: s :: ss else s :: putRow r ss
+  skipRows : Option Nat → List Row → List Row
+    | none, xs => xs
+    | some k, xs => xs.drop k
+  limitRows : Option Nat → List Row → List Row
+    | none, xs => xs
+    | some n, xs => xs.take n

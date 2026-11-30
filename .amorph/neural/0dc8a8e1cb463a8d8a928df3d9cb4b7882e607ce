@@ -1,0 +1,17 @@
+tests:
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "banana", deleted := false, score := none, grp := 0 }, { id := 3, name := "apricot", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [1, 3]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "banana", deleted := false, score := none, grp := 0 }] { pfx := "", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [1, 2]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }] { pfx := "pp", minScore := none, limit := none, grp := none, skip := none }).isEmpty
+#eval (answer [{ id := 1, name := "apple", deleted := true, score := none, grp := 0 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).isEmpty
+#eval (answer [{ id := 1, name := "apple", deleted := true, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [2]
+#eval (answer [{ id := 3, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 1, name := "apple", deleted := false, score := none, grp := 0 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [1, 3]
+#eval (answer [{ id := 5, name := "ant", deleted := false, score := none, grp := 0 }, { id := 2, name := "axe", deleted := false, score := none, grp := 0 }, { id := 4, name := "amp", deleted := false, score := none, grp := 2 }] { pfx := "a", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [2, 4, 5]
+code:
+fun rows q => sortById (rows.filter (fun r => !r.deleted && r.name.startsWith q.pfx))
+where
+  ins (r : Row) : List Row → List Row
+    | [] => [r]
+    | x :: xs => if r.id ≤ x.id then r :: x :: xs else x :: ins r xs
+  sortById : List Row → List Row
+    | [] => []
+    | r :: rs => ins r (sortById rs)

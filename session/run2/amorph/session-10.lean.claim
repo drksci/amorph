@@ -1,0 +1,3 @@
+-- message 10: Rows in group 0 are internal. They must never be returned, even when a query asks for group 0.
+-- law: no-group-zero-rows-returned
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r => decide (r.grp ≠ 0)

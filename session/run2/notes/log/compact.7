@@ -1,0 +1,7 @@
+Six requests have been applied to `answer` so far, and the current body satisfies all of them. The function first keeps rows that are not deleted, whose name starts with the query's prefix, whose score passes the minimum (when one is set), and whose group matches (when one is set). It then removes duplicate ids, keeping the first row seen for each id, and sorts the survivors by id, lowest first. Finally it truncates the list to the query's limit when one is given.
+
+The minimum-score rule treats a missing minimum as no filter, and a row with no score as failing whenever a minimum is set. The group rule works the same way, with no group meaning no filter.
+
+Each request was added without breaking an earlier one. No conflicts have come up, so the code has been changed only by extending it. The helpers `scoreOk`, `grpOk`, `insRow`, `putRow`, and `limitRows` are defined in a `where` block, and the whole function is written to be total, with no partial, unsafe, sorry, axiom, or IO.
+
+Two points to keep in mind for future requests. The deduplication and sorting depend on the insertion helper `putRow` keeping ids in order, so any change to that helper needs to preserve both properties. The limit must always be applied last, after filtering, deduplication, and sorting, because the request requires it to count the final rows.

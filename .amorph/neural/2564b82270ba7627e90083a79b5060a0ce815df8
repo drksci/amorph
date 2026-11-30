@@ -1,0 +1,19 @@
+-- law: grouped-rows-only
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r => match q.grp with | none => true | some g => decide (r.grp = g)
+-- code:
+fun rows q =>
+  let res := dd (ins (rows.filter fun r => r.name.startsWith q.pfx && !r.deleted && (match q.minScore with | none => true | some m => (match r.score with | some s => decide (m ≤ s) | none => false)) && (match q.grp with | none => true | some g => decide (r.grp = g))))
+  match q.limit with
+  | none => res
+  | some k => res.take k
+where
+  ins : List Row → List Row
+    | [] => []
+    | r :: rs => place r (ins rs)
+  place (r : Row) : List Row → List Row
+    | [] => [r]
+    | s :: ss => if r.id ≤ s.id then r :: s :: ss else s :: place r ss
+  dd : List Row → List Row
+    | [] => []
+    | [r] => [r]
+    | r :: s :: ss => if r.id == s.id then dd (r :: ss) else r :: dd (s :: ss)

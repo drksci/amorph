@@ -1,0 +1,3 @@
+-- message 07: Rows now have a group, and a query may name one: when a query has a group, return only the rows that are in that group.
+-- law: grouped-rows-only
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r => match q.grp with | none => true | some g => decide (r.grp = g)

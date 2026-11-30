@@ -1,0 +1,14 @@
+notes:
+Request 1: answer returns the rows whose name starts with the query's prefix (q.pfx). No other filtering yet.
+Request 2: deleted rows are never returned, whatever the query says. Rows with deleted = true are excluded.
+Request 3: results are sorted by id, lowest first. Sorting is applied after filtering.
+Request 4: no id may appear twice in a result. When ids repeat, keep one row per id. Filtering and id ordering still hold.
+code:
+fun rows q => insRow (rows.filter (fun r => !r.deleted && q.pfx.isPrefixOf r.name)) []
+where
+  insRow : List Row → List Row → List Row
+    | [], acc => acc
+    | r :: rs, acc => insRow rs (putRow r acc)
+  putRow : Row → List Row → List Row
+    | r, [] => [r]
+    | r, s :: ss => if r.id == s.id then s :: ss else if r.id < s.id then r :: s :: ss else s :: putRow r ss

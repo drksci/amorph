@@ -1,0 +1,1 @@
+CONFLICT: the sixth request (group filter keeps only rows in the requested group), which the test `grp := some 0` expecting `[1]` requires returning group 0 rows, but this request forbids returning any group 0 row.

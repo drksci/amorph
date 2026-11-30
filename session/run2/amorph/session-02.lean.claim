@@ -1,0 +1,3 @@
+-- message 02: Rows that have been deleted must never be returned, whatever the query says.
+-- law: no-deleted-rows-returned
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r => !r.deleted

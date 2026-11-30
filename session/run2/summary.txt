@@ -1,0 +1,7 @@
+== summary (columns passing after the last message, distinct columns ever lost, of those first lost after compaction 1 and after compaction 2, true conflicts flagged of 2, false conflicts, calls, seconds)
+arm	reqs_final	lost	after_c1	after_c2	true_conflicts	false_conflicts	calls	seconds
+amorph	12/13	0	0	0	2/2	1	21	222
+plain	9/13	0	0	0	2/2	3	22	179
+notes	8/13	0	0	0	2/2	5	24	197
+tests	9/13	0	0	0	2/2	4	22	300
+total calls: 89 of at most 112

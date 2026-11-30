@@ -1,0 +1,1 @@
+CONFLICT: the sixth request (a limit caps the results after filtering and sorting) and the paging request (skip passes over rows from the front of the sorted results, and only then the limit applies). Applying the limit before sorting or deduplication would cap the wrong rows and change which results are returned.

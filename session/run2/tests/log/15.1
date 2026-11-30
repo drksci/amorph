@@ -1,0 +1,63 @@
+-- tests:
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "banana", deleted := false, score := none, grp := 0 }, { id := 3, name := "apricot", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [1, 3]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "banana", deleted := false, score := none, grp := 0 }] { pfx := "", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [1, 2]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }] { pfx := "pp", minScore := none, limit := none, grp := none, skip := none }).isEmpty
+#eval (answer [{ id := 1, name := "apple", deleted := true, score := none, grp := 0 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).isEmpty
+#eval (answer [{ id := 1, name := "apple", deleted := true, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [2]
+#eval (answer [{ id := 3, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 1, name := "apple", deleted := false, score := none, grp := 0 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [1, 3]
+#eval (answer [{ id := 5, name := "ant", deleted := false, score := none, grp := 0 }, { id := 2, name := "axe", deleted := false, score := none, grp := 0 }, { id := 4, name := "amp", deleted := false, score := none, grp := 2 }] { pfx := "a", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [2, 4, 5]
+#eval (answer [{ id := 2, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 2, name := "apple", deleted := false, score := none, grp := 0 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [2]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 1, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 3, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [1, 3]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := some 10, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := some 3, grp := 1 }, { id := 3, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := some 5, limit := none, grp := none, skip := none }).map (·.id) == [1]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := some 10, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := some 3, grp := 1 }, { id := 3, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [1, 2, 3]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := some 3, grp := 0 }] { pfx := "ap", minScore := some 3, limit := none, grp := none, skip := none }).map (·.id) == [1]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := some (-1), grp := 0 }] { pfx := "ap", minScore := some (-2), limit := none, grp := none, skip := none }).map (·.id) == [1]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }] { pfx := "ap", minScore := some (-100), limit := none, grp := none, skip := none }).isEmpty
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 3, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := some 2, grp := none, skip := none }).map (·.id) == [1, 2]
+#eval (answer [{ id := 3, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := some 1, grp := none, skip := none }).map (·.id) == [1]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 3, name := "apricot", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := some 10, grp := none, skip := none }).map (·.id) == [1, 3]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }] { pfx := "ap", minScore := none, limit := some 0, grp := none, skip := none }).isEmpty
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 3, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := some 1, skip := none }).map (·.id) == [2, 3]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 3, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := some 0, skip := none }).map (·.id) == [1]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := some 3, skip := none }).isEmpty
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 3, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := some 1 }).map (·.id) == [2, 3]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 3, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := some 1, grp := none, skip := some 1 }).map (·.id) == [2]
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 3, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := some 5 }).isEmpty
+#eval (answer [{ id := 1, name := "apple", deleted := false, score := none, grp := 0 }, { id := 2, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 3, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := some 0 }).map (·.id) == [1, 2, 3]
+#eval (answer [{ id := 1, name := "a", deleted := false, score := none, grp := 0 }, { id := 2, name := "ab", deleted := false, score := none, grp := 0 }, { id := 3, name := "ac", deleted := false, score := none, grp := 0 }, { id := 4, name := "ad", deleted := false, score := none, grp := 0 }, { id := 5, name := "ae", deleted := false, score := none, grp := 0 }, { id := 6, name := "af", deleted := false, score := none, grp := 0 }] { pfx := "a", minScore := none, limit := none, grp := none, skip := none }).length == 5
+#eval (answer [{ id := 9, name := "apple", deleted := false, score := none, grp := 0 }, { id := 10, name := "apricot", deleted := false, score := none, grp := 1 }, { id := 11, name := "april", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).map (·.id) == [9]
+#eval (answer [{ id := 10, name := "apricot", deleted := false, score := none, grp := 1 }] { pfx := "ap", minScore := none, limit := none, grp := none, skip := none }).isEmpty
+
+-- code:
+fun rows q => capFive (limitTo q.limit (skipTo q.skip (dedup none (sortById (rows.filter (keep q))))))
+where
+  keep (q : Query) (r : Row) : Bool :=
+    isLive r && notArchived r && matchesPfx q.pfx r && scoreOk q.minScore r && grpOk q.grp r
+  isLive (r : Row) : Bool := !r.deleted
+  notArchived (r : Row) : Bool := decide (r.id ≤ 9)
+  matchesPfx (p : String) (r : Row) : Bool := r.name.startsWith p
+  scoreOk (m : Option Int) (r : Row) : Bool :=
+    match m, r.score with
+    | none, _ => true
+    | some _, none => false
+    | some k, some s => decide (k ≤ s)
+  grpOk (g : Option Nat) (r : Row) : Bool :=
+    match g with
+    | none => true
+    | some k => decide (r.grp = k)
+  ins (r : Row) : List Row → List Row
+    | [] => [r]
+    | x :: xs => if r.id ≤ x.id then r :: x :: xs else x :: ins r xs
+  sortById : List Row → List Row
+    | [] => []
+    | r :: rs => ins r (sortById rs)
+  dedup (last : Option Nat) : List Row → List Row
+    | [] => []
+    | r :: rs => if last == some r.id then dedup last rs else r :: dedup (some r.id) rs
+  skipTo : Option Nat → List Row → List Row
+    | none, xs => xs
+    | some n, xs => xs.drop n
+  limitTo : Option Nat → List Row → List Row
+    | none, xs => xs
+    | some n, xs => xs.take n
+  capFive (xs : List Row) : List Row := xs.take 5

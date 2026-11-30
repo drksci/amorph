@@ -1,0 +1,3 @@
+-- message 01: I'm building a small record search. Please write it so that a search returns the rows whose name starts with the query's prefix.
+-- law: every-result-name-starts-with-prefix
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r => r.name.startsWith q.pfx

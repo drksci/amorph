@@ -1,0 +1,1 @@
+16 law/session-05.lean.claim | message 16 makes an unscored row count as score 0, so it now passes a minScore of 0 or lower.

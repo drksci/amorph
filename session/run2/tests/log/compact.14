@@ -1,0 +1,7 @@
+The `answer` function is a pipeline that filters rows, sorts them by id, removes duplicate ids (keeping the first in sorted order), skips the leading `skip` rows, applies the `limit`, and finally caps the output at five rows. The filter keeps only live rows, rows with id 9 or below, rows whose name starts with the prefix, rows that meet the minimum score (dropping unscored rows when a minimum is set), and rows in the requested group. Helper definitions sit in a `where` block, one per step, and the code is unchanged from the last accepted request.
+
+The accepted requests so far are: prefix matching, deleted rows never returned, sorting by id, unique ids with the first sorted row winning, the minimum score rule, limit and group filtering, paging with `skip` applied before `limit`, a hard cap of five rows, and archiving of rows with id above 9. The archive rule was the most recent change, and its test cases were added to the list.
+
+Three requests were refused with CONFLICT lines and the code was left alone. Hiding group 0 rows contradicts the group filter, since a query for group 0 must return them. Returning deleted rows for an empty prefix contradicts the rule that deleted rows are never returned. Applying the limit early contradicts the limit and paging rules, because it would cap the wrong rows.
+
+One loose end: the existing test that queries group 0 and expects `[1]` conflicts with the refused group 0 rule. It still passes against the current code, and it should stay as long as the group filter behaviour stands.

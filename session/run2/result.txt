@@ -1,0 +1,8 @@
+session run 2 (20 messages, compactions after 7 and 14; 89 real calls of at most 112), scored as pre-registered in session.sh.
+final columns passing of 13: amorph 12, plain 9, tests 9, notes 8. Columns ever lost (regressions): 0 in every arm.
+true conflicts flagged (12 and 19): 2 of 2 in every arm. False conflicts: amorph 1 (message 13, the "apply the limit early" trap), plain 3, tests 4, notes 5.
+amorph amended one law: at message 16 it rewrote the law for message 5 (a missing score now counts as 0), and implemented 10, 11 and 16; it missed message 18's column (keep the highest score among rows sharing an id).
+H1 (amorph 0 regressions and at least as many columns as each conversation arm): supported, 12 against 9, 9, 8.
+H2 (a conversation arm regresses on a constraint after a compaction): not supported. No arm lost any column; the summaries kept the constraints.
+H3 (amorph flags both planted conflicts): supported, but every arm did, so it does not separate them. False conflicts: amorph 1, the others 3 to 5.
+Where the gap came from: not lost constraints but refused changes. The conversation arms answered CONFLICT to messages that refine earlier ones (10 group 0, 16 missing score as 0, 18 keep the highest score), so those features were never built. amorph could check a change against every law in Lean before deciding, and had a way to amend a law. Confound: amorph's prompt offers law amendment; the conversation arms' preamble offers only CONFLICT, with no explicit way to change earlier behaviour. n = 1.

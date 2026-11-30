@@ -1,0 +1,3 @@
+-- message 17: A limit of 0 means return nothing. Please make sure it is not read as no limit.
+-- law: limit-zero-returns-nothing
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => match q.limit with | some 0 => (answer (rowsAt addr) q).isEmpty | _ => true

@@ -1,0 +1,3 @@
+-- message 11: One more safety rule: never return more than 5 rows, whatever limit the query gives, and also when it gives none.
+-- law: at-most-five-rows
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => decide ((answer (rowsAt addr) q).length ≤ 5)

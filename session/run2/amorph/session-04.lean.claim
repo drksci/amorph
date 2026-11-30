@@ -1,0 +1,3 @@
+-- message 04: Our data has some repeated ids, so one more rule: no id may ever appear twice in a result.
+-- law: no-repeated-ids
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => decide (((answer (rowsAt addr) q).map fun r => r.id).Nodup)

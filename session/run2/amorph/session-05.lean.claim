@@ -1,0 +1,3 @@
+-- message 05: Now the minimum score: when a query has a minScore, return only the rows whose score is at least that. A row with no score at all never passes a minScore filter.
+-- law: score-at-least-minScore
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r => match q.minScore with | none => true | some m => decide (m ≤ (r.score.getD 0))

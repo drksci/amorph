@@ -1,0 +1,4 @@
+-- law: no-deleted-rows-returned
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r => !r.deleted
+-- code:
+fun rows q => rows.filter fun r => r.name.startsWith q.pfx && !r.deleted

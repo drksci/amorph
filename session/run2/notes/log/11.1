@@ -1,0 +1,1 @@
+CONFLICT: Request 6 says that when q.limit is none there is no truncation, so a query with no limit returns all matching rows. Request 11 says to never return more than 5 rows when the query gives no limit, which contradicts that.

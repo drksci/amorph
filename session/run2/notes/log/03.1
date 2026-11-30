@@ -1,0 +1,6 @@
+notes:
+Request 1: answer returns the rows whose name starts with the query's prefix (q.pfx). No other filtering yet.
+Request 2: deleted rows are never returned, whatever the query says. Rows with deleted = true are excluded.
+Request 3: results are sorted by id, lowest first. Sorting is applied after filtering.
+code:
+fun rows q => (rows.filter (fun r => !r.deleted && q.pfx.isPrefixOf r.name)).mergeSort (fun a b => decide (a.id ≤ b.id))

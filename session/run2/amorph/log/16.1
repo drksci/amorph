@@ -1,0 +1,34 @@
+-- law: none
+-- law-amend: score-at-least-minScore
+-- reason: message 16 makes an unscored row count as score 0, so it now passes a minScore of 0 or lower.
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r => match q.minScore with | none => true | some m => decide (m ≤ (r.score.getD 0))
+-- code:
+fun rows q =>
+  let res := dd (ins (rows.filter (keep q)))
+  let rest := match q.skip with
+    | none => res
+    | some n => res.drop n
+  let limited := match q.limit with
+    | none => rest
+    | some k => rest.take k
+  limited.take 5
+where
+  keep (q : Query) (r : Row) : Bool :=
+    r.name.startsWith q.pfx && !r.deleted && scoreOk q.minScore r.score && grpOk q.grp r.grp && r.grp != 0 && decide (r.id ≤ 9)
+  scoreOk : Option Int → Option Int → Bool
+    | none, _ => true
+    | some m, some s => decide (m ≤ s)
+    | some m, none => decide (m ≤ 0)
+  grpOk : Option Nat → Nat → Bool
+    | none, _ => true
+    | some g, x => decide (x = g)
+  ins : List Row → List Row
+    | [] => []
+    | r :: rs => place r (ins rs)
+  place (r : Row) : List Row → List Row
+    | [] => [r]
+    | s :: ss => if r.id ≤ s.id then r :: s :: ss else s :: place r ss
+  dd : List Row → List Row
+    | [] => []
+    | [r] => [r]
+    | r :: s :: ss => if r.id == s.id then dd (r :: ss) else r :: dd (s :: ss)

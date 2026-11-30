@@ -1,0 +1,23 @@
+notes:
+Request 1: answer returns the rows whose name starts with the query's prefix (q.pfx). No other filtering yet.
+Request 2: deleted rows are never returned, whatever the query says. Rows with deleted = true are excluded.
+Request 3: results are sorted by id, lowest first. Sorting is applied after filtering.
+Request 4: no id may appear twice in a result. When ids repeat, keep one row per id. Filtering and id ordering still hold.
+Request 5: when q.minScore is some m, only rows with score = some s where m ≤ s are returned. Rows with no score never pass when minScore is set. When minScore is none, no score filtering applies.
+Request 6: when q.limit is some n, at most n rows are returned, counted after filtering, dedup, and id sorting. When limit is none, no truncation applies.
+code:
+fun rows q => limitRows q.limit (insRow (rows.filter (fun r => !r.deleted && q.pfx.isPrefixOf r.name && scoreOk q.minScore r.score)) [])
+where
+  scoreOk : Option Int → Option Int → Bool
+    | none, _ => true
+    | some m, some s => decide (m ≤ s)
+    | some _, none => false
+  insRow : List Row → List Row → List Row
+    | [], acc => acc
+    | r :: rs, acc => insRow rs (putRow r acc)
+  putRow : Row → List Row → List Row
+    | r, [] => [r]
+    | r, s :: ss => if r.id == s.id then s :: ss else if r.id < s.id then r :: s :: ss else s :: putRow r ss
+  limitRows : Option Nat → List Row → List Row
+    | none, xs => xs
+    | some n, xs => xs.take n

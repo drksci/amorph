@@ -1,0 +1,3 @@
+-- message 14: Rows with an id above 9 are archived: they must never be returned.
+-- law: no-archived-rows-returned
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all fun q => (answer (rowsAt addr) q).all fun r => decide (r.id ≤ 9)

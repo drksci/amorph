@@ -1,0 +1,1 @@
+CONFLICT: the earlier minimum score rule, which drops unscored rows whenever a minimum is set. Treating unscored rows as score 0 would keep them when minScore is 0 or lower, so the two rules disagree for those values.
