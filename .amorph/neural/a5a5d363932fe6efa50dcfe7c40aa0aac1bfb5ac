@@ -1,0 +1,24 @@
+fun s t xs see =>
+  let ok := fun p => (see p).filter (fun d => !(xs.contains (stepP p d)))
+  search 64 [[s]] [s] t ok
+where
+  stepP (p : Nat × Nat) (d : Nat) : Nat × Nat :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  grow (ok : Nat × Nat → List Nat) (acc : List (List (Nat × Nat)) × List (Nat × Nat)) (path : List (Nat × Nat)) : List (List (Nat × Nat)) × List (Nat × Nat) :=
+    match path with
+    | [] => acc
+    | p :: _ => (ok p).foldl (fun a d => if a.2.contains (stepP p d) then a else ((stepP p d :: path) :: a.1, stepP p d :: a.2)) acc
+  search : Nat → List (List (Nat × Nat)) → List (Nat × Nat) → Nat × Nat → (Nat × Nat → List Nat) → Option (List (Nat × Nat))
+    | 0, _, _, _, _ => none
+    | n + 1, frontier, seen, t, ok =>
+      match frontier.find? (fun pa => pa.head? == some t) with
+      | some pa => some pa.reverse
+      | none =>
+        if frontier.isEmpty then none
+        else
+          let r := frontier.foldl (grow ok) ([], seen)
+          search n r.1 r.2 t ok

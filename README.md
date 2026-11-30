@@ -91,6 +91,19 @@ Pre-registered in the header of `study.sh` and committed before the run. A tree 
 
 H1 (evolved solves more) is not supported: every arm solved every task, so the measure was at its ceiling. H2 (fewer calls and seconds at equal solves) is not supported either: the evolved arm tied the plain loop. The evolved arm called a grown word in 2 of 6 replies (errand and checkpoint, both over pathBetween), and there it wrote much less: checkpoint in 122 characters, against 910 and 1,084. In the other 4 it wrote its own breadth-first search, as the other arms did. 43 calls in all; the replies, results and frozen library are in `study/run1`.
 
+Run 2 asked whether showing only signatures was why reuse was low. The same frozen library, evolved arm only, with each signature followed by its one-line task description, the 6 cells run at once (72 s wall, against 153 s for run 1's evolved arm one cell at a time):
+
+| task | run 1 | run 2 |
+|---|---|---|
+| errand | pathBetween, 456 chars | none, 2,950 chars in 2 calls |
+| avoidSet | none, 1,778 | none, 1,095 |
+| farthestCell | none, 531 | distMap, 87 |
+| withinSteps | none, 647 | spread, 749 |
+| checkpoint | pathBetween, 122 | joinPaths and pathBetween, 130 |
+| sweep | none, 1,251 | deadEndCells, joinPaths, pathToNearest and regionSize, 526 |
+
+With descriptions, 4 of 6 replies called grown words, against 2 of 6, and where a reply leaned on several words it was much shorter (farthestCell 6 times, sweep 2.4 times). Solves were still 6 of 6 and calls 7, so the totals did not move: 5,537 characters against 4,785, the difference being one errand that wrote its own search and needed a second call. Descriptions raise reuse; reuse does not yet change the outcome on these tasks.
+
 What it means: on tasks a model can already write in one reply, a library saves some typing and nothing else. Any advantage has to be shown on tasks past what one reply can do, or where reuse is forced.
 
 ### Not yet shown
@@ -213,7 +226,7 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `fold.am` | `57ace5b` | fold: a list reduced from the left: (fold f start list). |
 | `forget.am` | `9214dab` | forget: the reflex that removes learned words, once a turn from act. A word goes when it has strength 0 (below 2 when fatigue is high), is read by no solved task's law, is named by no term in working memory, is not innate (the words turn names, and the words those name, closed by refs), and is read by no other word. The structural laws read every word, so only the laws of solved tasks count as holding one. The cheap tests go first, and each later one runs only on what is left. |
 | `goal.am` | `98971d8` | goal: the cell a walker in maze m is looking for, from the hash of its seed. Never the start: a goal that would fall on (0 0) is the top right corner. |
-| `golden.sh` | `24b1541` | golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else. |
+| `golden.sh` | `e7836b8` | golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else. |
 | `greptide/curiosity.am` | `083d35c` | greptide/curiosity: a level the tree feels (learned words no landed term has fired). Written by the feel reflex, decays by half each turn, never by a reply. |
 | `greptide/energy.am` | `886a689` | greptide/energy: the only clock. Each reply term costs the nodes of its own code (a word is one node), a solved task restores 100, it starts at 1000 and never passes it. Written by act and solve, never by a reply. |
 | `greptide/fatigue.am` | `9d1dd8e` | greptide/fatigue: a level the tree feels (bytes of learned words). Written by the feel reflex, decays by half each turn, never by a reply. |
@@ -252,7 +265,7 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `leanprompt.am` | `bbcc9d7` | leanprompt: what is put to dev/neural while a Lean task is open. The task, the few Lean lines a reply needs (the walker's type and what it can see), the signature of each word learned so far, and what bounced last turn. The reply is a Lean body. |
 | `leansealed.am` | `cf6ee45` | leansealed: one string made of every learned Lean word and every Lean law, each as its path, a line break and its text, sorted by path. Its address is what lean/checked must say (law/lean-words-checked), so any change to a word or a claim that leanact did not make is seen. |
 | `leanseq.am` | `b0f9968` | leanseq: the numbers below n, in order: (leanseq 3) is (0 1 2). |
-| `leansigs.am` | `b72e993` | leansigs: what a prompt shows of the words learned so far: the `def <name> : <type> :=` line of each, one per line, in the order they were learned. Empty when dev/library says off. |
+| `leansigs.am` | `a187fca` | leansigs: what a prompt shows of the words learned so far: the `def <name> : <type> :=` line of each, one per line, in the order they were learned, and under it, when a law law/<name>.lean.claim exists, a Lean comment line "  -- <description>": the first comment line of that file (the task text) without its leading "maze/<name>.lean.claim: " prefix. Empty when dev/library says off. |
 | `leantasks.am` | `02ec723` | leantasks: the open Lean tasks, task/<name>.lean.claim. Their claim is a Lean expression the REPL checks, not a term, so solve leaves them to leanact. |
 | `leantop.am` | `7da6f72` | leantop: the Lean definition a reply makes for task p, in namespace Amorph.Words with Amorph.Maze and Amorph.Tasks open so their short names work: `def <name> : <type> :=` and the reply indented under it. |
 | `leanword.am` | `4206efc` | leanword: where a Lean word is kept: (leanword "route") is "lean/Amorph/Words/Route.lean". |
@@ -321,7 +334,7 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `prompt.am` | `110bddd` | prompt: what is put to dev/neural each turn. It holds only what a reply acts on: terms, laws, devices, tasks and the buffer. Host code, the README and addresses of files are left out, so a change to those does not change the prompt, and a reply already cached for it still answers. While a Lean task is open the prompt is leanprompt instead. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same. |
 | `push.am` | `3c89f24` | push: add terms to the buffer. Each binds at tmp/<address of its bytecode>.am, so terms that differ only in variable names share a site, and an item is a name: tmp/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
 | `reach.am` | `a0775db` | reach: the closure of refs, for innate. st is (seen-as-text seen) and fresh the paths not yet followed. It returns st once a round finds nothing new. |
-| `readme.am` | `b6bab02` | readme: draws README.md from the world as it stands. |
+| `readme.am` | `42aedd8` | readme: draws README.md from the world as it stands. |
 | `refs.am` | `1e568b4` | refs: the words a term names directly, without running it. Reads the paths of a closure over its source. |
 | `replace.am` | `63d2a21` | replace: text with every a turned into b. |
 | `schema.am` | `a8cc631` | schema: the JSON a reply must be, drawn from procedural memory. A reply is {terms: [...]}. A term is a number, a boolean, {s: text without parentheses}, {ref: symbol}, a bare list, {op: word, args} for a procedural word, or {name: word, args} for any other word in the tree. A string holds no parentheses, so code is never sent as a string: it is a tree, as {op: quote} over lists, {ref} symbols and {s} text. |
@@ -329,7 +342,7 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `spend.am` | `4fd626b` | spend: n energy gone, never below 0. |
 | `stages.txt` | `e69de29` | stages.txt |
 | `strengthen.am` | `7ae8a3b` | strengthen: every word a landed term fired gains n. It runs by reflex when a term lands, never from a reply. |
-| `study.sh` | `6328adc` | study: does a library of Lean words grown on one set of tasks help on tasks held out from it? Three phases, one run. |
+| `study.sh` | `d3ba28e` | study: does a library of Lean words grown on one set of tasks help on tasks held out from it? Three phases, one run. |
 | `study/run1/frozen/law/adjacent.lean.claim` | `21662e4` | maze/adjacent.lean.claim: a word adjacent that says whether two cells are one open move apart. (adjacent p q see) is true when q is the cell you reach from p by one of its open ways. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
 | `study/run1/frozen/law/components.lean.claim` | `a41843b` | maze/components.lean.claim: a word components that splits a maze into its connected pieces. (components n see) is a list of lists of cells, the cells (x, y) with x and y below n, every cell in exactly one list, two cells in the same list exactly when each can be reached from the other by open ways. Some cells may be cut off from the rest. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
 | `study/run1/frozen/law/deadEndCells.lean.claim` | `61465a6` | maze/deadEndCells.lean.claim: a word deadEndCells that lists the dead ends. (deadEndCells s see) is the cells reachable from s by open ways, s included, that have exactly one open way out, each once, in any order. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
@@ -373,6 +386,7 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `study/run1/frozen/lean/checked` | `e304ba2` | study/run1/frozen/lean/checked |
 | `study/run1/grow.tsv` | `d4fb688` | study/run1/grow.tsv |
 | `study/run1/study.tsv` | `55a9aa5` | study/run1/study.tsv |
+| `study/run2/study.tsv` | `209bafc` | study/run2/study.tsv |
 | `tail.am` | `39a6569` | tail: a list without its first item. |
 | `threshold.am` | `3d23140` | threshold: how many firings make a word procedural. |
 | `tool.am` | `c351e6e` | tool: make a tool. Its source is kept at tool/<file> and it runs outside: (put "dev/<name>" input) hands it the input, and dev/<name> then holds what it wrote. Read that with (text "dev/<name>") in a later function or turn. |

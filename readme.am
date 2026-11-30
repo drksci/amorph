@@ -93,6 +93,19 @@ Pre-registered in the header of `study.sh` and committed before the run. A tree 
 
 H1 (evolved solves more) is not supported: every arm solved every task, so the measure was at its ceiling. H2 (fewer calls and seconds at equal solves) is not supported either: the evolved arm tied the plain loop. The evolved arm called a grown word in 2 of 6 replies (errand and checkpoint, both over pathBetween), and there it wrote much less: checkpoint in 122 characters, against 910 and 1,084. In the other 4 it wrote its own breadth-first search, as the other arms did. 43 calls in all; the replies, results and frozen library are in `study/run1`.
 
+Run 2 asked whether showing only signatures was why reuse was low. The same frozen library, evolved arm only, with each signature followed by its one-line task description, the 6 cells run at once (72 s wall, against 153 s for run 1's evolved arm one cell at a time):
+
+| task | run 1 | run 2 |
+|---|---|---|
+| errand | pathBetween, 456 chars | none, 2,950 chars in 2 calls |
+| avoidSet | none, 1,778 | none, 1,095 |
+| farthestCell | none, 531 | distMap, 87 |
+| withinSteps | none, 647 | spread, 749 |
+| checkpoint | pathBetween, 122 | joinPaths and pathBetween, 130 |
+| sweep | none, 1,251 | deadEndCells, joinPaths, pathToNearest and regionSize, 526 |
+
+With descriptions, 4 of 6 replies called grown words, against 2 of 6, and where a reply leaned on several words it was much shorter (farthestCell 6 times, sweep 2.4 times). Solves were still 6 of 6 and calls 7, so the totals did not move: 5,537 characters against 4,785, the difference being one errand that wrote its own search and needed a second call. Descriptions raise reuse; reuse does not yet change the outcome on these tasks.
+
 What it means: on tasks a model can already write in one reply, a library saves some typing and nothing else. Any advantage has to be shown on tasks past what one reply can do, or where reuse is forced.
 
 ### Not yet shown

@@ -1,0 +1,41 @@
+fun s goals t see =>
+  route s (goals ++ [t]) see
+where
+  stepTo (p : Nat × Nat) (d : Nat) : Nat × Nat :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  grow (see : Nat × Nat → List Nat) (paths : List (List (Nat × Nat))) : List (List (Nat × Nat)) :=
+    paths.flatMap fun p =>
+      match p with
+      | [] => []
+      | c :: _ => (see c).map fun d => stepTo c d :: p
+  uniq (ps : List (List (Nat × Nat))) (seen : List (Nat × Nat)) : List (List (Nat × Nat)) :=
+    match ps with
+    | [] => []
+    | p :: rest =>
+      match p with
+      | [] => uniq rest seen
+      | c :: _ =>
+        if seen.contains c then uniq rest seen else p :: uniq rest (c :: seen)
+  bfs (see : Nat × Nat → List Nat) (target : Nat × Nat) (fuel : Nat) (frontier : List (List (Nat × Nat))) (seen : List (Nat × Nat)) : List (Nat × Nat) :=
+    match fuel with
+    | 0 => []
+    | k + 1 =>
+      match frontier.find? (fun p => p.head? == some target) with
+      | some p => p.reverse
+      | none =>
+        let fresh := (grow see frontier).filter fun p =>
+          match p.head? with
+          | some c => !(seen.contains c)
+          | none => false
+        let next := uniq fresh []
+        bfs see target k next (seen ++ next.filterMap List.head?)
+  leg (s g : Nat × Nat) (see : Nat × Nat → List Nat) : List (Nat × Nat) :=
+    bfs see g 64 [[s]] [s]
+  route (s : Nat × Nat) (gs : List (Nat × Nat)) (see : Nat × Nat → List Nat) : List (Nat × Nat) :=
+    match gs with
+    | [] => [s]
+    | g :: rest => leg s g see ++ (route g rest see).drop 1

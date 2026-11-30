@@ -1,0 +1,33 @@
+walk s (goals ++ [t]) see
+where
+  ext (see : Pos → List Nat) (p : List Pos) : List (List Pos) :=
+    match p with
+    | [] => []
+    | c :: _ => (see c).map (fun d => step c d :: p)
+  expand (see : Pos → List Nat) (front : List (List Pos)) : List (List Pos) :=
+    front.foldr (fun p acc => ext see p ++ acc) []
+  keepNew : List (List Pos) → List Pos → List (List Pos)
+    | [], _ => []
+    | p :: ps, seen =>
+      match p with
+      | [] => keepNew ps seen
+      | c :: _ =>
+        if seen.contains c then keepNew ps seen
+        else p :: keepNew ps (c :: seen)
+  bfs : Nat → Pos → Pos → (Pos → List Nat) → List (List Pos) → List Pos → Option (List Pos)
+    | 0, _, _, _, _, _ => none
+    | fuel + 1, a, b, see, front, seen =>
+      match front.find? (fun p => p.head? == some b) with
+      | some p => some p.reverse
+      | none =>
+        let next := keepNew (expand see front) seen
+        if next.isEmpty then none
+        else bfs fuel a b see next (next.filterMap (fun p => p.head?) ++ seen)
+  leg (a b : Pos) (see : Pos → List Nat) : Option (List Pos) :=
+    bfs 64 a b see [[a]] [a]
+  walk : Pos → List Pos → (Pos → List Nat) → List Pos
+    | c, [], _ => [c]
+    | c, g :: gs, see =>
+      match leg c g see with
+      | none => []
+      | some path => path ++ (walk g gs see).drop 1

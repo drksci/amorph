@@ -1,0 +1,7 @@
+arm	task	solved	calls	seconds	reply_chars
+evolved	errand	yes	2	72	2950
+evolved	avoidSet	yes	1	30	1095
+evolved	farthestCell	yes	1	12	87
+evolved	withinSteps	yes	1	25	749
+evolved	checkpoint	yes	1	13	130
+evolved	sweep	yes	1	25	526

@@ -1,0 +1,12 @@
+fun s see =>
+  walk (regionSize s see) s [s] ((deadEndCells s see).filter (fun q => q != s)) see
+where
+  walk : Nat → Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos
+  | 0, _, acc, _, _ => acc
+  | k + 1, cur, acc, goals, seeFn =>
+    match pathToNearest cur goals seeFn with
+    | none => acc
+    | some leg =>
+      match leg.getLast? with
+      | none => acc
+      | some c => walk k c (joinPaths acc leg) (goals.filter (fun q => q != c)) seeFn

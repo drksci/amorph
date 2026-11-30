@@ -1,0 +1,15 @@
+fun k s see => grow k [s] [s] see
+where
+  move : Nat × Nat → Nat → Nat × Nat
+    | (x, y), 0 => (x, y + 1)
+    | (x, y), 1 => (x + 1, y)
+    | (x, y), 2 => (x, y - 1)
+    | (x, y), _ => (x - 1, y)
+  spread : List (Nat × Nat) → List (Nat × Nat) → (Nat × Nat → List Nat) → List (Nat × Nat)
+    | front, seen, see => front.foldl (fun acc p => (see p).foldl (fun acc2 d => let c := move p d; if seen.contains c || acc2.contains c then acc2 else c :: acc2) acc) []
+  grow : Nat → List (Nat × Nat) → List (Nat × Nat) → (Nat × Nat → List Nat) → Nat
+    | 0, _, seen, _ => seen.length
+    | n + 1, front, seen, see =>
+      match spread front seen see with
+      | [] => seen.length
+      | nxt => grow n nxt (nxt ++ seen) see
