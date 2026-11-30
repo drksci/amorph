@@ -1,0 +1,15 @@
+notes:
+Request 1: answer returns the rows whose name starts with the query's prefix (q.pfx). No other filtering yet.
+Request 2: rows with deleted = true are never returned, whatever the query says.
+Request 3: results are sorted by id, lowest first.
+Request 4: when q.minScore = some m, only rows with score = some s and m ≤ s are returned. Rows with no score are dropped when minScore is set. When minScore is none, no score filtering applies.
+code:
+fun rows q =>
+  List.mergeSort (fun a b => decide (a.id ≤ b.id))
+    (rows.filter (fun r =>
+      !r.deleted && r.name.startsWith q.pfx &&
+      (match q.minScore with
+        | none => true
+        | some m => match r.score with
+          | none => false
+          | some s => decide (m ≤ s))))

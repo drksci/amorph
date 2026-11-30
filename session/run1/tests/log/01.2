@@ -1,0 +1,6 @@
+-- tests:
+#eval (queriesAt "a").all (fun q => (answer (rowsAt "a") q).all (fun r => r.name.startsWith q.pfx))
+#eval (queriesAt "a").all (fun q => (rowsAt "a").all (fun r => !(r.name.startsWith q.pfx) || (answer (rowsAt "a") q).contains r))
+-- code:
+def answer : List Row → Query → List Row :=
+  fun rs q => rs.filter (fun r => r.name.startsWith q.pfx)

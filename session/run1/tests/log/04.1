@@ -1,0 +1,16 @@
+-- tests:
+#eval (queriesAt "a").all (fun q => (answer (rowsAt "a") q).all (fun r => r.name.startsWith q.pfx))
+#eval (queriesAt "a").all (fun q => (rowsAt "a").all (fun r => !(r.name.startsWith q.pfx && !r.deleted && (match q.minScore, r.score with | some m, some s => decide (m ≤ s) | some _, none => false | none, _ => true)) || (answer (rowsAt "a") q).contains r))
+#eval (queriesAt "a").all (fun q => (answer (rowsAt "a") q).all (fun r => !r.deleted))
+#eval (queriesAt "a").all (fun q => (answer (rowsAt "a") q).all (fun r => match q.minScore, r.score with | some m, some s => decide (m ≤ s) | some _, none => false | none, _ => true))
+#eval (queriesAt "a").all (fun q => let ids := (answer (rowsAt "a") q).map (fun r => r.id); (ids.zip (ids.drop 1)).all (fun p => decide (p.1 ≤ p.2)))
+-- code:
+def answer : List Row → Query → List Row :=
+  fun rs q => insSorted (rs.filter (fun r => !r.deleted && r.name.startsWith q.pfx && (match q.minScore, r.score with | some m, some s => decide (m ≤ s) | some _, none => false | none, _ => true)))
+where
+  insertRow (r : Row) : List Row → List Row
+    | [] => [r]
+    | x :: xs => if r.id ≤ x.id then r :: x :: xs else x :: insertRow r xs
+  insSorted : List Row → List Row
+    | [] => []
+    | x :: xs => insertRow x (insSorted xs)

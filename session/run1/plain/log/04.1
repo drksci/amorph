@@ -1,0 +1,1 @@
+fun rows q => (((rows.filter (fun r => !r.deleted)).filter (fun r => r.name.startsWith q.pfx)).filter (fun r => match q.minScore, r.score with | none, _ => true | some m, some s => decide (m ≤ s) | some _, none => false)).mergeSort (fun a b => decide (a.id ≤ b.id))

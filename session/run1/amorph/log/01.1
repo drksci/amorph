@@ -1,0 +1,4 @@
+-- law: name starts with the query's prefix
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all (fun q => answer (rowsAt addr) q == (rowsAt addr).filter (fun r => r.name.startsWith q.pfx))
+-- code:
+fun rows q => rows.filter (fun r => r.name.startsWith q.pfx)

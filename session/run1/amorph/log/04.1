@@ -1,0 +1,4 @@
+-- law: minimum score: when minScore is set, keep only rows with a score at least that value; rows with no score never pass
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all (fun q => answer (rowsAt addr) q == (rowsAt addr).filter (fun r => r.name.startsWith q.pfx && (match q.minScore with | none => true | some m => match r.score with | none => false | some s => decide (m ≤ s))))
+-- code:
+fun rows q => rows.filter (fun r => r.name.startsWith q.pfx && (match q.minScore with | none => true | some m => match r.score with | none => false | some s => decide (m ≤ s)))

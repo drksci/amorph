@@ -1,0 +1,34 @@
+tests:
+#eval (queriesAt "a").all (fun q => (answer (rowsAt "a") q).all (fun r => r.name.startsWith q.pfx))
+#eval (queriesAt "a").all (fun q => let qual := fun (r : Row) => r.name.startsWith q.pfx && !r.deleted && (match q.minScore, r.score with | some m, some s => decide (m ≤ s) | some _, none => false | none, _ => true); let ex := (rowsAt "a").any (fun r => qual r && r.name == q.pfx); (rowsAt "a").all (fun r => !(qual r && (!ex || r.name == q.pfx)) || (answer (rowsAt "a") q).any (fun s => s.id == r.id)))
+#eval (queriesAt "a").all (fun q => (answer (rowsAt "a") q).all (fun r => !r.deleted))
+#eval (queriesAt "a").all (fun q => (answer (rowsAt "a") q).all (fun r => match q.minScore, r.score with | some m, some s => decide (m ≤ s) | some _, none => false | none, _ => true))
+#eval (queriesAt "a").all (fun q => let ids := (answer (rowsAt "a") q).map (fun r => r.id); (ids.zip (ids.drop 1)).all (fun p => decide (p.1 ≤ p.2)))
+#eval (queriesAt "a").all (fun q => match q.limit with | some n => (answer (rowsAt "a") q).length ≤ n | none => true)
+#eval (queriesAt "a").all (fun q => match q.limit with | some n => answer (rowsAt "a") q == ((answer (rowsAt "a") { q with limit := none }).take n) | none => true)
+#eval (queriesAt "a").all (fun q => let ids := (answer (rowsAt "a") q).map (fun r => r.id); ids.eraseDups.length == ids.length)
+#eval (queriesAt "a").all (fun q => let ex := (rowsAt "a").any (fun r => r.name.startsWith q.pfx && !r.deleted && (match q.minScore, r.score with | some m, some s => decide (m ≤ s) | some _, none => false | none, _ => true) && r.name == q.pfx); !ex || (answer (rowsAt "a") q).all (fun r => r.name == q.pfx))
+code:
+fun rows q =>
+  let base := dedupGo none (isort (rows.filter (fun r => keep r q)))
+  let exact := base.filter (fun r => r.name == q.pfx)
+  let res := if exact.isEmpty then base else exact
+  match q.limit with
+  | some n => res.take n
+  | none => res
+where
+  keep (r : Row) (q : Query) : Bool :=
+    r.name.startsWith q.pfx && !r.deleted &&
+      (match q.minScore, r.score with
+        | some m, some s => decide (m ≤ s)
+        | some _, none => false
+        | none, _ => true)
+  ins (x : Row) : List Row → List Row
+    | [] => [x]
+    | y :: ys => if x.id ≤ y.id then x :: y :: ys else y :: ins x ys
+  isort : List Row → List Row
+    | [] => []
+    | x :: xs => ins x (isort xs)
+  dedupGo : Option Nat → List Row → List Row
+    | _, [] => []
+    | prev, x :: xs => if prev == some x.id then dedupGo prev xs else x :: dedupGo (some x.id) xs

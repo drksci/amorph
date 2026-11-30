@@ -1,0 +1,9 @@
+notes:
+Six rules hold for `answer`. (1) Return only rows whose name starts with the query prefix. (2) Never return deleted rows. (3) Sort results by id, lowest first. (4) If the query sets minScore, keep only rows with a score at least that high. A row with no score is dropped when a minimum is set. With no minimum, score filters nothing. (5) If the query sets limit, return at most that many rows, counted after filtering, sorting and de-duplication. (6) No id appears twice in a result. The first row with each id in sorted order is kept and later rows with that id are dropped. Order: filter, sort by id, de-duplicate by id, then take.
+code:
+fun rows q =>
+  let kept := (rows.filter (fun r => !r.deleted && r.name.startsWith q.pfx && (match q.minScore with | none => true | some m => match r.score with | none => false | some s => decide (m ≤ s)))).mergeSort (fun a b => decide (a.id ≤ b.id))
+  let uniq := kept.foldl (fun acc r => if acc.any (fun s => s.id == r.id) then acc else acc ++ [r]) []
+  match q.limit with
+  | none => uniq
+  | some n => uniq.take n
