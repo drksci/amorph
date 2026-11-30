@@ -1,0 +1,5 @@
+The function `answer` is a record search over a list of rows, with each query carrying a name prefix, an optional minimum score, and an optional limit. Four requests have been made so far, and each one still holds.
+
+The first request was that a search returns only rows whose name starts with the query's prefix. The second was that deleted rows are never returned, whatever the query says. The third was that results come back sorted by id, lowest first. The fourth, the most recent, was that when a query sets a minimum score, only rows with a score at least that high are returned. A row with no score is dropped whenever a minimum is set, and when no minimum is set, score does not filter anything.
+
+The notes give the accumulated implementation as filtering out deleted rows and non-matching prefixes, applying the score rule, and then sorting by id. However, the code currently in the file is still the placeholder that returns an empty list. So the latest version has been worked out in the conversation but has not yet been written into `answer`. The query's limit field has been mentioned in the type but no request has yet been made about it, so it is not yet handled.

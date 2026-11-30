@@ -1,0 +1,1 @@
+CONFLICT: message 01 requires `answer` to return all rows whose name starts with the query's prefix, which the law checks by exact equality with the full filter. Message 05 caps the result at `limit` rows, so any query whose match count exceeds its limit would return a strict subset and break that equality.

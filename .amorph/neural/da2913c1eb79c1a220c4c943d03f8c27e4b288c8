@@ -1,0 +1,7 @@
+-- law: exact name match wins over prefix-only matches
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all (fun q => let hits := (rowsAt addr).filter (fun r => r.name.startsWith q.pfx); let exact := hits.filter (fun r => r.name == q.pfx); answer (rowsAt addr) q == (if exact.isEmpty then hits else exact))
+-- code:
+fun rows q =>
+  let hits := rows.filter (fun r => r.name.startsWith q.pfx)
+  let exact := hits.filter (fun r => r.name == q.pfx)
+  if exact.isEmpty then hits else exact

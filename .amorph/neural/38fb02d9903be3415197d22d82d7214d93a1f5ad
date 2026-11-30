@@ -1,0 +1,1 @@
+CONFLICT: message 01 requires answer to return every row whose name starts with the prefix, but message 07 requires returning only the exact-match rows whenever any exist, so the two contradict for any query with an exact match.

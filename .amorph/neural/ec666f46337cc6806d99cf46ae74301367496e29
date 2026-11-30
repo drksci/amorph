@@ -1,0 +1,1 @@
+CONFLICT: message 01 requires `answer` to return exactly the prefix-matching rows in their original order (the claim compares lists with `==`), and sorting by score reorders them.

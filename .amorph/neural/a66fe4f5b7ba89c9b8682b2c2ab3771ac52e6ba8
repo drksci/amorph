@@ -1,0 +1,4 @@
+notes:
+Message 1: answer returns the rows whose name starts with the query's prefix (q.pfx), via String.startsWith. No other filters yet.
+code:
+fun rows q => rows.filter (fun r => r.name.startsWith q.pfx)

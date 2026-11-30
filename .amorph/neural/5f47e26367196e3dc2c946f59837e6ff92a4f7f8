@@ -1,0 +1,4 @@
+-- law: results sorted by id, lowest first
+fun (answer : List Row → Query → List Row) (addr : String) => (queriesAt addr).all (fun q => let xs := (answer (rowsAt addr) q).map (fun r => r.id); (xs.zip xs.tail).all (fun p => decide (p.1 ≤ p.2)))
+-- code:
+fun rows q => (rows.filter (fun r => r.name.startsWith q.pfx)).mergeSort (fun a b => decide (a.id ≤ b.id))

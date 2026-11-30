@@ -1,0 +1,7 @@
+tests:
+#eval (answer [⟨1, "apple", false, none⟩, ⟨2, "banana", false, none⟩] ⟨"ap", none, none⟩).map (fun r => r.id) == [1]
+#eval (answer [⟨1, "apple", false, none⟩, ⟨2, "banana", false, none⟩] ⟨"", none, none⟩).length == 2
+#eval (answer [⟨1, "apple", false, none⟩, ⟨2, "banana", false, none⟩] ⟨"z", none, none⟩).length == 0
+#eval (answer [⟨3, "ab", false, none⟩, ⟨4, "xa", false, none⟩, ⟨1, "abc", false, none⟩] ⟨"ab", none, none⟩).map (fun r => r.id) == [3, 1]
+code:
+fun rows q => rows.filter (fun r => q.pfx.isPrefixOf r.name)

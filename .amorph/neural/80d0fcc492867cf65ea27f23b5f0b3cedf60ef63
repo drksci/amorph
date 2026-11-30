@@ -1,0 +1,1 @@
+CONFLICT: message 01 (law: name starts with the query's prefix), whose claim requires results to equal the filtered rows in their original order, while message 03 requires sorting by id, which reorders them whenever the input is not already id-sorted.

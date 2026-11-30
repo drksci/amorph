@@ -1,0 +1,6 @@
+def answer : List Row → Query → List Row :=
+  fun rows q =>
+    let res := (((rows.filter (fun r => !r.deleted)).filter (fun r => r.name.startsWith q.pfx)).filter (fun r => match q.minScore, r.score with | none, _ => true | some m, some s => decide (m ≤ s) | some _, none => false)).mergeSort (fun a b => decide (a.id ≤ b.id))
+    match q.limit with
+    | none => res
+    | some n => res.take n

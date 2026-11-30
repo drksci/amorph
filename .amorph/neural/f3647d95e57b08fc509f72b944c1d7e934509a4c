@@ -1,0 +1,1 @@
+CONFLICT: request 3 (sort results by id, lowest first) and sorting by score, highest first, both set the order of the same results, so they cannot both hold.

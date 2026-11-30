@@ -1,0 +1,1 @@
+CONFLICT: message 01 (return every row whose name starts with the query's prefix), because a deleted row whose name matches a query's prefix must be returned under message 01 but excluded under message 02.

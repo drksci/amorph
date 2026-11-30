@@ -1,0 +1,5 @@
+notes:
+Request 1: answer returns the rows whose name starts with the query's prefix (q.pfx). No other filtering yet.
+Request 2: rows with deleted = true are never returned, whatever the query says.
+code:
+fun rows q => rows.filter (fun r => !r.deleted && r.name.startsWith q.pfx)
