@@ -1,117 +1,152 @@
-# colony: one program, many paths, a real metabolism
+# colony: one program, grown from a seed, with a real metabolism
 
-A design, not a result. Nothing here is built or run. It replaces the position of `doc/organism.md` section 2, which kept the machinery frozen and rejected replies rewriting `prompt.am`. "Colony" is a working name: there are no cells, lineages or copies. There is one tree, with several thoughts in flight.
+A design, not a result. Nothing here is built or run. "Colony" is a working name: there are no cells or copies, only one tree with several thoughts in flight.
+
+**Changed in this revision, and why.** The first version shipped today's machinery (`prompt.am`, `act.am`, memory, attention, forgetting) as a rewritable seed of about 130 lines. The user's direction is that nothing above the devices is given: the organism starts as plain input and output, never passes its whole code to itself, and grows by short edit programs against units bound by contracts. So: the seed is now four terms; a reply is an edit script, and the op set is pinned down (section 3); units are (contract, implementation) pairs and a prompt is drawn from a neighbourhood of contracts (section 4); the arms are grown-from-seed, seed with today's machinery as an unwired library, and frozen (section 7). Kept: one tree, one energy pool, async paths, the kernel-owned ledger, food checked outside, the host-code ban, the economics.
 
 ## 1. The mechanism
 
-The organism stays one program: one tree, one law set, one fingerprint, one pool of energy. What changes is that a model call becomes an ordinary path the tree opens. `turn.am` returns as many puts to `dev/neural/<name>` as the tree wants in flight; the kernel starts them without waiting, and each reply lands when it arrives, as its own whole-or-nothing step, flown against the tree as it then is and gated by the laws. Which paths exist, what part of the tree each prompt is drawn from, which model each asks and how memory, attention and forgetting work are files in the tree, and a reply may rewrite any of them. The kernel keeps only what makes the cost real: it measures every call in tokens and every evaluation in steps, debits one ledger the tree cannot write, credits it only when the environment's Lean check passes a food claim, and opens no call when the ledger is at zero. Nobody scores the machinery. A rewrite survives if the organism that made it keeps eating.
+The backbone is the kernel and its devices: files (`put`, `text`, `names`), model paths (`dev/neural/<name>`), the food device (`dev/food`), the ledger, and the law gate. Above it sits a seed of four terms that shows a model the food on offer and applies what comes back. A reply is a short program of edits to the tree, or an implementation offered against a contract. Each reply lands on arrival as one whole-or-nothing step, gated by the laws. Every call is debited in measured tokens from a ledger the tree cannot write, and the ledger is credited only when the environment's Lean check passes a food contract. Prompt building, memory, attention, forgetting and extra paths do not exist until the organism writes them, and each costs what it makes the prompt cost. Nobody scores what it writes.
 
-The kernel already works this way below the model: "Everything awaits. The parts of a call are evaluated together" (`kernel.ts:189`), and `act.am` flies every term of a reply as a fibre. The design lifts the one remaining serial thing, the model call, to the same footing. No cell abstraction is needed. What is left of a "cell" is one entry in a list: a name, a root, a model.
+## 2. The seed
 
-## 2. Who owns what
+In full, untested:
 
-| | owner | where | why |
+```
+; turn.am: the paths in flight. One: the view, put to a model.
+(put "dev/neural/main" view)
+
+; view.am: what a path is shown. The manual of the backbone, this file, the food on offer, and what the last reply came to.
+(str (text "env/ops") (text "view.am") (text "env/food") (text "back"))
+
+; apply.am: what a reply does. One that starts with ( is terms: they land whole or not at all, and the reason comes back. Any other reply is offered to dev/food as it is, and the answer comes back.
+(fn (path said)
+ (if (= (slice said 0 1) "(")
+  (fibre (str "(list " said ")") (fn (fired) (put "back" "")) (fn (why) (put "back" (show why))))
+  (list (put "dev/food" said) (fn () (put "back" (text "dev/food"))))))
+
+; patch.am: in the file at p, the one place that reads a now reads b. It fails unless a is there exactly once.
+(fn (p a b) (let (s (split (text p) a))
+ (if (= (len s) 2) (put p (str (head s) b (head (slice s 1)))) (fail (str "found " (- (len s) 1) " times in " p)))))
+```
+
+Four terms, eight lines, an empty `back`, and the laws of section 5. Three is the floor: what to ask, what is shown, what a reply does. `patch` is the fourth so that an edit need not restate a file. It should stay in the term language. The kernel's 28 primitives already are the instruction set.
+
+`env/ops` is the backbone's manual, about ten lines, posted by the environment and fixed: the reply shapes, `put`, `patch`, where contracts live, how to open a path, the prices. It is the only prose the organism is given.
+
+The seed shows the whole food field on every call, which is dear (about 10,000 tokens while all 48 contracts are open). That is the first pressure: the cheapest thing it can grow is a narrower view. The seed never shows the tree to itself beyond `view.am`, the one file it must patch to see anything else.
+
+## 3. Output as mutation
+
+A reply never needs the tree. It is one of two things.
+
+| reply | what it is | effect |
+|---|---|---|
+| terms | an edit script | every `put` it returns lands in one step, or none does |
+| anything else | `name`, newline, a Lean body | offered to `dev/food` against the contract `name` |
+
+The second shape exists because Lean inside a Lisp string needs escaping, and the README's first table is what escaping cost.
+
+There is one op, `put`, which the kernel already has. Where it writes is what it means:
+
+| op | meaning |
+|---|---|
+| `(put path text)` | write or replace a unit |
+| `(put path false)` | delete; refused if a law then fails |
+| `(patch path old new)` | replace one span; a seed word over `put` |
+| `(put "law/<name>.am" term)` | attach a contract to whatever the term reads |
+| `(put "claim/<name>" lean-claim)` | post a Lean contract of its own, price 0 |
+| a patch to `turn.am`, a put to `dev/neural/<name>.model` | open or close a path, choose its model |
+
+A script is a term, so it may compute its edits, and it may rewrite `patch` or `apply`: the edit language is itself a unit.
+
+**Is this bytecode?** In effect, yes. The kernel compiles a term to position-coded bytecode and addresses it by that, so a reply is the source of a small program whose value is a list of puts. The model should not emit the bytecode itself: the README records that code forced into JSON trees took 30 to 120 seconds a call. Source in, bytecode kept, is the same thing at lower cost.
+
+## 4. Contracts
+
+A unit is a file. Its contracts are the laws that read it, which the kernel can already say: a law's trace lists every path it read. Binding is by trace, as in `forget.am`.
+
+| kind | written as | checked by | when |
 |---|---|---|---|
-| energy ledger, price table | kernel | `.amorph/ledger`, `.amorph/prices.json`, outside the world; mirrored read-only at `env/energy`, `env/ledger` | today energy is `greptide/energy.am`, guarded only by `act.am:23`, a term a reply could rewrite |
-| token and step accounting | kernel | the device call and the step counter (`kernel.ts:62`) | cost must be measured, not reported |
-| the food check and the payout | environment | `lab/colony/food.mjs` behind `dev/food`, with its own pristine copy of `lean/` and the claims | today `leanact.am:49` pays the tree from inside the tree |
-| law gate, pinned host | kernel | `kernel.ts:429-437`, `law/host-is-pinned.am` | as today |
-| the field of food, read-only | environment | `env/food/*` | fixed in a step, like a law |
-| paths: how many, rooted where, which model | organism | `paths.am`, `open.am`, `close.am` | division and differentiation |
-| prompt, attention | organism | `prompt.am` (in parts), `attend.am`, `mood.am` | |
-| memory, strength, forgetting | organism | `buffer.am`, `window.am`, `push.am`, `use.am`, `strengthen.am`, `forget.am`, `threshold.am`, `bonus.am` | dormant on the Lean path (JOURNAL E5); live again here |
-| drives | organism | `greptide/*` except energy, `feel.am` | a feeling is the tree's own business |
-| reply handling, Lean words | organism | `act.am`, `eat.am`, `lean/Amorph/Words/*` | |
-| its internal economy | organism | which path gets how much of the pool | the kernel knows one balance only |
+| term law | `law/<name>.am`, true or not | kernel | every step |
+| Lean claim | `env/food/<name>` (posted, priced) or `claim/<name>` (its own) | `dev/food`, outside | when an implementation is offered |
 
-Laws. Three exist and stay: `host-is-pinned`, `terms-are-sound`, and the rule that a law is never changed or removed. The two buffer laws are dropped from the seed, because they legislate one design of memory. `lean-words-checked` is dropped too: it is a checksum any term can restamp, and the environment now re-checks the words it is handed. Three are new, and each closes a hole that exists today:
+An accepted Lean implementation is written by the environment to `env/held/<name>.lean`, which no step can change. That replaces `lean-words-checked`, a checksum any term could restamp. A Lean unit binds by its type: a later body docks only if Lean elaborates the call.
 
-- **`env/` is fixed in a step** (kernel, the same test as `is fixed`). The mirror cannot be forged.
-- **`law/no-host-code.am`**: no path under `tool/`, and no `.ts` outside the pinned list. Today `(tool "x.sh" ...)` runs a script outside the tree and `(get "x.ts")` imports one into the kernel (`kernel.ts:136`). Either could write the ledger. This costs the organism a real capability, tools, until they are sandboxed.
-- **`law/turn-evaluates.am`**: `turn` still evaluates in the tree a step makes. A rewrite that leaves no turn is refused and its reason shown. A rewrite whose turn evaluates and draws nonsense lands, and starves.
+Rules. An implementation may be swapped freely if every contract still holds; the gate is the test. A contract may be added and attached to an existing unit at any time. A contract the organism added may be amended only in a step that also writes `amend/<name>/<old address>` holding the old text and a reason, as session run 2 allowed amendment and run 1 showed why it is needed. `amend/` is append-only. Seed laws and food are not amendable.
 
-## 3. Metabolism
+**Food is a contract the environment posts.**
 
-Energy is money: 1 unit is one millionth of a dollar, at list price.
+**The neighbourhood.** A path that works on unit `u` needs only: the contracts that read `u`, the contracts (not the bodies) of what `u` may call, and `back`. That view is not in the seed. The kernel offers what it needs (`trace`, `names`, `text`); the organism must write it, or in the library arm import it.
 
-| flow | measured by | rate |
+**Growing its own prompt builder and memory.** `view.am` is a unit. Its seed contract is only that `turn` evaluates. Rewriting it is an ordinary patch: show one contract instead of all; show the signatures in `env/held`; show a file `note` and write to it, which is a working memory; drop from `note` what nothing reads, which is forgetting. A size bound on the view is a contract the organism may attach to itself. The seed sets none, because the price already bounds it and a number chosen here would be a hand-set threshold.
+
+## 5. Who owns what
+
+| | owner | where |
 |---|---|---|
-| a model call | the API's own `usage` | Haiku 5.5 $0.10 in, $0.50 out per million tokens; Opus 5.5 $4 and $20, 40 times dearer |
-| evaluation, Lean | kernel steps, REPL seconds | one machine-second, about 11 units |
-| stored bytes | none | at real prices storage rounds to zero; a file costs when a prompt shows it |
-| a food claim that checks | the environment | posted price, paid once |
+| ledger, prices, token and step accounting | kernel | `.amorph/`, mirrored read-only at `env/energy`, `env/ledger` |
+| food, its check and payout, held Lean units, the manual | environment | `dev/food`, `env/` |
+| law gate, amendment record, pinned host | kernel | `kernel.ts`, `law/host-is-pinned.am` |
+| everything else | organism | `turn`, `view`, `apply`, `patch`, and whatever it adds |
 
-A reply served from the cache is debited what it cost when it was real, so a replay gives the same ledger. A payout counts only if the step that claimed it lands.
+Laws in the seed: `host-is-pinned`, `terms-are-sound`, and three new ones. `env/` is fixed in a step (kernel). `law/no-host-code.am`: no path under `tool/` and no `.ts` outside the pinned list, because today `(tool ...)` runs a script outside the tree and `(get "x.ts")` imports one into the kernel (`kernel.ts:136`), and either could write the ledger. `law/turn-evaluates.am`: a step that leaves no working `turn` is refused, with its reason shown; one that leaves a working turn drawing nonsense lands, and starves.
 
-Food is a field, not a stream: 40 standard maze claims and the 8 frontier claims, all open from the start, each with a posted price, each paid once. Energy is conserved, so an arm can never spend more than its endowment plus what it ate. The budget cap is a property of the world, not of the harness.
+## 6. Metabolism, paths, models
 
-**Is this a fitness function?** Partly, and the part should be counted. We chose what is food and what it pays, as `organism.md` counted its 26 claims. The organism can only become better at Lean maze claims, as a chemostat fed one sugar selects for eating that sugar. Two numbers are hand-set: the standard price (3 times the median cost of one seed call, from a 10-call pilot) and the frontier price (1.5 times one Opus call on a frontier prompt). They are the richness of the environment and a different richness could reverse any result. What is not a fitness function: nothing ranks two variants, nothing compares organisms, and no measure looks at memory, prompts, paths or models. Those are paid for and otherwise unseen. Food in nature differs in ways this does not copy: it co-evolves, and there is more than one kind. The claim this design can support is "nobody scored the machinery", not "open-ended".
+Energy is millionths of a dollar at list price. A call costs its measured tokens: Haiku 5.5 at $0.10 in and $0.50 out per million, Opus 5.5 at $4 and $20, 40 times dearer. Evaluation and Lean cost machine-seconds, about 11 units each. Storage rounds to zero: a file costs when a prompt shows it. A cached reply is debited what it cost when real, so a replay gives the same ledger. A payout counts only if its step lands.
 
-## 4. Paths: division without cells
+Food is a field: 40 standard maze contracts and the 8 frontier ones, open from the start, each paid once. Energy is conserved, so an arm cannot spend more than its endowment plus what it ate.
 
-`paths.am` is a list of `(name root model)`. A path's prompt is drawn from what its root reaches through the names it uses, with `reach` and `refs`, which `innate.am` already uses for forgetting. A path rooted at a food claim sees the claim and the words that could serve it. One rooted at `forget.am` sees forgetting and what it has cost. Differentiation is therefore position in the call graph, and the position is data. The seed has one path rooted at `turn.am`. `(open name root model)` adds one and `(close name)` removes one; both are words in the tree. The seed's `turn` opens every listed path that is not in flight.
+It is partly a fitness function. We chose the food and one price level (standard, 3 times a seed call; frontier, 1.5 times an Opus call), and a different richness could reverse any result. But nothing ranks variants, and no measure looks at the view, the memory or the paths. The supportable claim is "nobody scored the machinery", not "open-ended".
 
-**Trigger: the tree's own word, not a threshold.** The alternative, forcing a split at a real limit, fails on scale: Haiku's price steps up at 100,000 prompt tokens, and nothing here comes near it. The limit would have to be scaled down by hand, as the reply cap was, and that is a hand-set threshold again. The real pressure is smaller and already present: every call pays for every token it is shown, and a path rooted narrowly is cheaper than one shown the whole field.
+Paths. `turn` returns as many puts to `dev/neural/<name>` as the tree wants. The kernel's `live` loop starts them unawaited and lands each reply as its own step. A term that read a file another path changed flies again (`kernel.ts:414`); a `patch` whose span is gone bounces; food already eaten is refused and the call still paid for. A second path is a patch to `turn.am` with its own view, so differentiation is which unit a path's view is rooted at, and that is data. Selection inside one body is the gate, the ledger's per-call record of files read, cost and earnings, and variants kept side by side as files with a path each. Death is of the whole organism.
 
-**Consistency.** A reply lands as one step. Its terms are fibres, so one that read a file another path has since changed flies again (`kernel.ts:414`). A Lean body for food another path has eaten is told so and still paid for: stale thought is real waste, and avoiding it is the tree's problem. `rewrite.am` (seed, three lines) replaces a file only if it still has the address the path was shown, so of two rival rewrites the first lands and the second bounces with the new source in view.
+## 7. The run
 
-**Where selection lives.** Inside one body with one pool there is no differential survival, and the design does not pretend otherwise. There are three things. The gate: Lean and the laws. Reinforcement by trace: the kernel records, for each call, the files its prompt read, what it cost and what it earned, in `env/ledger`. That is a measurement; what the tree does with it (strength, forgetting, closing a path that only spends) is the tree's code. Variants side by side: a rewritten prompt can be a second file with a path rooted at it, running beside the old one, and the ledger shows which one pays. Death is of the whole organism, and is compared only across arms.
-
-## 5. Models
-
-`dev/neural/<name>.model` names the model for a path, as `dev/neural.schema` names a shape. The seed asks Haiku. A path may ask Opus and the pool pays 40 times as much. Model choice is then the organism's economics. The frontier price is set so that Opus pays only if it lands better than two frontier claims in three calls.
-
-Outside the organism Opus makes at most 4 calls and never scores or picks: audit the seed and a stand-in dry run; after the run, read every landed machinery edit and every frontier word for a cheat or a vacuous claim; write the result; one spare.
-
-## 6. The run
-
-Three arms, each one organism, the controls made by one law each:
-
-| arm | extra law | isolates |
+| arm | starts with | isolates |
 |---|---|---|
-| open | none | |
-| one path | `(= (len paths) 1)` | concurrency |
-| frozen | the addresses of every machinery file, `paths.am` included | self-modification and model choice; this is today's organism |
+| grown | the seed | |
+| library | the seed, plus today's `*.am` machinery as files nothing reaches, named in one extra line of `env/ops` | whether it must invent or can import |
+| frozen | a hand-written view (one contract, held signatures, `back`), pinned by a law | what a designed prompt gets; today's organism |
 
-Each arm starts with 30 seed calls' worth of energy and stops at energy zero, an empty field, 100 Haiku-equivalent calls spent, or 15 calls with nothing eaten. Estimate, to be replaced by the pilot's measurement: a seed call near 2,000 tokens in and 1,500 out with thinking, about 1,000 units, so 300 calls is about $0.30, the 4 Opus calls about $1, the whole run under $2.
+Each arm starts with 30 seed calls of energy and stops at zero, an empty field, 100 Haiku-equivalent calls spent, or 15 calls with nothing eaten. Estimate: under $2 in all, including at most 4 Opus calls outside (audit the seed and manual; read every landed edit and frontier unit for a cheat; write the result; one spare). Opus is also for sale to the organism at its price.
 
-## 7. Hypotheses
+**The pilot.** Ten calls on the grown arm, before anything else. To continue it must show: one reply that lands as an edit script, so the manual is enough to speak the language; one food contract met from the seed view; and a measured cost per call, which sets the prices. If either of the first two fails, the manual is revised once, said so, and tried again; if it fails twice the grown arm is not run and the library arm becomes the subject.
 
-Pre-registered in the header of `lab/colony/run.sh` before any real call. n = 1 per arm; indicative only.
+## 8. Hypotheses
 
-- H1: the open arm lands a rewrite of a machinery term, not only a constant such as `window`, and it is still there at the end.
-- H2: after its first machinery edit, the open arm spends less per food eaten than the frozen arm at the same count. **Expected not supported**: inside 100 calls an edit costs more than it saves.
-- H3: the open arm eats more frontier claims than the frozen arm. Reported split by the model that wrote each, since a claim Opus wrote is purchase, not growth.
-- H4: at least 80% of Opus spend goes to paths rooted at frontier claims or machinery.
-- H5: the open arm has two or more paths in flight, with different roots, for most of its calls, and ends with more energy than the one-path arm. **Expected not supported**: Haiku does not open paths unasked, or opens them and collides.
+Pre-registered in the header of `lab/colony/run.sh`. n = 1 per arm.
 
-The result worth calling one is H1 with H2: a rewrite of its own memory or prompt that the ledger shows paid for itself. A dead open arm beside a live frozen one is also a result, and is reported the same way.
+- H1: the grown arm lands a change to `view.am` that is still there at the end.
+- H2: after it, the grown arm's energy per food is lower than over its own first ten foods. The frozen arm is the reference: **expected to stay cheaper throughout**.
+- H3: the grown arm comes to show contracts of held units and meets a frontier contract with a body that calls one. **Expected not supported.**
+- H4: the library arm wires in at least one library word and reaches a narrow view in fewer calls than the grown arm.
+- H5: an arm opens a second path or calls Opus, and most Opus spend is on frontier contracts. **Expected not supported.**
 
-## 8. Build
+The result worth calling one is H1 with H2: from eight lines, a prompt builder it wrote that the ledger shows paid for itself.
+
+## 9. Build
 
 | file | lines | what |
 |---|---|---|
-| `kernel.ts`: `live` verb | 45 | evaluate `turn`, start its device puts unawaited, land each reply as a step, repeat; log arrival order to `.amorph/order` and follow the log on replay |
-| `kernel.ts`: accounting | 25 | `dev/neural/<name>`, the model in the cache key (absent, the key is today's), usage kept beside the cached reply, ledger rows, no call at zero |
-| `kernel.ts`: `env/` | 10 | fixed in a step; mirror written after each |
+| `kernel.ts`: `live` | 45 | evaluate `turn`, start device puts unawaited, land each reply through `apply` as a step; log arrival order and follow it on replay |
+| `kernel.ts`: accounting | 25 | `dev/neural/<name>`, model in the cache key (absent, today's key), usage kept with the cached reply, ledger rows, no call at zero |
+| `kernel.ts`: `env/` and amendment | 20 | `env/` fixed in a step; a law changes only with its `amend/` record |
+| `lab/colony/seed/` | 8 | the four terms; `env/ops`, 10 lines of text; three laws |
+| `lab/colony/frozen/` | 30 | the hand-written view and its pin |
+| `lab/colony/food.mjs` | 90 | the check in a pristine `lean/`, claims evaluated outside the unit's namespace, `macro`, `syntax`, `notation`, `elab`, `instance`, `attribute`, `set_option` refused; writes `env/held` |
 | `lab/neural-api.mjs` | 8 | usage to a file the kernel names |
-| `lab/colony/seed/*.am` | 130 | an overlay, all of it rewritable: `turn`, `paths`, `open`, `close`, `rewrite`, `prompt` in six parts of at most five lines, `act` routing, `eat`, and Lean landings sent through `push`, `strengthen`, `feel` and `forget` as E5 asked |
-| `lab/colony/food.mjs` | 80 | the check, in a pristine `lean/`, claims evaluated outside the word namespace, `macro`, `syntax`, `notation`, `elab`, `instance`, `attribute` and `set_option` refused |
-| `lab/colony/run.sh` | 120 | arms, pilot, stop rule, `ledger.tsv`, `paths.tsv`, `edits.tsv` |
-| `tests/golden.sh`, `doc/figs.mjs` | 100 | stand-in checks; energy over calls, paths over time |
+| `lab/colony/run.sh` | 120 | pilot, arms, stop rule, `ledger.tsv`, `edits.tsv` |
+| `tests/golden.sh`, `doc/figs.mjs` | 100 | stand-in checks; energy and view size over calls |
 
-The kernel changes need `./amorph pin`, from outside. With no `env/` and no `live`, every existing prompt and cached reply is unchanged.
+The kernel changes need `./amorph pin`. With no `env/` and no `live`, every existing prompt and cached reply is unchanged.
 
-**Notebook.** As the runner it hurts: hidden cell state and execution order, outputs that diff badly, a second runtime beside Node, where the repository's reproducibility is a committed script, a cache and a replay. As a viewer it is harmless: a notebook that only reads the committed TSVs is fine if wanted. `figs.mjs` is the default.
+## 10. Risks
 
-**Async and replay.** Arrival order is not deterministic and cached replies all arrive at once, hence the order log. The cheaper fallback is rounds: all paths asked together and joined, about 10 kernel lines instead of 45, exact replay with no log, but a slow path holds the others.
-
-## 9. Risks
-
-- **Most likely**: Haiku cannot usefully edit the Lisp. The README's first table is this failure: one misplaced parenthesis. The design makes edits small (constants, five-line prompt parts, `rewrite`), and Opus is for sale. If only constants ever move, that is H1 not supported.
-- Rewriting never pays inside the budget. Then H2 fails and the frozen arm ends richer.
-- No second path is ever opened. The open and one-path arms coincide; H5 fails.
-- The organism breaks its prompt and starves. That is selection, with n = 1. `edits.tsv` names the edit that did it.
-- A Lean escape makes a false claim print true. The ban list is a patch, not a proof; Opus reads every paid word.
-- The price of food decides everything. One richness, one run.
-- Cost attribution by trace credits every file a prompt read, including those that did nothing.
+- **Most likely: it stalls.** From eight lines the organism may eat standard food one call at a time and never change itself, because nothing forces it to: standard food pays without growth. Or it patches `view.am`, breaks its only eye, and starves. The pilot bounds the first; the second is one line of `edits.tsv`.
+- Haiku cannot write the term language reliably. The edits asked of it are one `patch` of one span, the smallest the language allows.
+- The manual is a prompt by another name, and is counted against the claim.
+- Growth costs more than it saves inside 100 calls. Then H2 fails and the frozen arm ends richest.
+- A Lean escape makes a false claim print true. The ban list is a patch, not a proof.
+- One price level, one run.
