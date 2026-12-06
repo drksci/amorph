@@ -1,0 +1,20 @@
+colony: REAL calls (COLONY_GO=1), arms: grown, at most 20 calls each, under $2, at most 4 Opus
+colony: grown: a seed call is 3878.00 micro-dollars; energy 232680, spend cap 387800, calls 20, Opus 4
+live: 20 replies, call limit; energy 103659.81, eaten 1, clock 16
+== runs.tsv
+grown	replies	20
+grown	landed with a swap	1
+grown	units over time	2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
+grown	contracts	food/inBounds,turn,view
+grown	food eaten	1 (inBounds)
+grown	eaten by reply	17:1
+grown	energy per food	159020
+grown	depth of unit references	2 (turn)
+grown	view or sense/ swaps landed	0
+grown	paths opened	main
+grown	real dollars	0.16
+== mutants.tsv (rejected of 6)
+grown	food/inBounds	6
+grown	turn	0
+grown	view	6
+pilot gate: PASS (1 replies landed with a swap, food eaten by reply 17)

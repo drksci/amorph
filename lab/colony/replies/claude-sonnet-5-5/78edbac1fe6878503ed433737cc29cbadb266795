@@ -1,0 +1,1 @@
+{"reply":"(swap \"food/neighbours\" #3b72fc733bc63f84a530c78065d1470738b290f6 \"fun p s => let (x, y) := p; [(x, y+1), (x+1, y), (x, y-1), (x-1, y)].filter s\")","in":1617,"out":238}

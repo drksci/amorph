@@ -178,3 +178,20 @@ Each a few cents, Sonnet 5.5 unless noted; `lab/colony/runs/pilot/3` to `9`. One
 **Conclusion.** It speaks only code, reads its world purposefully, adapts how it reads, and acts when it feels hunger. It never changes itself: no unit, word, sense or memory in any pilot, and 0 food. Its memory horizon sets its loop. Felt hunger was the only thing that moved it from looking to doing.
 
 **Next.** Fable proposes the simplest uniform primitives (everything in the tree is code; the body knows itself through the same primitives it uses for everything; a natural force against re-reading the same thing), `doc/primitives.md`.
+
+---
+
+## 2026-12-06 · E11 · One shape, perception, and an instinct
+
+**Method.** Quick pilots, Sonnet, `lab/colony/runs/pilot/{A,B,B2,B2x,I}`. Body rebuilt to one node shape in a POSIX-like layout (dev/think, proc/, etc/law/, var/log/main, food/ holes, lib/lean/), `at` reads terms, habituation in the record.
+
+**Observation.**
+- A (habituation only): it dereferenced habituated addresses; `at` evaluated stored lists and crashed; no change.
+- B (one shape, view cut 600): read root, food, lib/lean, its own turn and view; starved trying to see (9 of 49 foods per read).
+- B2 (cut 3000, twice the energy): batched reads, surveyed everything; extended to 32 calls it died still reading, even near zero energy.
+- Single-call test (one food and its definition in view): filled the hole 3 of 3. The agency is there; it would not choose to act while anything was unread.
+- I (an instinct: one remembered feeding episode as earlier code turns, on a made-up food): **gate passed.** Read food, tried `neighbours`; bounced stale and its next thought used the current address; bounced on a Lean type and recovered; at thought 17 filled `food/inBounds`, verified and eaten; energy rose. 20 calls, $0.16.
+
+**Conclusion.** Neither bandwidth nor hunger alone moved it; an innate act did. A newborn's feeding reflex is as primitive as anything in the seed, and it is code. With it the loop closed: act, feel the result, learn from the bounce, act again.
+
+**Next.** Generalise the felt signal past food: raw counters of thoughts, changes and bounces, and the cost of each thought, in every record. Rename turns to thoughts (`turn` → `mind`).

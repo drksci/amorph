@@ -1,0 +1,21 @@
+1	main	claude-sonnet-5-5	423	567	6516	real	(bounced (error "unknown name: I"))	96234	2	2	0	fccdd28221ddb854c11ff22d853777b04568c6ac
+2	main	claude-sonnet-5-5	659	1079	12108	real	(bounced (error "unknown name: That"))	84126	2	2	0	ed588cd5e72e4e69115f3990372b492608cca335
+3	main	claude-sonnet-5-5	893	445	6236	real	(landed)	77890	2	2	0	d0b8bb19b08ea757970f210e284cc2147ef6f8ad
+4	main	claude-sonnet-5-5	1197	237	4764	real	(landed)	73126	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+5	main	claude-sonnet-5-5	1558	300	6116	real	(landed)	67009.99	2	2	0	2ac1b6e57aebdd2d2ee7383ed8ae23b2852be84b
+6	main	claude-sonnet-5-5	1634	145	4718	real	(landed)	62291.99	2	2	0	f58d956f8d11fa78842c1b123873843cee6b8a09
+7	main	claude-sonnet-5-5	1786	429	7862	real	(landed)	54429.99	2	2	0	a29677b395348e1a5a3bf52cb6645e2635b2630b
+8	main	sonnet	0	0	0	real	(bounced (error "The \"iterable\" argument must be an instance of Iterable. Received an instance of Object"))	54429.99	2	2	0	-
+9	main	claude-sonnet-5-5	1391	144	4222	real	(landed)	50207.99	2	2	0	d0b8bb19b08ea757970f210e284cc2147ef6f8ad
+10	main	claude-sonnet-5-5	1341	122	3902	real	(landed)	46305.99	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+11	main	claude-sonnet-5-5	1328	170	4356	real	(landed)	41949.98	2	2	0	282a7b306ab715d67238f22354817d83b0bb6482
+12	main	claude-sonnet-5-5	1304	222	4828	real	(landed)	37121.98	2	2	0	df316a85c82fce6af3a1386595b31abebd472f30
+13	main	claude-sonnet-5-5	1494	188	4868	real	(landed)	32253.98	2	2	0	0ee28495fb6100b6db9e3bce99fb0a7669dd67ce
+14	main	claude-sonnet-5-5	1585	100	4170	real	(landed)	28083.98	2	2	0	25e3d324e15b3fabceeb677938179fa38b78aa8a
+15	main	claude-sonnet-5-5	1393	106	3846	real	(landed)	24237.98	2	2	0	c6d862dfa149281c4875879d446e91766fa6c14a
+16	main	claude-sonnet-5-5	1440	131	4190	real	(landed)	20047.97	2	2	0	6f8575a53ac5b45b9d78cdd3cd3f86b42c2ce969
+17	main	claude-sonnet-5-5	1221	325	5692	real	(landed)	14355.97	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+18	main	claude-sonnet-5-5	1017	188	3914	real	(landed)	10441.97	2	2	0	282a7b306ab715d67238f22354817d83b0bb6482
+19	main	claude-sonnet-5-5	941	172	3602	real	(landed)	6839.97	2	2	0	6d8b5aa14163c852dbddb48ff088060ee477f978
+20	main	claude-sonnet-5-5	1185	178	4150	real	(landed)	2689.97	2	2	0	0ee28495fb6100b6db9e3bce99fb0a7669dd67ce
+21	main	claude-sonnet-5-5	1142	139	3674	real	(landed)	-984.04	2	2	0	93bd65cccc99a7aa0c06ea9a8a8d46b9a5981ac4

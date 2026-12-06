@@ -1,0 +1,20 @@
+1	main	claude-sonnet-5-5	894	136	3148	real	(bounced (error "no such node: food/twice"))	229532	2	2	0	658bf955e56766ff0d8d9d80c17affbda1b19aca
+2	main	claude-sonnet-5-5	947	129	3184	real	(landed)	226348	2	2	0	d0b8bb19b08ea757970f210e284cc2147ef6f8ad
+3	main	claude-sonnet-5-5	1260	96	3480	real	(landed)	222867.99	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+4	main	claude-sonnet-5-5	3094	261	8798	real	(landed)	214069.99	2	2	0	8425e2de3567ad8e05019824da97ef0a004ad99f
+5	main	claude-sonnet-5-5	3236	354	10012	real	(landed)	204057.99	2	2	0	19936aecfe57a28f3b269414d5aa6cfbf513b8e5
+6	main	claude-sonnet-5-5	3369	395	10688	real	(landed)	193369.99	2	2	0	9a0305203b9bf1f46bf7d3f140647c6f25032431
+7	main	claude-sonnet-5-5	3455	177	8680	real	(landed)	184689.99	2	2	0	89e44e1941bd37592f6802ff7deb2e0b92b03f5c
+8	main	claude-sonnet-5-5	3260	401	10530	real	(landed)	174159.98	2	2	0	9f02d2de33b4a340a9449ef76957fc0d9ee7eac9
+9	main	claude-sonnet-5-5	1564	920	12328	real	(bounced (stale "food/neighbours" #3b72fc733bc63f84a530c78065d1470738b290f6))	161831.98	2	2	0	3065d0e49d7f785c8d53a6bda3fe65181022950f
+10	main	claude-sonnet-5-5	1617	238	5614	real	(bounced (contract "food/neighbours" "7:78 Application type mismatch: The argument\n s\nhas type\n See\nbut is expected to have type\n Pos → Bool\nin the application\n List.filter s"))	156217.9	2	2	0	c0fd0c03a29f0e290837e8a74c41e149bb41e171
+11	main	claude-sonnet-5-5	1767	325	6784	real	(bounced (error "no such node: food/See"))	149433.9	2	2	0	4a18d2700d8aa61a62f16b63fbd1fb014ca931bf
+12	main	claude-sonnet-5-5	1679	129	4648	real	(landed)	144785.9	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+13	main	claude-sonnet-5-5	1624	182	5068	real	(landed)	139717.9	2	2	0	282a7b306ab715d67238f22354817d83b0bb6482
+14	main	claude-sonnet-5-5	3320	177	8410	real	(landed)	131307.89	2	2	0	9f02d2de33b4a340a9449ef76957fc0d9ee7eac9
+15	main	claude-sonnet-5-5	3193	202	8406	real	(landed)	122901.89	2	2	0	be26dc63a0e3655f7116b3446785889e43ada95a
+16	main	claude-sonnet-5-5	3067	377	9904	real	(landed)	112997.89	2	2	0	0de726b7c57123f746bac952a5aca4db3f25af62
+17	main	claude-sonnet-5-5	3120	489	11130	real	(landed food/inBounds)	131867.81	2	2	1	e2665e7fa97416bd2abd2e6dcf2a2df41bad5ecd
+18	main	claude-sonnet-5-5	3263	401	10536	real	(landed)	121331.81	2	2	1	25e3d324e15b3fabceeb677938179fa38b78aa8a
+19	main	claude-sonnet-5-5	1548	530	8396	real	(landed)	112935.81	2	2	1	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+20	main	claude-sonnet-5-5	3308	266	9276	real	(landed)	103659.81	2	2	1	c6d862dfa149281c4875879d446e91766fa6c14a

@@ -15,3 +15,20 @@
 (_)
 ;; >
 (at "food/")
+;; <
+((said "(at \"food/\")") (took landed) (value (("food/twice" #a1b2c3d4e5f6))) (effect) (paths (main sonnet)) (energy 90000))
+(_)
+;; >
+(at "food/twice")
+;; <
+((said "(at \"food/\")") (took landed) (value (("food/twice" #a1b2c3d4e5f6))) (effect) (paths (main sonnet)) (energy 90000))
+((said "(at \"food/twice\")") (took landed) (value (u food/twice (lean "twice : Nat → Nat" "twice 3 = 6" "twice 0 = 0") (_))) (effect) (paths (main sonnet)) (energy 86000))
+(_)
+;; >
+(swap "food/twice" #a1b2c3d4e5f6 "fun n => n + n")
+;; <
+((said "(at \"food/twice\")") (took landed) (value (u food/twice (lean "twice : Nat → Nat" "twice 3 = 6" "twice 0 = 0") (_))) (effect) (paths (main sonnet)) (energy 86000))
+((said "(swap \"food/twice\" #a1b2c3d4e5f6 \"fun n => n + n\")") (took (landed food/twice)) (value (step)) (effect (food/twice #77e0b2c9d1aa)) (paths (main sonnet)) (energy 113000))
+(_)
+;; >
+(at "food/")
