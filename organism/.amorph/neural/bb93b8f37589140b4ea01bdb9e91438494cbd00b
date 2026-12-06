@@ -1,0 +1,1 @@
+fun s x see => let sealed := sealCells [x] see; let cut := (match distTo s x see with | some _ => 1 | none => 0); regionSize s see - regionSize s sealed - (if s == x then 0 else cut)

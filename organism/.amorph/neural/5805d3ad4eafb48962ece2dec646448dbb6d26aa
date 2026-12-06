@@ -1,0 +1,7 @@
+fun s see => s :: go 36 s ((deadEndCells s see).filter (· != s)) see
+where go (f : Nat) (c : Amorph.Maze.Pos) (gs : List Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : List Amorph.Maze.Pos :=
+  match f with
+  | 0 => []
+  | f+1 => match pathToNearest c gs see with
+    | none => []
+    | some p => p.tail ++ go f (p.getLastD c) (gs.filter (· != p.getLastD c)) see

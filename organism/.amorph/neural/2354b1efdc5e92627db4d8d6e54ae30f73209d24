@@ -1,0 +1,14 @@
+fun s see => go see (region s see).length s ((deadEndCells s see).filter (fun c => c != s))
+where
+  go (see : Amorph.Maze.Pos → List Nat) : Nat → Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | 0, c, _ => [c]
+  | _, c, [] => [c]
+  | n+1, c, ts =>
+    match ts.foldl (fun (acc : Option (Amorph.Maze.Pos × Nat)) t => (match distTo c t see, acc with
+      | some d, none => some (t, d)
+      | some d, some (_, e) => if d < e then some (t, d) else acc
+      | none, _ => acc)) none with
+    | none => [c]
+    | some (t, _) => match pathBetween c t see with
+      | none => [c]
+      | some p => joinPaths p (go see n t (ts.filter (fun u => u != t)))

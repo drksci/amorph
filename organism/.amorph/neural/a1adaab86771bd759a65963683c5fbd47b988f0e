@@ -1,0 +1,8 @@
+fun n see => Amorph.Words.go see (n * n) ((List.range n).flatMap fun x => (List.range n).map fun y => (x, y))
+where
+  go (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List (List Amorph.Maze.Pos)
+    | 0, _ => []
+    | _, [] => []
+    | k + 1, c :: cs =>
+      let r := Amorph.Words.region c see
+      r :: go see k (cs.filter fun d => !r.contains d)

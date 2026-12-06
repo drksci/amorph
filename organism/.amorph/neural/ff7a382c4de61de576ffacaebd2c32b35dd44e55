@@ -1,0 +1,1 @@
+match goals.foldl (fun (acc : Option (Nat × Amorph.Maze.Pos)) g => match distTo s g see, acc with | some d, some (e, _) => if d < e then some (d, g) else acc | some d, none => some (d, g) | none, _ => acc) none with | some (_, g) => pathBetween s g see | none => none

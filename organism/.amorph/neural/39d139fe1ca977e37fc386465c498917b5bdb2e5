@@ -1,0 +1,4 @@
+fun s t xs see => let l := Amorph.Words.sealCells xs see; (Amorph.Words.distTo s t l).map fun d => w l t d s
+where w (l : Amorph.Maze.Pos → List Nat) (t : Amorph.Maze.Pos) : Nat → Amorph.Maze.Pos → List Amorph.Maze.Pos
+| 0, c => [c]
+| k+1, c => match (Amorph.Words.freshNbrs c [] l).find? (fun n => Amorph.Words.distTo n t l == some k) with

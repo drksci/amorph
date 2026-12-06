@@ -1,0 +1,6 @@
+fun s see => go see (region s see).length [s] [s] 0
+where go (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat → List (Amorph.Maze.Pos × Nat)
+  | 0, _, _, _ => []
+  | k+1, front, seen, d => match front with
+    | [] => []
+    | _ => let nx := spread front seen see; front.map (fun c => (c, d)) ++ go see k nx (seen ++ nx) (d+1)

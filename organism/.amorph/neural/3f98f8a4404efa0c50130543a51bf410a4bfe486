@@ -1,0 +1,7 @@
+fun s t see => match distTo s t see with
+| none => none
+| some n => some (go t see n s)
+where
+go (t : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → Amorph.Maze.Pos → List Amorph.Maze.Pos
+| 0, p => [p]
+| k+1, p => p :: go t see k (moveBy p (((see p).find? (fun d => distTo (moveBy p d) t see == some k)).getD 0))
