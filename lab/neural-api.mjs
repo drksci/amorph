@@ -19,6 +19,16 @@ const body = {
   // They go ahead of the prompt as turns of the conversation, so a model sees replies in the language before it gives one.
   messages: [...sys.split('\n;; <\n').slice(1).flatMap(t => { const [u, a] = t.split('\n;; >\n'); return [{ role: 'user', content: u }, { role: 'assistant', content: a.trimEnd() }]; }), { role: 'user', content: prompt }],
 };
+// Prompt caching: the system text and the earlier turns are the same on every call, the prompt is not. One breakpoint goes on the last
+// stable block (the last earlier turn, or the system text when there are none), so that prefix is read from the cache at a tenth of the price.
+// Below the model's minimum (512 tokens on the current models) it silently does not cache.
+{
+  const turns = body.messages.slice(0, -1);
+  if (turns.length) { const a = turns[turns.length - 1]; a.content = [{ type: 'text', text: a.content, cache_control: { type: 'ephemeral' } }]; }
+  else body.system = [{ type: 'text', text: body.system, cache_control: { type: 'ephemeral' } }];
+}
+// What the kernel debits is 'in': uncached input, plus cache writes at 1.25x and cache reads at the model's read rate, in input-token units.
+const readRate = /sonnet-5-5|opus-5-5/.test(body.model) ? 0.05 : /fable-5-2|fable-5-1/.test(body.model) ? 0.025 : 0.1;
 for (let attempt = 0; ; attempt++) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -28,7 +38,8 @@ for (let attempt = 0; ; attempt++) {
   if (r.ok) {
     const j = await r.json();
     process.stdout.write(j.content.filter(c => c.type === 'text').map(c => c.text).join(''));
-    const usage = `neural-api: ${body.model} in ${j.usage.input_tokens} out ${j.usage.output_tokens} stop ${j.stop_reason}`;
+    const u = j.usage, w = u.cache_creation_input_tokens || 0, rd = u.cache_read_input_tokens || 0;
+    const usage = `neural-api: ${body.model} in ${Math.ceil(u.input_tokens + 1.25 * w + readRate * rd)} out ${u.output_tokens} stop ${j.stop_reason} raw ${u.input_tokens} write ${w} read ${rd}`;
     console.error(usage);
     if (process.env.AMORPH_USAGE_FILE) appendFileSync(process.env.AMORPH_USAGE_FILE, usage + '\n');
     break;

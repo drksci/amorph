@@ -1,1 +1,1 @@
-(u tick (= (head (head (trace "tick"))) 'ok) (think "main" "haiku" view))
+(u tick (= (head (head (trace "tick"))) 'ok) (think "main" "sonnet" view))

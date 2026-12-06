@@ -1,9 +1,17 @@
 #!/bin/sh
 # golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else.
 set -eu
+# GOLDEN="core lean organism body" picks areas (default all). With none picked, the four run at once, each in its own scratch copy.
+if [ -z "${GOLDEN:-}" ]; then
+  o=$(mktemp -d); s=0
+  for a in core lean organism body; do GOLDEN=$a sh "$0" > "$o/$a" 2>&1 & eval "p_$a=\$!"; done
+  for a in core lean organism body; do eval "wait \$p_$a" || s=1; cat "$o/$a"; done
+  rm -rf "$o"; exit $s
+fi
+area() { case " $GOLDEN " in *" $1 "*) return 0;; esac; return 1; }
 here=$(cd "$(dirname "$0")/.." && pwd); org=$here/organism; lab=$here/lab
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-ok() { echo "ok    $1"; }
+T0=$(date +%s); ok() { echo "ok    $(( $(date +%s) - T0 ))s $1"; }
 die() { echo "FAIL  $1"; exit 1; }
 is() { [ "$2" = "$3" ] && ok "$1" || die "$1: got '$2', wanted '$3'"; }
 copy() { mkdir -p "$2" && (cd "$1" && tar cf - --exclude .git --exclude .amorph --exclude .claude .) | (cd "$2" && tar xf -); }
@@ -13,6 +21,15 @@ mkdir "$tmp/nogit" && printf '#!/bin/sh\ntouch "%s/git-called"\nexit 99\n' "$tmp
 PATH="$tmp/nogit:$PATH"
 mkdir .amorph && echo '{"steps":50000,"deviceMs":2000}' > .amorph/limits.json
 
+mkdir -p "$tmp/fh/.elan/bin" && cat > "$tmp/fh/.elan/bin/lake" <<'T'
+#!/usr/bin/env node
+let b = ''; const o = j => process.stdout.write(JSON.stringify(j) + '\n\n');
+process.stdin.on('data', d => { b += d; let i; while ((i = b.indexOf('\n\n')) >= 0) { const c = b.slice(0, i); b = b.slice(i + 2); if (!c.trim()) continue; const s = JSON.parse(c).cmd, ls = s.split('\n');
+  if (s.startsWith('import Amorph')) o({ env: 0 }); else if (s.includes('BAD')) o({ env: 1, messages: [{ severity: 'error', pos: { line: ls.findIndex(l => l.includes('BAD')) + 1, column: 3 }, data: 'fake' }] });
+  else o({ env: 1, messages: ls.filter(l => l.startsWith('#eval')).map(() => ({ severity: 'info', pos: { line: 1, column: 0 }, data: 'true' })) }); } });
+T
+chmod +x "$tmp/fh/.elan/bin/lake"
+if area core; then
 is "a term evaluates" "$(./amorph run '(fib 20)')" "6765"
 is "variable names do not change the bytecode" "$(./amorph run "(= (code '(fn (x) x)) (code '(fn (y) y)))")" "true"
 is "emitted code runs" "$(./amorph run "(eval (read (show '(+ 1 2))))")" "3"
@@ -242,8 +259,9 @@ rm -f task/route.claim route.am bfs.am
 rm -f task/walk.claim walk.am wall.am
 echo '{"steps":50000,"neuralPerDay":0}' > .amorph/limits.json
 n '(out "capped")' 2>&1 | grep -q 'daily call limit reached' && ok "past the daily cap the model is not called" || die "daily cap"
+fi
 # lean: dev/lean sends a command to one Lean REPL. Needs the toolchain; the scratch copy uses the project beside tests/golden.sh.
-if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
+if area lean && [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
   # lake itself calls git, so the lean device runs with the real one.
   export AMORPH_LEAN_DIR="$org/lean"
   lean() { PATH="${PATH#$tmp/nogit:}" ./amorph step "(put \"dev/lean\" \"$1\")" >"$tmp/lean.out" 2>&1 || cat "$tmp/lean.out" >&2; cat dev/lean; }
@@ -446,15 +464,8 @@ SS
 else
   ok "lean checks skipped: no toolchain"
 fi
+if area organism; then
 # organism (doc/organism.md): a reply cap and claimless words. A stand-in REPL (no toolchain needed) says every #eval is true, and an error where the source says BAD, so only leanact's own branches are checked.
-mkdir -p "$tmp/fh/.elan/bin" && cat > "$tmp/fh/.elan/bin/lake" <<'T'
-#!/usr/bin/env node
-let b = ''; const o = j => process.stdout.write(JSON.stringify(j) + '\n\n');
-process.stdin.on('data', d => { b += d; let i; while ((i = b.indexOf('\n\n')) >= 0) { const c = b.slice(0, i); b = b.slice(i + 2); if (!c.trim()) continue; const s = JSON.parse(c).cmd, ls = s.split('\n');
-  if (s.startsWith('import Amorph')) o({ env: 0 }); else if (s.includes('BAD')) o({ env: 1, messages: [{ severity: 'error', pos: { line: ls.findIndex(l => l.includes('BAD')) + 1, column: 3 }, data: 'fake' }] });
-  else o({ env: 1, messages: ls.filter(l => l.startsWith('#eval')).map(() => ({ severity: 'info', pos: { line: 1, column: 0 }, data: 'true' })) }); } });
-T
-chmod +x "$tmp/fh/.elan/bin/lake"
 cp maze/route.lean.claim task/; mkdir -p bl; ./amorph step '(put "bl/a" leanprompt)' >/dev/null 2>&1; echo 400 > dev/cap; ./amorph step '(put "bl/b" leanprompt)' >/dev/null 2>&1; rm -f dev/cap task/route.lean.claim
 head -c "$(wc -c < bl/a)" bl/b | cmp -s - bl/a && [ "$(wc -l < bl/b)" -eq $(( $(wc -l < bl/a) + 2 )) ] && grep -q 'at most 400 characters' bl/b && ! grep -q 'characters, so' bl/a && ok "with dev/cap the prompt is the old prompt and two lines more; without it nothing is added" || die "cap prompt"
 printf 'n=$(ls "%s"/pr.* 2>/dev/null | wc -l); cat > "%s/pr.$n"\ncase $n in 0) awk "BEGIN{for(i=0;i<80;i++)printf \\"fun s g _ => [s, g] \\"}";; 1|2) printf "def helper : Nat := 1\\n-- the helper";; *) echo "fun s g _ => [s, g]";; esac\n' "$tmp" "$tmp" > "$tmp/capmodel.sh"
@@ -474,6 +485,8 @@ is "lab/organism/run.sh with a stand-in: 3 passes, 6 bound calls; region and dis
 is "the claimless word nothing calls is removed after two passes, the one distTo calls stays" "$(cut -f1,2,5 "$tmp/og1/population.tsv" | grep -v '^word' | grep claimless | tr '\t\n' ' ')" "nbrs claimless kept junk claimless removed "
 HOME="$tmp/fh" MAZE_COLD=1 MAZE_NEURAL="cat >/dev/null; echo x" MAZE_WORDS="$tmp/og1/trunk" sh "$lab/maze/run.sh" "$tmp/og2" 1000 region.lean >/dev/null 2>&1 || true
 [ "$(cd "$tmp/og2" && ./amorph run law/lean-words-checked)" = true ] && [ -f "$tmp/og2/lean/Amorph/Words/Nbrs.lean" ] && [ ! -e "$tmp/og2/lean/Amorph/Words/Junk.lean" ] && head -1 "$tmp/og2/lean/Amorph/Words/Nbrs.lean" | grep -q '^-- 0 ' && ok "after the removal the words are renumbered and the stamp redrawn: a copy seeded from the trunk holds the gate" || die "organism trunk"
+fi
+if area body; then
 # body (doc/colony.md): one struct, one rule, one loop, one cost, in body/ beside the organism. A stand-in answers dev/think; the stand-in REPL above checks Lean want.
 export AMORPH_LEAN_DIR="$org/lean"
 copy "$here/body" "$tmp/b" && cd "$tmp/b" && mkdir -p .amorph "$tmp/br"
@@ -561,3 +574,4 @@ is "a swap that fills a want hole with a right Lean body is paid, once" "$(sed -
 cd "$tmp/w"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
 echo "golden"
+fi
