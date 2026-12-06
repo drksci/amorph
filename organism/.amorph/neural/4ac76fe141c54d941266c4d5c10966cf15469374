@@ -1,0 +1,5 @@
+fun s goals see => loop s goals see
+where
+  loop : Amorph.Maze.Pos → List Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → Option Nat
+    | _, [], _ => some 0
+    | p, g :: gs, see => (distTo p g see).bind fun n => ((loop g gs see).map fun m => n + m)

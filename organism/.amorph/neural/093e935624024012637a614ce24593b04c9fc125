@@ -1,0 +1,1 @@
+fun p see => decide (3 ≤ (see p).length)

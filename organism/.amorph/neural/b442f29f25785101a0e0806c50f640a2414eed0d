@@ -1,0 +1,9 @@
+fun s t xs see =>
+  let v := sealCells xs see
+  match distTo s t v with
+  | none => none
+  | some d => some (walk v t (d * d + 1) d s)
+where
+  walk (v : Amorph.Maze.Pos → List Nat) (t : Amorph.Maze.Pos) : Nat → Nat → Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | 0, _, p => [p]
+  | f + 1, k, p => if p = t then [p] else p :: walk v t f (k - 1) ((((v p).map (moveBy p)).find? (fun q => distTo q t v == some (k - 1))).getD p)

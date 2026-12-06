@@ -1,0 +1,1 @@
+fun front seen see => front.foldl (fun acc p => (freshNbrs p seen see).foldl (fun a q => if a.contains q then a else a ++ [q]) acc) []

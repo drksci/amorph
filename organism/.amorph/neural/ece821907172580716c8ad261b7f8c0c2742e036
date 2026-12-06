@@ -1,0 +1,1 @@
+fun xs see pos => (see pos).filter (fun d => !(xs.contains (match d with | 0 => (pos.1, pos.2 + 1) | 1 => (pos.1 + 1, pos.2) | 2 => (pos.1, pos.2 - 1) | _ => (pos.1 - 1, pos.2))))

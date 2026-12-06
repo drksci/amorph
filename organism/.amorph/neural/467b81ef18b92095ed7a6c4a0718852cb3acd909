@@ -1,0 +1,5 @@
+fun k s see => (go see k [s] [s]).length
+where
+  go (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | 0, _, seen => seen
+  | n+1, front, seen => let nw := Amorph.Words.spread front seen see; go see n nw (seen ++ nw)

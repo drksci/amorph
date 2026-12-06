@@ -1,0 +1,8 @@
+fun s see => go 1000 [s] []
+where
+  go : Nat → List (Nat × Nat) → List (Nat × Nat) → List (Nat × Nat)
+  | 0, _, vis => vis
+  | _, [], vis => vis
+  | n + 1, c :: st, vis =>
+    if vis.contains c then go n st vis
+    else go n ((List.map (fun d => match d with | 0 => (c.1, c.2 + 1) | 1 => (c.1 + 1, c.2) | 2 => (c.1, c.2 - 1) | _ => (c.1 - 1, c.2)) (see c)) ++ st) (c :: vis)

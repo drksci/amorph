@@ -1,0 +1,10 @@
+fun s x see =>
+  let R := bfs see (fun _ => true) 64 [s] [s]
+  let B := bfs see (fun q => q != x) 64 [s] [s]
+  (R.filter (fun p => p != x && !B.contains p)).length
+where
+  bfs (see : Amorph.Maze.Pos → List Nat) (ok : Amorph.Maze.Pos → Bool) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+    | 0, _, v => v
+    | n+1, f, v =>
+      let nw := ((f.flatMap (fun p => freshNbrs p v see)).filter ok).foldl (fun acc p => if acc.contains p then acc else acc ++ [p]) []
+      if nw.isEmpty then v else bfs see ok n nw (v ++ nw)
