@@ -111,3 +111,17 @@ All 26 study tasks are open at once. Selection is only what already exists: Lean
 **Observation.** golden: 183 ok, 0 FAIL, with Lean. Every claim accepts both references and rejects its wrong answers (checked also on five other addresses). A stand-in run of the harness finishes and calls no model.
 
 **Next.** `FRONTIER_GO=1 sh lab/frontier/run.sh <scratch dir>` with the key available to the wiring.
+
+---
+
+## 2026-12-06 · E7 · Frontier run 1: does a grown library close the gap between Haiku and Opus?
+
+**Hypothesis.** Pre-registered in `lab/frontier/run.sh`: H1 there is a gap (cold Opus ≥ cold Haiku + 2), else void; H2 grown Haiku ≥ cold Haiku + 2; H3 grown within 1 of Opus at under a fifth of the cost.
+
+**Method.** 8 hard maze tasks (E6), three arms, at most 2 calls each, each task in a fresh copy. Grown uses run 1's 26 words. 26 real calls.
+
+**Observation.** `lab/frontier/runs/1/`. Cold Haiku 7 of 8, cold Opus 8 of 8, grown 8 of 8. Grown called a grown word in 2 replies. Cost: grown $0.028, cold Haiku $0.018, Opus $0.35.
+
+**Conclusion.** Void: Haiku 5.5 writes these tasks in one reply, so there is no gap to close. Third time the same lesson (study runs 1 and 2, now this): a library is used only when the task does not fit in one reply. Writing harder single tasks is a losing race against the model. The leverage has to come from what one reply cannot do at all: long-running, stateful, open-ended work, which is the colony.
+
+**Next.** Build the colony (`doc/colony.md`).
