@@ -1,0 +1,1 @@
+(u food/deadEndCells (lean "deadEndCells : Pos → See → List Pos" "(deadEndCells (0,0) cut3).length = 2" "(deadEndCells (0,0) open3).length = 0") (_))

@@ -1,0 +1,1 @@
+(u lib/lean/cut3 (lean "cut3 : See") (lean "def cut3 : See := fun p => (open3 p).filter fun d => step p d != (1, 0)"))

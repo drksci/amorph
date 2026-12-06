@@ -1,0 +1,1 @@
+(u food/sweep (lean "sweep : Pos → See → List Pos" "(sweep (0,0) open3).head? = some (0, 0)" "(sweep (0,0) cut3).getLast? = some (2, 0)") (_))

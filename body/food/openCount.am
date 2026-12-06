@@ -1,0 +1,1 @@
+(u food/openCount (lean "openCount : Pos → See → Nat" "openCount (1,1) open3 = 4" "openCount (0,0) cut3 = 1") (_))

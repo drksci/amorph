@@ -1,0 +1,1 @@
+(u food/keyDoors (lean "keyDoors : Pos → Pos → List Pos → List Pos → See → Option Nat" "keyDoors (0,0) (2,0) [(0,2)] [(1,0)] open3 = some 4" "keyDoors (0,0) (2,0) [(2,2)] [(1,1)] open3 = some 2") (_))

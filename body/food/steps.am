@@ -1,0 +1,1 @@
+(u food/steps (lean "steps : Pos → Pos → See → Nat" "steps (0,0) (2,2) open3 = 4" "steps (0,0) (2,0) cut3 = 4") (_))

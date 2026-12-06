@@ -1,0 +1,1 @@
+(u food/distMap (lean "distMap : Pos → See → List (Pos × Nat)" "(distMap (0,0) open3).length = 9" "(distMap (0,0) open3).lookup (2,2) = some 4") (_))

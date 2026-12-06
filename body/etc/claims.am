@@ -1,4 +1,4 @@
-'(
+(u etc/claims true '(
  (neighbours "Amorph.Curriculum.neighboursClaim neighbours")
  (reachable "Amorph.Curriculum.reachableClaim reachable")
  (dist "Amorph.Curriculum.distClaim dist")
@@ -48,4 +48,4 @@
  (patrol "Amorph.Frontier.patrolClaim patrol")
  (farthestPair "Amorph.Frontier.farthestPairClaim farthestPair")
  (nested "Amorph.Frontier.nestedClaim nested")
-)
+))

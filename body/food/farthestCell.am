@@ -1,0 +1,1 @@
+(u food/farthestCell (lean "farthestCell : Pos → See → Pos × Nat" "(farthestCell (0,0) open3).2 = 4" "(farthestCell (0,0) cut3).2 = 4") (_))

@@ -70,3 +70,20 @@ Sonnet 5.5, 40 calls each, at most $0.30.
 - **A. Habituation alone** (change 1; pilot 5's endowment). Signal: a landed swap of `sense/*`, `view` or any unit by call 20, and fewer repeated replies than pilot 5. Failure: it keeps asking and receiving addresses.
 - **B. One shape** (changes 2 to 4; pilot 3's endowment). Signal: after `(at "")` shows `food/` holes, a swap into one before energy falls to 40%; no bounce naming `Pos` or `See`; one food eaten.
 - **C. `sys` as body** (change 5, on B, three times the endowment). Signal: a swap of `sys` or a unit the body named that a later reply uses, still standing at the end, and input tokens per call lower after it than before.
+
+## As built (changes 2 to 4, in `body/`)
+
+Layout, a body's filesystem; all of it units `(u name contract impl)` read with `at`:
+
+| path | what | swappable |
+|---|---|---|
+| `dev/think` | documents the model device | no |
+| `proc/ledger`, `proc/price/<model>`, `proc/price/food` | kernel-written state: energy and clock, prices, the food prices | no |
+| `etc/law/<name>` | a law is a contract (impl `true`), checked on every landing and verify | no |
+| `etc/claims`, `etc/sys` | the hidden Lean claims; the system prompt (the one plain-text file) | no |
+| `var/log/<path>` | the append-only record, as before | no |
+| `lib/lean/<def>` | 13 maze Lean definitions, contract the type, impl `(lean "source")`; `verify` assembles the prelude (See, open3, cut3) from them | no |
+| `food/<name>` | contract `(lean type case case)`, impl the hole `(_)`; eaten by a swap that fills it and keeps the contract, credited once | fill only |
+| anywhere else, `sense/` | the body's own | yes |
+
+`at` reads (a name: the unit; `"dir/"` or `""`: `((child #address) ...)`; `#address`: the term kept there), `eval` runs (a unit evaluates to its impl). `amorph` and `kernel.ts` are not in the world. Thirteen devices left `etc/sys`; the kernel still has them (`names`, `text`, `hash`, `energy`, `clock`, `price`, `touched`, `verify`), except `food`, which is gone. Change 5 (`sys` as a unit) and the record as nodes (change 4) are not built.

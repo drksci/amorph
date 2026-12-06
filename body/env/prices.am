@@ -1,1 +1,0 @@
-'((haiku "claude-haiku-5-5" 0.1 0.5) (sonnet "claude-sonnet-5-5" 2 10) (opus "claude-opus-5-5" 4 20) (node 0 0.001))

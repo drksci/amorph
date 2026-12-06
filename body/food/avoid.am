@@ -1,0 +1,1 @@
+(u food/avoid (lean "avoid : Pos → Pos → Pos → See → Option (List Pos)" "(avoid (0,0) (2,0) (1,0) open3).map List.length = some 5" "(avoid (0,0) (2,2) (1,1) cut3).map List.length = some 5") (_))

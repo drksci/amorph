@@ -1,0 +1,1 @@
+(u lib/lean/step (lean "step : Pos → Nat → Pos") (lean "/-- Directions: 0 north, 1 east, 2 south, 3 west. -/\ndef step (p : Pos) (d : Nat) : Pos :=\n  match d with\n  | 0 => (p.1, p.2 + 1)\n  | 1 => (p.1 + 1, p.2)\n  | 2 => (p.1, p.2 - 1)\n  | _ => (p.1 - 1, p.2)"))

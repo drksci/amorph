@@ -1,0 +1,1 @@
+(u food/dist (lean "dist : Pos → Pos → See → Option Nat" "dist (0,0) (2,0) open3 = some 2" "dist (0,0) (1,0) cut3 = none") (_))

@@ -1,0 +1,1 @@
+(u food/regionSize (lean "regionSize : Pos → See → Nat" "regionSize (0,0) open3 = 9" "regionSize (0,0) cut3 = 8") (_))

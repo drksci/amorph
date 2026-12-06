@@ -1,0 +1,1 @@
+(u food/adjacent (lean "adjacent : Pos → Pos → See → Bool" "adjacent (0,0) (1,0) open3 = true" "adjacent (0,0) (1,0) cut3 = false") (_))

@@ -1,0 +1,1 @@
+(u food/shortest (lean "shortest : Pos → Pos → See → List Pos" "(shortest (0,0) (2,2) open3).length = 5" "(shortest (0,0) (2,0) cut3).length = 5") (_))

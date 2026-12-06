@@ -1,0 +1,1 @@
+(u food/region (lean "region : Pos → See → List Pos" "(region (0,0) open3).length = 9" "(region (0,0) cut3).contains (1,0) = false") (_))

@@ -1,0 +1,1 @@
+(u lib/lean/goal (lean "goal : Maze → Pos") (lean "/-- The cell a walker looks for, from the hash of the seed; never (0,0). -/\ndef goal (m : Maze) : Pos :=\n  let h := fnv (\"goal \" ++ m.seed)\n  let s := m.size\n  let g : Pos := ((h / 256) % s, ((h / 65536) % s))\n  if g == (0, 0) then (s - 1, s - 1) else g"))

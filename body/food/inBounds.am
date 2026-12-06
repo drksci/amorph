@@ -1,0 +1,1 @@
+(u food/inBounds (lean "inBounds : Nat → Pos → Bool" "inBounds 3 (2,1) = true" "inBounds 3 (3,0) = false") (_))

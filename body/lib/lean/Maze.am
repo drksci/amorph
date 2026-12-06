@@ -1,0 +1,1 @@
+(u lib/lean/Maze (lean "Maze : Type") (lean "/-- A maze is only a seed, a size and whether it has loops. The start is (0,0), the bottom left. -/\nstructure Maze where\n  seed : String\n  size : Nat\n  loops : Bool := false\n  deriving Repr"))

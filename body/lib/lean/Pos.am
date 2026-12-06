@@ -1,0 +1,1 @@
+(u lib/lean/Pos (lean "Pos : Type") (lean "abbrev Pos := Nat × Nat"))

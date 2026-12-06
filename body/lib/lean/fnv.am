@@ -1,0 +1,1 @@
+(u lib/lean/fnv (lean "fnv : String → Nat") (lean "/-- FNV-1a, 32 bit, over the UTF-8 bytes of a string. -/\ndef fnv (s : String) : Nat :=\n  s.toUTF8.foldl (fun h b => ((h ^^^ b.toNat) * 16777619) % 4294967296) 2166136261"))

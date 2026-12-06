@@ -1,0 +1,1 @@
+(u food/pathToNearest (lean "pathToNearest : Pos → List Pos → See → Option (List Pos)" "(pathToNearest (0,0) [(2,2), (1,0)] open3).map List.length = some 2" "(pathToNearest (0,0) [(1,0)] cut3).map List.length = none") (_))
