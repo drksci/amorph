@@ -14,6 +14,8 @@ const sys = process.env.AMORPH_SYSTEM_FILE ? readFileSync(process.env.AMORPH_SYS
 const body = {
   model: process.env.AMORPH_MODEL || 'claude-haiku-5-5',
   max_tokens: Number(process.env.AMORPH_MAX_TOKENS) || 4096,
+  // AMORPH_EFFORT (low, medium, high, ...): how much the model thinks before it replies; thinking is billed as output. Unset, the model's default.
+  ...(process.env.AMORPH_EFFORT ? { output_config: { effort: process.env.AMORPH_EFFORT } } : {}),
   system: sys.split('\n;; <\n')[0],
   // A system file may carry earlier turns after its system text: each turn is ';; <' (what was shown) then ';; >' (what was said back), on lines of their own.
   // They go ahead of the prompt as turns of the conversation, so a model sees replies in the language before it gives one.

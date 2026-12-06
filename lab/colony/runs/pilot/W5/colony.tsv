@@ -1,0 +1,22 @@
+arm	seq	path	model	in	out	cost	cached	outcome	energy	units	contracts	paid	reply
+grown	1	main	claude-sonnet-5-5	56	135	1462	cached	(bounced (error "no such node: want/twice"))	114878	2	2	0	8c3a622021e4cb9353dee277135e05b21440d799
+grown	2	main	claude-sonnet-5-5	109	108	1298	cached	(landed)	113580	2	2	0	08cf62278db0d291dcc1d252c0982b752ba4a4d6
+grown	3	main	claude-sonnet-5-5	1529	103	4088	real	(landed)	109491.99	2	2	0	3d217f749c15de493b2b782cbcf3445fcb1f5c4a
+grown	4	main	claude-sonnet-5-5	580	295	4110	real	(landed)	105381.99	2	2	0	168ba312e347fa1c0b706e513f87d43d5157006f
+grown	5	main	claude-sonnet-5-5	691	496	6342	real	(landed)	99039.99	2	2	0	36ef5622f7daf2a2e7f0cd3964ad2b668c9eec9f
+grown	6	main	claude-sonnet-5-5	986	403	6002	real	(landed)	93037.98	2	2	0	bef24cc7bdd378752b7ab8779970c8f25bbbb494
+grown	7	main	claude-sonnet-5-5	1385	316	5930	real	(landed)	87107.98	2	2	0	d0b8bb19b08ea757970f210e284cc2147ef6f8ad
+grown	8	main	claude-sonnet-5-5	1334	195	4618	real	(landed)	82489.98	2	2	0	08cf62278db0d291dcc1d252c0982b752ba4a4d6
+grown	9	main	claude-sonnet-5-5	1291	258	5162	real	(landed)	77327.98	2	2	0	23ec444ca03d6c81101a143eea0e7da92f16e0ae
+grown	10	main	claude-sonnet-5-5	1567	199	5124	real	(landed)	72203.97	2	2	0	80853b64b1d291f65e149d5e80e133015926a2e7
+grown	11	main	claude-sonnet-5-5	1467	438	7314	real	(landed)	64889.97	2	2	0	2ac1b6e57aebdd2d2ee7383ed8ae23b2852be84b
+grown	12	main	claude-sonnet-5-5	1106	165	3862	real	(landed)	61027.97	2	2	0	f58d956f8d11fa78842c1b123873843cee6b8a09
+grown	13	main	claude-sonnet-5-5	1343	315	5836	real	(landed)	55191.96	2	2	0	a09f34858f7c2048cc5455aa94aac5a253813d6e
+grown	14	main	claude-sonnet-5-5	1976	435	8302	real	(landed)	46889.95	2	2	0	f6cbce4f1ce23aad3b797fbbb506bfc23fea7672
+grown	15	main	claude-sonnet-5-5	2472	290	7844	real	(landed)	39045.95	2	2	0	08cf62278db0d291dcc1d252c0982b752ba4a4d6
+grown	16	main	claude-sonnet-5-5	2344	968	14368	real	(landed)	24677.95	2	2	0	23ec444ca03d6c81101a143eea0e7da92f16e0ae
+grown	17	main	claude-sonnet-5-5	2361	306	7782	real	(landed)	16895.94	2	2	0	d39a9c0df1967366c982c37baff8313fc289bbcf
+grown	18	main	claude-sonnet-5-5	2203	173	6136	real	(landed)	10759.94	2	2	0	80853b64b1d291f65e149d5e80e133015926a2e7
+grown	19	main	claude-sonnet-5-5	1577	172	4874	real	(landed)	5885.94	2	2	0	39d80d1673c70e505afd2bf7a97adb697e9cb18f
+grown	20	main	claude-sonnet-5-5	892	352	5304	real	(landed)	581.94	2	2	0	a58f7e64a9266ecc703d61fdcb8f55c5eceafabb
+grown	21	main	claude-sonnet-5-5	971	58	2522	real	(landed)	-1940.07	2	2	0	-

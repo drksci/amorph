@@ -30,7 +30,7 @@
 # Writes in the scratch dir: colony.tsv, one row per call (arm seq path model in out cost_microdollars cached outcome energy_after units contracts paid reply);
 # runs.tsv, one row per measure per arm; mutants.tsv (arm unit contract rejected, of 6 mutants: 0, false, "", (), (fn (x) 0), "default"); <arm>/ the copies, each with .amorph/arrivals.tsv.
 set -eu
-lab=$(cd "$(dirname "$0")/.." && pwd); . "$lab/lib.sh"; body=$(cd "$lab/../body" && pwd); here=$lab/colony
+lab=$(cd "$(dirname "$0")/.." && pwd); . "$lab/lib.sh"; body=$(cd "${COLONY_BODY:-$lab/../body}" && pwd); here=$lab/colony
 out=${1:?usage: sh lab/colony/run.sh <scratch dir>}
 if [ -z "${MAZE_NEURAL:-}" ] && [ "${COLONY_GO:-}" != 1 ]; then
   echo "lab/colony/run.sh: refused. A real run makes up to 300 model calls under \$2 (10 with COLONY_PILOT=1); set COLONY_GO=1 to make them, or MAZE_NEURAL='<command>' to stand in for the model." >&2; exit 1
