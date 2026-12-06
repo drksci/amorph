@@ -1,0 +1,14 @@
+arm	unit	contract	rejected
+grown	tick	(= (head (head (trace "tick"))) 'ok) (think "main" "sonnet" view))	0
+grown	view	(= (str view) view) (let (all (split (text "var/log/main") "\n")) (let (log (slice all 0 (- (len all) 1))) (let (seen (f	6
+grown	want/adjacent	(lean "adjacent : Pos → Pos → See → Bool" "adjacent (0,0) (1,0) open3 = true" "adjacent (0,0) (1,0) cut3 = false")	6
+grown	want/allReach	(lean "allReach : Nat → Pos → See → Bool" "allReach 3 (0,0) open3 = true" "allReach 3 (0,0) cut3 = false") "fun n 	6
+grown	want/avoid	(lean "avoid : Pos → Pos → Pos → See → Option (List Pos)" "(avoid (0,0) (2,0) (1,0) open3).map List.length = som	6
+grown	want/avoidSet	(lean "avoidSet : Pos → Pos → List Pos → See → Option (List Pos)" "(avoidSet (0,0) (2,0) [(1,0)] open3).map List	6
+grown	want/inBounds	(lean "inBounds : Nat → Pos → Bool" "inBounds 3 (2,1) = true" "inBounds 3 (3,0) = false") "fun n p => p.1 < n && p.2	6
+grown	want/isDeadEnd	(lean "isDeadEnd : Pos → See → Bool" "isDeadEnd (0,0) cut3 = true" "isDeadEnd (1,1) open3 = false") "fun p s => (nei	6
+grown	want/isJunction	(lean "isJunction : Pos → See → Bool" "isJunction (1,1) open3 = true" "isJunction (0,0) open3 = false") "fun p s => 	6
+grown	want/moveBy	(lean "moveBy : Pos → Nat → Pos" "moveBy (1,1) 0 = (1, 2)" "moveBy (1,1) 1 = (2, 1)") "fun p d => match d with | 0 =	6
+grown	want/neighbours	(lean "neighbours : Pos → See → List Pos" "neighbours (1,1) open3 = [(1, 2), (2, 1), (1, 0), (0, 1)]" "neighbours (0	6
+grown	want/openCount	(lean "openCount : Pos → See → Nat" "openCount (1,1) open3 = 4" "openCount (0,0) cut3 = 1") "fun p s => (neighbours 	6
+grown	want/reachable	(lean "reachable : Pos → See → List Pos" "(reachable (0,0) open3).length = 9" "(reachable (0,0) cut3).contains (1,0)	6

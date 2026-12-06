@@ -1,0 +1,30 @@
+colony: REAL calls (COLONY_GO=1), arms: grown, at most 40 calls each, under $0.5, at most 4 Opus
+colony: grown: a seed call is 3878.00 micro-dollars; energy 116340, spend cap 387800, calls 40, Opus 4
+live: 40 replies, call limit; energy 99888.91, paid 11, clock 33
+== runs.tsv
+grown	replies	40
+grown	landed with a swap	10
+grown	units over time	2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
+grown	contracts	tick,view,want/adjacent,want/allReach,want/avoid,want/avoidSet,want/inBounds,want/isDeadEnd,want/isJunction,want/moveBy,want/neighbours,want/openCount,want/reachable
+grown	want paid	11 (inBounds,moveBy,neighbours,adjacent,isDeadEnd,isJunction,openCount,reachable,allReach,avoid,avoidSet)
+grown	paid by reply	7:1,9:2,17:3,18:4,20:6,25:7,26:8,27:9,31:10,33:11
+grown	energy per want	31495
+grown	depth of unit references	2 (tick)
+grown	view or sense/ swaps landed	0
+grown	paths opened	main
+grown	real dollars	0.34
+== mutants.tsv (rejected of 6)
+grown	tick	0
+grown	view	6
+grown	want/adjacent	6
+grown	want/allReach	6
+grown	want/avoid	6
+grown	want/avoidSet	6
+grown	want/inBounds	6
+grown	want/isDeadEnd	6
+grown	want/isJunction	6
+grown	want/moveBy	6
+grown	want/neighbours	6
+grown	want/openCount	6
+grown	want/reachable	6
+pilot gate: PASS (10 replies landed with a swap, want paid by reply 7)

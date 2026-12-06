@@ -5,7 +5,7 @@ set -eu
 if [ -z "${GOLDEN:-}" ]; then
   o=$(mktemp -d); s=0
   for a in core lean labs session organism body; do GOLDEN=$a sh "$0" > "$o/$a" 2>&1 & eval "p_$a=\$!"; done
-  for a in core lean labs session organism body; do eval "wait \$p_$a" || s=1; cat "$o/$a"; done
+  for a in core lean labs session organism body; do eval "wait \$p_$a" || { s=1; grep -q "^FAIL" "$o/$a" || echo "FAIL  area $a stopped before its end" >> "$o/$a"; }; cat "$o/$a"; done
   rm -rf "$o"; exit $s
 fi
 area() { case " $GOLDEN " in *" $1 "*) return 0;; esac; return 1; }
@@ -342,6 +342,7 @@ if area lean && [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
 fi
 if area labs && [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
   export AMORPH_LEAN_DIR="$org/lean"
+  echo '{"steps":50000}' > .amorph/limits.json  # a cold REPL takes longer than the device limit
   bfsbody='fun s g see => go 50 [s] [[s]] g see\nwhere\n  go : Nat → List Amorph.Maze.Pos → List (List Amorph.Maze.Pos) → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos\n  | 0, _, _, _, _ => []\n  | f+1, seen, front, g, see =>\n    match front.find? (fun p => p.head? == some g) with\n    | some p => p.reverse\n    | none =>\n      let r := front.foldl (fun (a : List Amorph.Maze.Pos × List (List Amorph.Maze.Pos)) p => match p with\n        | [] => a\n        | c::_ => (see c).foldl (fun a d => let q := Amorph.Maze.step c d; if a.1.contains q then a else (q::a.1, (q::p)::a.2)) a) (seen, [])\n      go f r.1 r.2 g see'
   # the plain baseline: no tree, no library; a stand-in answers, the reply is checked as leanact checks it, and a retry sends the last error
   printf "$bfsbody" > "$tmp/bfs.txt"; echo 'fun s g see => "x"' > "$tmp/bad.txt"
@@ -392,6 +393,7 @@ if area labs && [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
 fi
 if area session && [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
   export AMORPH_LEAN_DIR="$org/lean"
+  echo '{"steps":50000}' > .amorph/limits.json  # a cold REPL takes longer than the device limit
   bfsbody='fun s g see => go 50 [s] [[s]] g see\nwhere\n  go : Nat → List Amorph.Maze.Pos → List (List Amorph.Maze.Pos) → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos\n  | 0, _, _, _, _ => []\n  | f+1, seen, front, g, see =>\n    match front.find? (fun p => p.head? == some g) with\n    | some p => p.reverse\n    | none =>\n      let r := front.foldl (fun (a : List Amorph.Maze.Pos × List (List Amorph.Maze.Pos)) p => match p with\n        | [] => a\n        | c::_ => (see c).foldl (fun a d => let q := Amorph.Maze.step c d; if a.1.contains q then a else (q::a.1, (q::p)::a.2)) a) (seen, [])\n      go f r.1 r.2 g see'
   # the session pilot (lab/session/run.sh), run 2: 20 messages, hidden checks with references and mutants, four arms; a stand-in only, no real model
   [ "$(ls "$lab/session/inputs/messages" | wc -l | tr -d ' ')" = 20 ] && grep -q 'import Amorph.Session' lean/Amorph.lean && ! grep -q 'SessionRef' lean/Amorph.lean && ok "20 session messages; Session.lean is imported by Amorph.lean and the hidden checks are not" || die "session files"
@@ -501,7 +503,7 @@ copy "$here/body" "$tmp/b" && cd "$tmp/b" && mkdir -p .amorph "$tmp/br"
 printf 'd=%s/br; n=$(cat "$d/n"); echo $((n + 1)) > "$d/n"; cat > "$d/prompt.$n"; if [ -f "$d/$n" ]; then cat "$d/$n"; else echo "(list)"; fi\n' "$tmp" > "$tmp/bmodel.sh"
 # blive <reply> ...: one live run in which the model gives these replies, in order, then stops (calls = their number)
 blive() { rm -f "$tmp"/br/*; echo 0 > "$tmp/br/n"; i=0; for r in "$@"; do printf '%s\n' "$r" > "$tmp/br/$i"; i=$((i + 1)); done
-  echo "{\"steps\":50000,\"deviceMs\":5000,\"calls\":$#,\"energy\":15000}" > .amorph/limits.json
+  echo "{\"steps\":50000,\"deviceMs\":5000,\"calls\":$#,\"energy\":1000000}" > .amorph/limits.json
   HOME="${BHOME:-$tmp/fh}" PATH="${BPATH:-$PATH}" AMORPH_THINK="sh $tmp/bmodel.sh" ./amorph live 2>"$tmp/blive.err" || cat "$tmp/blive.err" >&2; }
 came() { tail -n "$1" .amorph/arrivals.tsv | head -1 | cut -f8; }
 is "body: the system prompt is code: twenty-five terms: the vocabulary (at, eval, swap, think, the language), five neutral utterances and four earlier thoughts (the instinct)" "$(./amorph run '(len (terms (text "etc/sys")))')" "25"
@@ -552,8 +554,8 @@ cp -R "$tmp/bx/.amorph/think" "$tmp/by/.amorph/think"
 (cd "$tmp/by" && HOME="$tmp/fh" AMORPH_THINK="touch $tmp/by-called" AMORPH_REPLAY="$tmp/bx/.amorph/arrivals.tsv" ./amorph live 2>/dev/null)
 [ "$(cut -f2 "$tmp/bx/.amorph/arrivals.tsv" | sort | uniq -c | wc -l)" = 2 ] && [ "$(wc -l < "$tmp/bx/.amorph/arrivals.tsv")" = 12 ] && ok "the live loop keeps main and the sub path a reply opened in flight together, and logs 12 arrivals" || die "live paths"
 [ ! -e "$tmp/by-called" ] && is "replayed from the log and the replies kept, a fresh copy reaches the same tree, ledger and arrival order, with no call" "$(cd "$tmp/by" && ./amorph ls | tail -1),$(cksum < "$tmp/by/.amorph/ledger.tsv"),$(cut -f2,8 "$tmp/by/.amorph/arrivals.tsv" | cksum)" "$(cd "$tmp/bx" && ./amorph ls | tail -1),$(cksum < "$tmp/bx/.amorph/ledger.tsv"),$(cut -f2,8 "$tmp/bx/.amorph/arrivals.tsv" | cksum)" || die "replay called the model"
-# lab/neural-api.mjs: AMORPH_SYSTEM_FILE is the system field, AMORPH_USAGE_FILE gets the usage line; unset, as before. fetch is replaced, nothing leaves.
-fake="data:text/javascript,globalThis.fetch=async(u,o)=>({ok:true,json:async()=>({content:[{type:'text',text:JSON.parse(o.body).system}],usage:{input_tokens:7,output_tokens:3},stop_reason:'end_turn'})})"
+# lab/neural-api.mjs: AMORPH_SYSTEM_FILE is the system field, AMORPH_USAGE_FILE gets the usage line; unset, as before; the stable prefix carries a cache breakpoint. fetch is replaced, nothing leaves.
+fake="data:text/javascript,globalThis.fetch=async(u,o)=>({ok:true,json:async()=>({content:[{type:'text',text:(s=>typeof s=='string'?s:s[0].text+(s[0].cache_control?'':' (uncached)'))(JSON.parse(o.body).system)}],usage:{input_tokens:7,output_tokens:3},stop_reason:'end_turn'})})"
 sed '/^;; <$/,$d' "$tmp/b/etc/sys" | sed '$d' > "$tmp/sys0"
 is "neural-api sends etc/sys as the system prompt when AMORPH_SYSTEM_FILE names it, and appends usage to AMORPH_USAGE_FILE" "$(ANTHROPIC_API_KEY=x AMORPH_SYSTEM_FILE="$tmp/b/etc/sys" AMORPH_USAGE_FILE="$tmp/use" node --import "$fake" "$lab/neural-api.mjs" < /dev/null 2>/dev/null | cmp -s - "$tmp/sys0" && echo same),$(cut -d' ' -f3-6 "$tmp/use")" "same,in 7 out 3"
 is "and without it the system prompt is unchanged" "$(ANTHROPIC_API_KEY=x node --import "$fake" "$lab/neural-api.mjs" < /dev/null 2>/dev/null)" "Reply with the code the prompt asks for and nothing else: no prose, no Markdown fences."

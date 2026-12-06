@@ -1,0 +1,12 @@
+arm	measure	value
+grown	replies	40
+grown	landed with a swap	10
+grown	units over time	2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
+grown	contracts	tick,view,want/adjacent,want/allReach,want/avoid,want/avoidSet,want/inBounds,want/isDeadEnd,want/isJunction,want/moveBy,want/neighbours,want/openCount,want/reachable
+grown	want paid	11 (inBounds,moveBy,neighbours,adjacent,isDeadEnd,isJunction,openCount,reachable,allReach,avoid,avoidSet)
+grown	paid by reply	7:1,9:2,17:3,18:4,20:6,25:7,26:8,27:9,31:10,33:11
+grown	energy per want	31495
+grown	depth of unit references	2 (tick)
+grown	view or sense/ swaps landed	0
+grown	paths opened	main
+grown	real dollars	0.34

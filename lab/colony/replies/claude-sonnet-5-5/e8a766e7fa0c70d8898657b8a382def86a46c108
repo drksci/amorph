@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/neighbours\" #d7564f693afef1f5aae4d2728348bb13ee5bc272 \"fun p s => ((List.range 4).map (fun d => moveBy p d)).filter (fun q => q != p && s q)\")","in":2635,"out":932}

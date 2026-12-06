@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/adjacent\" #c7eae5f84d59493a0cf5e0af2a06817825807fb2 \"fun p q s => (neighbours p s).contains q\")","in":2862,"out":532}

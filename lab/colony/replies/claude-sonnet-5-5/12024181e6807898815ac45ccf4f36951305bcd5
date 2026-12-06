@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/inBounds\" #9059a383a8340bc0b52dd4f418c91adc88210694 \"fun n p => p.1 < n && p.2 < n\")","in":2534,"out":416}

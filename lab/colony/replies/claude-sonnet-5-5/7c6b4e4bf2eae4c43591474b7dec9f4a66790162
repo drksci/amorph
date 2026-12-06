@@ -1,0 +1,1 @@
+{"reply":"(list\n  (swap \"want/openCount\" #9dbccfb9305e9260f9083ca4509e8c138f4d8482 \"fun p s => (neighbours p s).length\")\n  (swap \"want/allReach\" #954853a5847ebd7b63ca1314142d6932c218c844 \"fun n p s => (reachable p s).length == n * n\"))","in":3814,"out":778}

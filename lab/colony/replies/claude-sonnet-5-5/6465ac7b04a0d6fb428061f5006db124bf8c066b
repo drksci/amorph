@@ -1,0 +1,1 @@
+{"reply":"(list (swap \"want/isDeadEnd\" #608415288a539b018c0cb8f6b26767fe6e063f64 \"fun p s => (neighbours p s).length == 1\") (swap \"want/isJunction\" #522c772bdf78db88a7d61989c65da3c71951bee1 \"fun p s => (neighbours p s).length >= 3\"))","in":2991,"out":469}

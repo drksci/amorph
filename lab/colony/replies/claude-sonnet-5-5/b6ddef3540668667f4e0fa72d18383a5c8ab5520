@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/reachable\" #8a37b27a52e32131107245ea91612d64037dd321 \"fun p s => (List.range 100).foldl (fun seen _ => seen.foldl (fun acc q => (neighbours q s).foldl (fun a r => if a.contains r then a else a ++ [r]) acc) seen) [p]\")","in":3654,"out":721}

@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/moveBy\" #83360e1f430b45882da1673ce10df47aa5e4f77b \"fun p d => match d with | 0 => (p.1, p.2 + 1) | 1 => (p.1 + 1, p.2) | 2 => (p.1, p.2 - 1) | _ => (p.1 - 1, p.2)\")","in":2604,"out":547}
