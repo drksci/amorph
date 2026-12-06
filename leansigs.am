@@ -1,9 +1,10 @@
-; leansigs: what a prompt shows of the words learned so far: the `def <name> : <type> :=` line of each, one per line, in the order they were learned, and under it, when a law law/<name>.lean.claim exists, a Lean comment line "  -- <description>": the first comment line of that file (the task text) without its leading "; maze/<name>.lean.claim: " prefix. Empty when dev/library says off.
+; leansigs: what a prompt shows of the words learned so far: the `def <name> : <type> :=` line of each, one per line, in the order they were learned, and under it, when a law law/<name>.lean.claim exists, a Lean comment line "  -- <description>": the first comment line of that file (the task text) without its leading "; maze/<name>.lean.claim: " prefix. A word with no law (a claimless one, leanact) shows instead the first comment line of its own file after the header. Empty when dev/library says off.
 (join (map (fn (p)
   (let (d (head (filter (fn (l) (= (slice l 0 4) "def ")) (lines (text p)))))
    (let (n (nth (split d " ") 1))
     (let (c (str "law/" n ".lean.claim"))
      (if (has (names) c)
        (str d "\n  -- " (slice (head (lines (text c))) (len (str "; maze/" n ".lean.claim: "))))
-       d)))))
+       (let (cs (filter (fn (l) (< 1 (len (split l "-- ")))) (tail (lines (text p)))))
+        (if (= (len cs) 0) d (str d "\n  -- " (nth (split (head cs) "-- ") 1)))))))))
   leanordered) "\n")

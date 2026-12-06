@@ -9,6 +9,7 @@
 # MAZE_TASK_CAP, if set, is the most real calls one task may use before the run moves on to the next.
 # MAZE_COLD, if set, starts the copy with no cached replies and no failed searches (a stand-in then always answers; for tests).
 # MAZE_NEURAL, if set, is a command that stands in for the model; what it says is not kept.
+# MAZE_REPLY_CAP, if set, is written to dev/cap: a reply longer than that many characters bounces, and a reply that begins `def ` may land as a claimless word (leanact, leanprompt; doc/organism.md). Unset, no dev/cap exists and nothing changes.
 # MAZE_WORDS, if set, is a directory laid out like the tree (lean/Amorph/Words/*, law/*.lean.claim, lean/checked), copied over the new copy before the first task: a library grown elsewhere, with the laws and stamp that go with it, to start from.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -29,6 +30,7 @@ done
 cp -R "$here/.amorph/memo" "$out/.amorph/memo"
 cd "$out"
 case "${AMORPH_LEAN_LIBRARY:-on}" in off) echo off > dev/library;; *) echo on > dev/library;; esac
+[ -z "${MAZE_REPLY_CAP:-}" ] || echo "$MAZE_REPLY_CAP" > dev/cap
 export AMORPH_LEAN_DIR=${AMORPH_LEAN_DIR:-$here/lean}   # the built Lean project, shared by every copy
 printf '; law: nothing is kept under tool/, so no reply can make a program that runs outside.\n(= (len (filter (fn (p) (= (slice p 0 5) "tool/")) (names))) 0)\n' > law/no-tools.am
 e=$(sed -n 1p greptide/energy.am); printf '%s\n%s\n' "$e" "$allowance" > greptide/energy.am

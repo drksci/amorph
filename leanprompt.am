@@ -1,4 +1,4 @@
-; leanprompt: what is put to dev/neural while a Lean task is open. The task, the few Lean lines a reply needs (the walker's type and what it can see), the signature of each word learned so far, and what bounced last turn. The reply is a Lean body.
+; leanprompt: what is put to dev/neural while a Lean task is open. The task, the few Lean lines a reply needs (the walker's type and what it can see), the signature of each word learned so far, and what bounced last turn. The reply is a Lean body. Only when dev/cap exists, two lines more: the cap in characters, and that a reply may instead be one smaller def (leanact).
 (let (p (head leantasks))
  (let (cog (leanline p "cognition"))
   (let (name (head (split cog " : ")))
@@ -13,4 +13,7 @@
        (if (< 1 (len (split ty "Walker"))) (str (leanpick (text "lean/Amorph/Tasks.lean") "/-- (walk start goal see)" "\n\n") "\n") "")
        (if (= leansigs "") "" (str "\n-- words already learned, in namespace Amorph.Words: call them by name\n" leansigs "\n"))
        (if (= (text "dev/stderr") "") "" (str "\n-- dev/stderr: how many turns in a row something has bounced, then what did not land last turn, and why\n" (text "dev/stderr")))
-       "\n-- reply: Lean 4 source, not Lisp. It is the body of `def " name " : " ty " :=`, a term of that type, with no def line, no code fences and no prose. It may use fun, let and match, and helpers after a `where` line. It must be total: partial, unsafe, sorry, axiom and IO are refused, so a search counts down a fuel Nat (size * size is enough) and recurses on it.\n"))))))
+       "\n-- reply: Lean 4 source, not Lisp. It is the body of `def " name " : " ty " :=`, a term of that type, with no def line, no code fences and no prose. It may use fun, let and match, and helpers after a `where` line. It must be total: partial, unsafe, sorry, axiom and IO are refused, so a search counts down a fuel Nat (size * size is enough) and recurses on it.\n"
+       (if (has (names) "dev/cap")
+        (str "-- the reply may be at most " (head (lines (text "dev/cap"))) " characters, so what does not fit must call the words above.\n-- or the reply may instead be one smaller def of its own that nobody asked for: a first line `def <name> : <type> :=`, a `-- one line saying what it is` comment, and a body using the words above. If it type-checks it joins them and this task stays open.\n")
+        "")))))))

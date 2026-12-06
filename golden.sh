@@ -431,5 +431,33 @@ SS
 else
   ok "lean checks skipped: no toolchain"
 fi
+# organism (doc/organism.md): a reply cap and claimless words. A stand-in REPL (no toolchain needed) says every #eval is true, and an error where the source says BAD, so only leanact's own branches are checked.
+mkdir -p "$tmp/fh/.elan/bin" && cat > "$tmp/fh/.elan/bin/lake" <<'T'
+#!/usr/bin/env node
+let b = ''; const o = j => process.stdout.write(JSON.stringify(j) + '\n\n');
+process.stdin.on('data', d => { b += d; let i; while ((i = b.indexOf('\n\n')) >= 0) { const c = b.slice(0, i); b = b.slice(i + 2); if (!c.trim()) continue; const s = JSON.parse(c).cmd, ls = s.split('\n');
+  if (s.startsWith('import Amorph')) o({ env: 0 }); else if (s.includes('BAD')) o({ env: 1, messages: [{ severity: 'error', pos: { line: ls.findIndex(l => l.includes('BAD')) + 1, column: 3 }, data: 'fake' }] });
+  else o({ env: 1, messages: ls.filter(l => l.startsWith('#eval')).map(() => ({ severity: 'info', pos: { line: 1, column: 0 }, data: 'true' })) }); } });
+T
+chmod +x "$tmp/fh/.elan/bin/lake"
+cp maze/route.lean.claim task/; mkdir -p bl; ./amorph step '(put "bl/a" leanprompt)' >/dev/null 2>&1; echo 400 > dev/cap; ./amorph step '(put "bl/b" leanprompt)' >/dev/null 2>&1; rm -f dev/cap task/route.lean.claim
+head -c "$(wc -c < bl/a)" bl/b | cmp -s - bl/a && [ "$(wc -l < bl/b)" -eq $(( $(wc -l < bl/a) + 2 )) ] && grep -q 'at most 400 characters' bl/b && ! grep -q 'characters, so' bl/a && ok "with dev/cap the prompt is the old prompt and two lines more; without it nothing is added" || die "cap prompt"
+printf 'n=$(ls "%s"/pr.* 2>/dev/null | wc -l); cat > "%s/pr.$n"\ncase $n in 0) awk "BEGIN{for(i=0;i<80;i++)printf \\"fun s g _ => [s, g] \\"}";; 1|2) printf "def helper : Nat := 1\\n-- the helper";; *) echo "fun s g _ => [s, g]";; esac\n' "$tmp" "$tmp" > "$tmp/capmodel.sh"
+HOME="$tmp/fh" MAZE_COLD=1 MAZE_REPLY_CAP=300 MAZE_TASK_CAP=4 MAZE_NEURAL="sh $tmp/capmodel.sh" sh "$here/maze.sh" "$tmp/cp1" 1000 route.lean >/dev/null 2>&1 || true
+is "a reply over the cap bounces, a def lands as a word, the same def again is bounced by name, and the body then solves the task" "$(sed -n 2p "$tmp/cp1/summary.tsv" | cut -f1-2),$(grep -c 'over the cap of 300' "$tmp/cp1/log.tsv"),$(grep -c 'is the name of a word or a task' "$tmp/cp1/log.tsv")" "$(printf 'route.lean\tyes'),1,1"
+[ -f "$tmp/cp1/lean/Amorph/Words/Helper.lean" ] && [ ! -e "$tmp/cp1/law/helper.lean.claim" ] && [ -f "$tmp/cp1/law/route.lean.claim" ] && [ "$(cd "$tmp/cp1" && ./amorph run law/lean-words-checked)" = true ] && ok "a claimless def is a word with no law, and the stamp holds with it" || die "claimless word"
+grep -q '^def helper : Nat := 1$' "$tmp/pr.2" && grep -A1 '^def helper' "$tmp/pr.2" | grep -q '^  -- the helper$' && ok "the next prompt shows the claimless word, with its own comment as its description" || die "claimless prompt"
+is "organism.sh refuses without ORGANISM_GO=1 or a stand-in, and makes nothing" "$(env -u ORGANISM_GO -u MAZE_NEURAL sh "$here/organism.sh" "$tmp/og0" 2>&1 | grep -c refused),$([ -e "$tmp/og0" ] && echo made || echo none)" "1,none"
+cat > "$tmp/ogmodel.sh" <<'T'
+p=$(cat); case "$(printf '%s' "$p" | sed -n 1p)" in
+  *components*) case "$p" in *"def junk"*) echo 'fun s g _ => BAD';; *) printf 'def junk : Nat := 2\n-- never used';; esac;;
+  *distTo*) case "$p" in *"def nbrs"*) echo 'fun s g see => nbrs s g see';; *) printf 'def nbrs : Nat := 1\n-- the neighbours';; esac;;
+  *) echo 'fun s g _ => [s, g]';; esac
+T
+HOME="$tmp/fh" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/ogmodel.sh" ORGANISM_TASKS="components distTo region" ORGANISM_UNBOUND=2 sh "$here/organism.sh" "$tmp/og1" >"$tmp/og1.out" 2>&1 || cat "$tmp/og1.out" >&2
+is "organism.sh with a stand-in: 3 passes, 6 bound calls; region and distTo land, distTo calling nbrs; the unbound arm is held to 2 calls" "$(grep -c '^pass' "$tmp/og1.out"),$(awk -F'\t' '$1=="bound" && $3=="yes"' "$tmp/og1/organism.tsv" | cut -f2 | tr '\n' ' '),$(sed -n '$p' "$tmp/og1.out" | sed 's/.*calls bound \([0-9]*\), unbound \([0-9]*\) .*/\1 \2/')" "3,region distTo ,6 2"
+is "the claimless word nothing calls is removed after two passes, the one distTo calls stays" "$(cut -f1,2,5 "$tmp/og1/population.tsv" | grep -v '^word' | grep claimless | tr '\t\n' ' ')" "nbrs claimless kept junk claimless removed "
+HOME="$tmp/fh" MAZE_COLD=1 MAZE_NEURAL="cat >/dev/null; echo x" MAZE_WORDS="$tmp/og1/trunk" sh "$here/maze.sh" "$tmp/og2" 1000 region.lean >/dev/null 2>&1 || true
+[ "$(cd "$tmp/og2" && ./amorph run law/lean-words-checked)" = true ] && [ -f "$tmp/og2/lean/Amorph/Words/Nbrs.lean" ] && [ ! -e "$tmp/og2/lean/Amorph/Words/Junk.lean" ] && head -1 "$tmp/og2/lean/Amorph/Words/Nbrs.lean" | grep -q '^-- 0 ' && ok "after the removal the words are renumbered and the stamp redrawn: a copy seeded from the trunk holds the gate" || die "organism trunk"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
 echo "golden"
