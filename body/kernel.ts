@@ -57,7 +57,7 @@ const root = import.meta.dirname, local = join(root, '.amorph');
 // world, so no term can change it.
 const limits = {
   steps: 50000, deviceMs: 120000, neuralCalls: 8, toolCalls: 32, neuralPerDay: 100, replyBytes: 1000000,
-  // body: the endowment, in micro-dollars, and when the live loop stops: think calls, calls with nothing eaten, Opus calls, micro-dollars spent on calls
+  // body: the endowment, in micro-dollars, and when the live loop stops: think calls, calls with nothing paid, Opus calls, micro-dollars spent on calls
   energy: 15000, calls: 100, hungry: 15, opus: 4, spend: 50000, back: 1000, cut: 20000,
   ...JSON.parse(await readFile(join(local, 'limits.json'), 'utf8').catch(() => '{}')),
 };
@@ -527,8 +527,8 @@ const tagged = (x: Value, tag: string, out: any[] = []): any[] => {
   return out;
 };
 // body: the layout is a body's filesystem. dev/ (the devices), proc/ (what the kernel keeps: the ledger, the prices), etc/ (laws, the
-// system prompt, the hidden claims), var/log/ (the record), lib/ (the Lean definitions) and food/ (holes to fill) belong to the kernel: no reply
-// swaps them, except that a food's hole is filled by a swap that keeps its contract. Everything else is the body's own.
+// system prompt, the hidden claims), var/log/ (the record), lib/ (the Lean definitions) and want/ (holes to fill) belong to the kernel: no reply
+// swaps them, except that a want's hole is filled by a swap that keeps its contract. Everything else is the body's own.
 const owned = /^(dev|proc|etc|var\/log|lib|tool)\//;
 const termOf = async (p: string, ctx?: Ctx) => { if (ctx) ctx.trace[p] = now(p); return (await evaluate(implOf(await blob(p)))).value as any[]; };
 // a directory: its children as ((name #address) ...), a subdirectory (name ends in /) with the address of its own listing, so an address
@@ -550,42 +550,42 @@ async function listing(dir: string): Promise<{ list: Value[]; addr: string }> {
 const isHole = (x: Value) => Array.isArray(x) && x.length === 1 && isSym(x[0]) && x[0].sym === '_';
 const leanSrc = (x: Value): string | null => typeof x === 'string' ? x : Array.isArray(x) && x.length === 2 && isSym(x[0]) && x[0].sym === 'lean' && typeof x[1] === 'string' ? x[1] : null;
 const base = (n: string) => n.slice(n.lastIndexOf('/') + 1);
-// food: a unit under food/ whose impl is a hole until eaten; its price is in proc/price/food
-const foods = async () => {
-  const prices = await termOf('proc/price/food.am'), out: { name: string; price: number; contract: Value; filled: boolean }[] = [];
-  for (const p of Object.keys(world).sort()) if (p.startsWith('food/') && p.endsWith('.am')) {
+// want: a unit under want/ whose impl is a hole until paid; its price is in proc/price/want
+const wants = async () => {
+  const prices = await termOf('proc/price/want.am'), out: { name: string; price: number; contract: Value; filled: boolean }[] = [];
+  for (const p of Object.keys(world).sort()) if (p.startsWith('want/') && p.endsWith('.am')) {
     const u = unitOf(await blob(p)), name = base(p.slice(0, -3));
     if (u) out.push({ name, price: prices.find(e => show(e[0]) === name)?.[1] ?? fail('no price for ' + name), contract: u.contract, filled: !isHole(u.impl) });
   }
   return out;
 };
 const priceOf = async (m: string, ctx?: Ctx) => {
-  for (const p of Object.keys(world).sort()) if (p.startsWith('proc/price/') && p !== 'proc/price/food.am') {
+  for (const p of Object.keys(world).sort()) if (p.startsWith('proc/price/') && p !== 'proc/price/want.am') {
     const e = await termOf(p, ctx); if (show(e[0]) === m || e[1] === m) return e;
   }
   return fail('no such model: ' + m);
 };
 // The ledger is outside the world, .amorph/ledger.tsv, one line per debit or credit. proc/ledger.am is its mirror, written by the
 // kernel after each reply; energy and clock read only the mirror, so what they return is traced like any path.
-const book = { energy: 0, spent: 0, clock: 0, calls: 0, opus: 0, hungry: 0, eaten: [] as string[], touched: {} as Record<string, number> };
+const book = { energy: 0, spent: 0, clock: 0, calls: 0, opus: 0, hungry: 0, paid: [] as string[], touched: {} as Record<string, number> };
 const ledgerFile = join(local, 'ledger.tsv');
 const enter = (kind: string, n: number, what: string) => {
   book.energy += n; book.clock += +(kind === 'land');
   if (kind === 'think') { book.spent -= n; book.calls++; book.hungry++; book.opus += +/opus/.test(what); }
-  if (kind === 'eat') { book.eaten.push(what); book.hungry = 0; }
+  if (kind === 'pay') { book.paid.push(what); book.hungry = 0; }
   if (kind === 'touch') book.touched[what] = book.calls;  // the tick of a touch is the count of calls
 };
 const record = async (kind: string, n: number, what: string) => { enter(kind, n, what); await mkdir(local, { recursive: true }); await appendFile(ledgerFile, `${kind}\t${n}\t${what}\n`); };
 const mirror = async (ctx: Ctx) => Object.fromEntries((await termOf('proc/ledger.am', ctx)).map(([k, v]) => [k.sym, v]));
 const mirrored = async () => reset({ ...world, 'proc/ledger.am': { mode: '100644', hash: await store(
-  `(u proc/ledger true '((energy ${Math.round(book.energy * 100) / 100}) (spent ${Math.round(book.spent * 100) / 100}) (clock ${book.clock}) (calls ${book.calls}) (eaten (${book.eaten.join(' ')})) (touched (${Object.keys(book.touched).filter(n => world[n + '.am']).sort().map(n => `(${n} ${book.touched[n]})`).join(' ')}))))\n`) } });
+  `(u proc/ledger true '((energy ${Math.round(book.energy * 100) / 100}) (spent ${Math.round(book.spent * 100) / 100}) (clock ${book.clock}) (calls ${book.calls}) (paid (${book.paid.join(' ')})) (touched (${Object.keys(book.touched).filter(n => world[n + '.am']).sort().map(n => `(${n} ${book.touched[n]})`).join(' ')}))))\n`) } });
 // Rule 2: every contract standing in the tree verifies, or the first that does not, as (contract name why). A contract is a term
-// that must be true, or (lean "name : type" case ...), checked by Lean. A food whose impl is still a hole stands under nothing.
+// that must be true, or (lean "name : type" case ...), checked by Lean. A want whose impl is still a hole stands under nothing.
 const isLean = (c: Value): c is any[] => Array.isArray(c) && isSym(c[0]) && c[0].sym === 'lean';
 // all: every unit; otherwise the body's own, which is what the run counts
 async function units(all = false) {
   const out: { name: string; contract: Value; impl: Value; hash: string }[] = [];
-  for (const p of Object.keys(world).sort()) if (p.endsWith('.am') && !(all ? /^(proc|var\/log|dev)\// : /^(proc|var\/log|dev|etc|lib|food)\//).test(p)) { const u = unitOf(await blob(p)); if (u) out.push({ ...u, hash: world[p].hash }); }
+  for (const p of Object.keys(world).sort()) if (p.endsWith('.am') && !(all ? /^(proc|var\/log|dev)\// : /^(proc|var\/log|dev|etc|lib|want)\//).test(p)) { const u = unitOf(await blob(p)); if (u) out.push({ ...u, hash: world[p].hash }); }
   return out;
 }
 // The laws (etc/law/<name>: the law is the contract, nothing under it) are checked on every landing and every verify; the body cannot amend them.
@@ -610,7 +610,7 @@ async function standing(only?: string): Promise<Value | null> {
   for (const [u, c] of jobs) { const why = await leanCheck(u.name, c, u.hash, lu, prelude); if (why) return [S('contract'), u.name, why]; }
   return null;
 }
-// One Lean command per contract: the prelude, the Lean units it mentions (and theirs) defined first, then its cases and, for food, the hidden
+// One Lean command per contract: the prelude, the Lean units it mentions (and theirs) defined first, then its cases and, for want, the hidden
 // claim on mazes drawn from the unit's address. The REPL caches by command, so a contract nothing touched is not checked twice. The prelude is
 // assembled from lib/lean/: the maze definitions are already in the library the REPL imports, the others (See, open3, cut3) are defined in front.
 const inLibrary = new Set(['Pos', 'Maze', 'fnv', 'step', 'carve', 'look', 'goal', 'ring', 'far', 'walks']);
@@ -633,7 +633,7 @@ async function leanCheck(n: string, c: any[], addr: string, lu: Map<string, { ty
     order.push(m);
   };
   visit(ln);
-  const claim = n.startsWith('food/') ? (await termOf('etc/claims.am')).find(e => show(e[0]) === ln)?.[1] : undefined;
+  const claim = n.startsWith('want/') ? (await termOf('etc/claims.am')).find(e => show(e[0]) === ln)?.[1] : undefined;
   const evals = [...c.slice(2).map((k: string) => `#eval decide (${k})`), ...(claim ? [`#eval ${claim} "${addr}"`] : [])];
   const defs = order.map(m => `def ${lu.get(m)!.type} :=\n${lu.get(m)!.impl.split('\n').map(l => '  ' + l).join('\n')}\n`).join('');
   const r = JSON.parse(await lean(prelude + defs + evals.join('\n') + '\nend Amorph.Body\n'));
@@ -651,7 +651,7 @@ function verify(n: string, c: Value, impl: Value): Promise<Value> {
   const once = () => inTrial.run(true, async (): Promise<Value> => {
     const base = { ...world };
     if (!/^[A-Za-z][\w-]*(\/[\w-]+)*$/.test(n) || !pure(c) || !pure(impl)) return [S('error'), 'not a unit'];
-    if (n.startsWith('food/') && world[n + '.am']) c = unitOf(await blob(n + '.am'))!.contract;  // a food stands under its own contract
+    if (n.startsWith('want/') && world[n + '.am']) c = unitOf(await blob(n + '.am'))!.contract;  // a want stands under its own contract
     reset({ ...world, [n + '.am']: { mode: '100644', hash: await store(`(u ${n} ${show(c)} ${show(impl)})\n`) } });
     try {
       const why = await standing(n), f = why ? null : await flight(n);
@@ -676,8 +676,8 @@ async function land(value: Value): Promise<Value | null> {
       const p = n + '.am', cur = world[p]?.hash ?? false, want = isBlob(was) ? was.blob : typeof was === 'string' ? was.replace(/^#/, '') : was;
       if (want !== cur) return [S('stale'), n, cur && { blob: cur }];
       if (cur && n.startsWith('was/')) return [S('refused'), n];
-      // body: a food is never made or removed, only filled: its contract stays
-      if (n.startsWith('food/') && (!cur || !rest.length || (rest.length === 2 && show(rest[0]) !== show(unitOf(await blob(p))!.contract)))) return [S('refused'), n];
+      // body: a want is never made or removed, only filled: its contract stays
+      if (n.startsWith('want/') && (!cur || !rest.length || (rest.length === 2 && show(rest[0]) !== show(unitOf(await blob(p))!.contract)))) return [S('refused'), n];
       if (!rest.every(pure)) return [S('refused'), n, 'a unit is data'];
       const old = cur ? unitOf(await blob(p)) : null, contract = rest.length === 2 ? rest[0] : old ? old.contract : true;
       if (old && old.contract !== true && (!rest.length || show(contract) !== show(old.contract))) amend.push([n, cur as string, old.contract]);
@@ -726,15 +726,15 @@ async function loop() {
   const launch = async (steps: any[]) => {
     for (const [, path, model, prompt] of steps) {
       if (typeof path !== 'string' || !/^[\w-]+(\/[\w-]+)*$/.test(path) || flying.has(path)) continue;
-      stop ||= book.energy <= 0 ? 'energy is 0' : book.calls - calls0 + flying.size >= limits.calls ? 'call limit' : book.hungry + flying.size >= limits.hungry ? `${limits.hungry} calls with nothing eaten`
-        : book.spent >= limits.spend ? 'spend limit' : (await foods()).every(f => book.eaten.includes(f.name)) ? 'the field is empty' : '';
+      stop ||= book.energy <= 0 ? 'energy is 0' : book.calls - calls0 + flying.size >= limits.calls ? 'call limit' : book.hungry + flying.size >= limits.hungry ? `${limits.hungry} calls with nothing paid`
+        : book.spent >= limits.spend ? 'spend limit' : (await wants()).every(f => book.paid.includes(f.name)) ? 'the field is empty' : '';
       if (stop) return;
       if (/opus/.test(String(model)) && book.opus + [...models.values()].filter(m => /opus/.test(m)).length >= limits.opus) continue;
       models.set(path, String(model));
       flying.set(path, think(path, model, prompt).then(r => ({ path, model, ...r }), (e: Error) => ({ path, model, id: model, error: e.message, in: 0, out: 0, cost: 0 })));
     }
   };
-  const turn = async () => { const f = await flight('turn'); return f.error ? [] : tagged(f.value!, 'think'); };
+  const turn = async () => { const f = await flight('tick'); return f.error ? [] : tagged(f.value!, 'think'); };
   await launch(await turn());
   while (flying.size) {
     const want = order?.[seq];
@@ -752,7 +752,7 @@ async function loop() {
       if (!why) { value = f.value!; thinks = tagged(value, 'think'); }
     }
     await record('nodes', -(nodes - n0) * (await priceOf('node'))[2], r.path);
-    if (!why) { await record('land', 0, r.path); for (const f of await foods()) if (f.filled && !book.eaten.includes(f.name)) await record('eat', f.price, f.name); }
+    if (!why) { await record('land', 0, r.path); for (const f of await wants()) if (f.filled && !book.paid.includes(f.name)) await record('pay', f.price, f.name); }
     // a reply touches each unit it names, or whose #address (old or new, 6 digits or more) it cites, landed or not; the tick is a
     // raw fact, so the body may build on it (what it rehearses, what fades); the kernel orders nothing by it
     const cites = [...(r.reply ?? '').matchAll(/#([0-9a-f]{6,40})/g)].map(m => m[1]);
@@ -778,10 +778,10 @@ async function loop() {
     await commit([...new Set([...Object.keys(base), ...Object.keys(world)])].filter(p => base[p]?.hash !== world[p]?.hash), '');
     const us = await units();
     await appendFile(join(local, 'arrivals.tsv'), [seq, r.path, r.id, r.in, r.out, Math.round(r.cost * 1000) / 1000, r.hit ? 'cached' : 'real', came.slice(0, 300).replace(/\s+/g, ' '),
-      Math.round(book.energy * 100) / 100, us.length, us.filter(u => u.contract !== true).length, book.eaten.length, r.reply ? blobHash(r.reply) : '-'].join('\t') + '\n');
+      Math.round(book.energy * 100) / 100, us.length, us.filter(u => u.contract !== true).length, book.paid.length, r.reply ? blobHash(r.reply) : '-'].join('\t') + '\n');
     await launch(thinks); await launch(await turn());
   }
-  console.error(`live: ${seq} replies, ${stop || 'nothing in flight'}; energy ${Math.round(book.energy * 100) / 100}, eaten ${book.eaten.length}, clock ${book.clock}`);
+  console.error(`live: ${seq} replies, ${stop || 'nothing in flight'}; energy ${Math.round(book.energy * 100) / 100}, paid ${book.paid.length}, clock ${book.clock}`);
 }
 
 // ---- search: inference is the last operator tried ----
@@ -923,7 +923,7 @@ try {
   else if (verb === 'send') {
     // input, then turns until something is written to dev/stdout, at most four
     console.error(await step([S('put'), 'dev/stdin', arg ? arg + '\n' : process.stdin], 'input'));
-    for (let i = 0; i < 4 && !spoke; i++) console.error(await step((await evaluate(await blob('turn.am'))).value, 'step turn'));
+    for (let i = 0; i < 4 && !spoke; i++) console.error(await step((await evaluate(await blob('tick.am'))).value, 'step tick'));
   } else if (verb === 'put') console.error(await step([S('put'), arg, process.stdin], 'put ' + arg));
   else if (verb === 'show') {
     const e = await evaluate(await source());

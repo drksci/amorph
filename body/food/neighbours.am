@@ -1,1 +1,0 @@
-(u food/neighbours (lean "neighbours : Pos → See → List Pos" "neighbours (1,1) open3 = [(1, 2), (2, 1), (1, 0), (0, 1)]" "neighbours (0,0) cut3 = [(0, 1)]") (_))

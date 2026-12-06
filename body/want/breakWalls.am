@@ -1,0 +1,1 @@
+(u want/breakWalls (lean "breakWalls : Nat → Pos → Pos → See → Nat" "breakWalls 3 (0,0) (2,2) open3 = 0" "breakWalls 3 (0,0) (1,0) cut3 = 1") (_))

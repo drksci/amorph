@@ -1,1 +1,0 @@
-(u food/pathBetween (lean "pathBetween : Pos → Pos → See → Option (List Pos)" "(pathBetween (0,0) (2,2) open3).map List.length = some 5" "(pathBetween (0,0) (1,0) cut3).map List.length = none") (_))

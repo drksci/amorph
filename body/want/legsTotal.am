@@ -1,0 +1,1 @@
+(u want/legsTotal (lean "legsTotal : Pos → List Pos → See → Option Nat" "legsTotal (0,0) [(2,0), (0,2)] open3 = some 6" "legsTotal (0,0) [(2,2)] cut3 = some 4") (_))

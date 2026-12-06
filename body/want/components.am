@@ -1,0 +1,1 @@
+(u want/components (lean "components : Nat → See → List (List Pos)" "(components 3 open3).length = 1" "(components 3 cut3).length = 2") (_))

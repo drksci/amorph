@@ -1,1 +1,0 @@
-(u food/deadEnds (lean "deadEnds : Pos → See → Nat" "deadEnds (0,0) open3 = 0" "deadEnds (0,0) cut3 = 2") (_))

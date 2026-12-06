@@ -1,1 +1,0 @@
-(u food/tour (lean "tour : Pos → List Pos → See → List Pos" "(tour (0,0) [(2,0), (0,2)] open3).length = 7" "(tour (0,0) [(2,2)] open3).getLast? = some (2, 2)") (_))

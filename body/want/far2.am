@@ -1,0 +1,1 @@
+(u want/far2 (lean "far2 : Pos → See → Nat" "far2 (0,0) open3 = 4" "far2 (0,0) cut3 = 4") (_))

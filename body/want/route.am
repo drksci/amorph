@@ -1,0 +1,1 @@
+(u want/route (lean "route : Walker" "(route (0,0) (2,2) open3).length = 5" "(route (0,0) (2,0) cut3).length = 5") (_))

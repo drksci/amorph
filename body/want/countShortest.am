@@ -1,0 +1,1 @@
+(u want/countShortest (lean "countShortest : Pos → Pos → See → Nat" "countShortest (0,0) (2,2) open3 = 6" "countShortest (0,0) (2,0) open3 = 1") (_))

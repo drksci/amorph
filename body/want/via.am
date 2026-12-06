@@ -1,0 +1,1 @@
+(u want/via (lean "via : Pos → Pos → Pos → See → List Pos" "(via (0,0) (2,0) (2,2) open3).length = 5" "(via (0,0) (1,1) (2,2) open3).contains (1,1) = true") (_))

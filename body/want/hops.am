@@ -1,0 +1,1 @@
+(u want/hops (lean "hops : Pos → Pos → See → Nat" "hops (0,0) (2,2) open3 = 4" "hops (0,0) (2,0) cut3 = 4") (_))

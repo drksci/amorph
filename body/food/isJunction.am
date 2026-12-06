@@ -1,1 +1,0 @@
-(u food/isJunction (lean "isJunction : Pos → See → Bool" "isJunction (1,1) open3 = true" "isJunction (0,0) open3 = false") (_))

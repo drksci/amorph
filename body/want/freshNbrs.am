@@ -1,0 +1,1 @@
+(u want/freshNbrs (lean "freshNbrs : Pos → List Pos → See → List Pos" "(freshNbrs (1,1) [(1,0)] open3).length = 3" "(freshNbrs (1,1) [(1,0)] open3).contains (1,0) = false") (_))

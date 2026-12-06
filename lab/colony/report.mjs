@@ -1,7 +1,7 @@
 // report: what lab/colony/run.sh needs that the shell does badly. Reads files only; never calls a model.
 //   node report.mjs library <organism dir> <arm dir>   today's top-level *.am words, each as a unit (u name true term) that nothing reaches; comments dropped, names the seed has skipped
-//   node report.mjs contracts <arm dir>                the units whose contract is not true, or that stand under a food's or an etc/law/ contract, one name a line (for the mutant report)
-//   node report.mjs summary <arm dir> <arm>            one line per measure, per run: units over time, contracts, food eaten, depth of unit references, view swaps, paths
+//   node report.mjs contracts <arm dir>                the units whose contract is not true, or that stand under a want's or an etc/law/ contract, one name a line (for the mutant report)
+//   node report.mjs summary <arm dir> <arm>            one line per measure, per run: units over time, contracts, want paid, depth of unit references, view swaps, paths
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -32,7 +32,7 @@ if (mode === 'library') {
   }
   console.log(n);
 } else if (mode === 'contracts') {
-  // a filled food stands under its Lean contract, a unit the laws name under theirs
+  // a filled want stands under its Lean contract, a unit the laws name under theirs
   const laws = existsSync(join(a, 'etc/law')) ? readdirSync(join(a, 'etc/law')).map(f => f.replace(/\.am$/, '')) : [];
   for (const [n, u] of Object.entries(units(a))) if (u[2] !== 'true' || laws.some(k => n === k || n.startsWith(k + '/'))) console.log(n);
 } else if (mode === 'summary') {
@@ -44,16 +44,16 @@ if (mode === 'library') {
   names.forEach(n => d(n));
   const deepest = names.sort((x, y) => depth[y] - depth[x])[0];
   const ledger = existsSync(join(a, 'proc/ledger.am')) ? readFileSync(join(a, 'proc/ledger.am'), 'utf8') : '';
-  const eaten = (/\(eaten \(([^)]*)\)\)/.exec(ledger)?.[1] ?? '').split(' ').filter(Boolean), spent = Number(/\(spent ([\d.]+)\)/.exec(ledger)?.[1] ?? 0);
+  const paid = (/\(paid \(([^)]*)\)\)/.exec(ledger)?.[1] ?? '').split(' ').filter(Boolean), spent = Number(/\(spent ([\d.]+)\)/.exec(ledger)?.[1] ?? 0);
   const landed = rows.filter(r => /^\(landed [^)]/.test(r[7])), view = landed.filter(r => /[( ](view|sense\/[\w/-]+)[ )]/.test(r[7])).length;
-  const firstEat = rows.reduce((acc, r, i) => { if (i === 0 || r[11] !== rows[i - 1][11]) acc.push(`${r[0]}:${r[11]}`); return acc; }, []).filter(x => !x.endsWith(':0'));
+  const firstPay = rows.reduce((acc, r, i) => { if (i === 0 || r[11] !== rows[i - 1][11]) acc.push(`${r[0]}:${r[11]}`); return acc; }, []).filter(x => !x.endsWith(':0'));
   console.log(`${b}\treplies\t${rows.length}`);
   console.log(`${b}\tlanded with a swap\t${landed.length}`);
   console.log(`${b}\tunits over time\t${rows.map(r => r[9]).join(',')}`);
   console.log(`${b}\tcontracts\t${names.filter(n => us[n][2] !== 'true').sort().join(',')}`);
-  console.log(`${b}\tfood eaten\t${eaten.length}${eaten.length ? ' (' + eaten.join(',') + ')' : ''}`);
-  console.log(`${b}\teaten by reply\t${firstEat.join(',')}`);
-  console.log(`${b}\tenergy per food\t${eaten.length ? Math.round(spent / eaten.length) : '-'}`);
+  console.log(`${b}\twant paid\t${paid.length}${paid.length ? ' (' + paid.join(',') + ')' : ''}`);
+  console.log(`${b}\tpaid by reply\t${firstPay.join(',')}`);
+  console.log(`${b}\tenergy per want\t${paid.length ? Math.round(spent / paid.length) : '-'}`);
   console.log(`${b}\tdepth of unit references\t${deepest ? depth[deepest] + ' (' + deepest + ')' : 0}`);
   console.log(`${b}\tview or sense/ swaps landed\t${view}`);
   console.log(`${b}\tpaths opened\t${[...new Set(rows.map(r => r[1]))].join(',')}`);

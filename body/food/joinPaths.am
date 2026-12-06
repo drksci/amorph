@@ -1,1 +1,0 @@
-(u food/joinPaths (lean "joinPaths : List Pos → List Pos → List Pos" "joinPaths [(0,0), (1,0)] [(1,0), (2,0)] = [(0, 0), (1, 0), (2, 0)]" "joinPaths [(0,0)] [(0,0), (0,1)] = [(0, 0), (0, 1)]") (_))

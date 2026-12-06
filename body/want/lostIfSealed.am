@@ -1,0 +1,1 @@
+(u want/lostIfSealed (lean "lostIfSealed : Pos → Pos → See → Nat" "lostIfSealed (0,0) (1,1) open3 = 0" "lostIfSealed (0,0) (0,1) cut3 = 6") (_))

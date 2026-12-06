@@ -1,0 +1,1 @@
+(u want/cutCells (lean "cutCells : Pos → Pos → See → List Pos" "(cutCells (0,0) (2,0) open3).length = 0" "(cutCells (0,0) (2,0) cut3).length = 2") (_))

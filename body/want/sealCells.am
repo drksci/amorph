@@ -1,0 +1,1 @@
+(u want/sealCells (lean "sealCells : List Pos → See → Pos → List Nat" "(sealCells [(1,0)] open3 (0,0)).length = 1" "(sealCells [(1,0)] open3 (1,1)).length = 3") (_))

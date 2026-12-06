@@ -1,0 +1,1 @@
+(u want/errand (lean "errand : Pos → List Pos → Pos → See → List Pos" "(errand (0,0) [(2,0)] (2,2) open3).length = 5" "(errand (0,0) [(2,0)] (2,2) open3).getLast? = some (2, 2)") (_))

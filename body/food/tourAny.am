@@ -1,1 +1,0 @@
-(u food/tourAny (lean "tourAny : Pos → List Pos → See → Option Nat" "tourAny (0,0) [(2,0), (0,2)] open3 = some 6" "tourAny (0,0) [(2,2)] cut3 = some 4") (_))

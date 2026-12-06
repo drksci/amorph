@@ -1,1 +1,0 @@
-(u food/withinSteps (lean "withinSteps : Nat → Pos → See → Nat" "withinSteps 1 (1,1) open3 = 5" "withinSteps 2 (0,0) open3 = 6") (_))

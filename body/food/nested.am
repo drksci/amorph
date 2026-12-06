@@ -1,1 +1,0 @@
-(u food/nested (lean "nested : Pos → List (List Pos) → Pos → See → Option Nat" "nested (0,0) [[(2,0)], [(0,2)]] (2,2) open3 = some 8" "nested (0,0) [[(2,0), (0,2)]] (2,2) open3 = some 8") (_))

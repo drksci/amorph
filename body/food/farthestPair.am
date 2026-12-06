@@ -1,1 +1,0 @@
-(u food/farthestPair (lean "farthestPair : Pos → See → Pos × Pos × Nat" "(farthestPair (0,0) open3).2.2 = 4" "(farthestPair (0,0) cut3).2.2 = 4") (_))

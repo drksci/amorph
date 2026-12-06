@@ -1,5 +1,5 @@
 // lean: draws body/lib/lean/<def>.am from the maze Lean the organism keeps (organism/lean/Amorph/Maze.lean), one unit per definition, and the
-// three definitions the food cases are written with (See, open3, cut3). A unit is (u lean/<def> (lean "<def> : <type>") (lean "<source>")):
+// three definitions the want cases are written with (See, open3, cut3). A unit is (u lean/<def> (lean "<def> : <type>") (lean "<source>")):
 // the contract is the type, the impl the definition as a string leaf. The maze ones are already in the library the REPL imports (Amorph.Maze),
 // so they are only to be read; the others are the prelude body/kernel.ts assembles in front of every Lean check (namespace Amorph.Body).
 // usage: node lab/colony/lean.mjs   (writes body/lib/lean/; run by hand, the output is committed)

@@ -1,1 +1,0 @@
-(u food/isDeadEnd (lean "isDeadEnd : Pos → See → Bool" "isDeadEnd (0,0) cut3 = true" "isDeadEnd (1,1) open3 = false") (_))

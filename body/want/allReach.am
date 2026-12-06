@@ -1,0 +1,1 @@
+(u want/allReach (lean "allReach : Nat → Pos → See → Bool" "allReach 3 (0,0) open3 = true" "allReach 3 (0,0) cut3 = false") (_))

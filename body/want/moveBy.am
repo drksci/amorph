@@ -1,0 +1,1 @@
+(u want/moveBy (lean "moveBy : Pos → Nat → Pos" "moveBy (1,1) 0 = (1, 2)" "moveBy (1,1) 1 = (2, 1)") (_))

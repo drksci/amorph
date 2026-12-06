@@ -1,0 +1,1 @@
+(u want/patrol (lean "patrol : Pos → Pos → List Pos → See → Option Nat" "patrol (0,0) (2,0) [(1,0), (1,1)] open3 = some 2" "patrol (0,0) (2,2) [(0,2)] open3 = some 4") (_))

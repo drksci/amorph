@@ -1,0 +1,1 @@
+(u want/reachable (lean "reachable : Pos → See → List Pos" "(reachable (0,0) open3).length = 9" "(reachable (0,0) cut3).contains (1,0) = false") (_))
