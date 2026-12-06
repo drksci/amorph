@@ -38,7 +38,7 @@ fi
 mkdir -p "$out"; out=$(cd "$out" && pwd)
 [ -z "$(ls -A "$out")" ] || { echo "lab/colony/run.sh: $out is not empty" >&2; exit 1; }
 arms=${COLONY_ARMS:-"grown library frozen"}; calls=100
-[ -z "${COLONY_PILOT:-}" ] || { arms=grown; calls=10; }
+[ -z "${COLONY_PILOT:-}" ] || { arms=grown; calls=${COLONY_PILOT_CALLS:-10}; }
 cache=${COLONY_CACHE:-$here/replies}; left_usd=${COLONY_DOLLARS:-2}; left_opus=${COLONY_OPUS:-4}
 export AMORPH_LEAN_DIR=${AMORPH_LEAN_DIR:-$org/lean}
 if [ -n "${MAZE_NEURAL:-}" ]; then echo "colony: stand-in model, no real calls"; else echo "colony: REAL calls (COLONY_GO=1), arms: $arms, at most $calls calls each, under \$$left_usd, at most $left_opus Opus"; fi
@@ -61,9 +61,9 @@ for arm in $arms; do
   # a seed call, in micro-dollars, from this arm's first prompt
   seed=$(( $(cd "$d" && ./amorph run view | wc -c) + $(wc -c < "$d/env/sys") ))
   call=$(awk -v c="$seed" 'BEGIN { printf "%.2f", c / 4 * 2 + 300 * 10 }')
-  energy=${COLONY_ENERGY:-$(awk -v c="$call" 'BEGIN { printf "%.0f", 30 * c }')}
+  energy=${COLONY_ENERGY:-$(awk -v c="$call" -v y="${COLONY_YOLK:-30}" 'BEGIN { printf "%.0f", y * c }')}
   spend=$(awk -v c="$call" -v u="$left_usd" 'BEGIN { s = 100 * c; m = u * 1e6; printf "%.0f", (s < m ? s : m) }')
-  printf '{"energy": %s, "calls": %s, "hungry": 15, "opus": %s, "spend": %s}\n' "$energy" "$calls" "$left_opus" "$spend" > "$d/.amorph/limits.json"
+  printf '{"energy": %s, "calls": %s, "hungry": 100000, "opus": %s, "spend": %s}\n' "$energy" "$calls" "$left_opus" "$spend" > "$d/.amorph/limits.json"
   echo "colony: $arm: a seed call is $call micro-dollars; energy $energy, spend cap $spend, calls $calls, Opus $left_opus"
   (cd "$d" && ./amorph live) 2> "$d/live.err" || { echo "colony: $arm ended with an error, see $d/live.err" >&2; }
   tail -1 "$d/live.err"

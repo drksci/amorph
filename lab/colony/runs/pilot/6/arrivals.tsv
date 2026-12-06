@@ -1,0 +1,14 @@
+1	main	claude-sonnet-5-5	570	206	3200	cached	(landed)	104410	2	2	0	59228e79086f41ebd96b71add739a608599d08f9
+2	main	claude-sonnet-5-5	604	214	3348	real	(landed)	101062	2	2	0	31292e860179d729ef50bb7578c2ee2a5d5f1de3
+3	main	claude-sonnet-5-5	1000	260	4600	real	(landed)	96461.99	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+4	main	claude-sonnet-5-5	1099	157	3768	real	(landed)	92693.99	2	2	0	bfb0ead3cd66d675952fc89fb9dfda9f1746ad59
+5	main	claude-sonnet-5-5	1167	171	4044	real	(landed)	88649.99	2	2	0	3c44030a2e597d09d8c36c45105047e2ac475854
+6	main	claude-sonnet-5-5	1610	235	5570	real	(landed)	83079.99	2	2	0	f5083b8c7ea729a41168bb946df07af692e2b860
+7	main	claude-sonnet-5-5	2054	155	5658	real	(landed)	77421.99	2	2	0	056d82e416b502fe89022bf386ccdefe984b1fc0
+8	main	claude-sonnet-5-5	2180	330	7660	real	(landed)	69761.98	2	2	0	ddf103ba7b703bdf03d1f8a45e1764b9d7a7527e
+9	main	claude-sonnet-5-5	2525	205	7100	real	(landed)	62661.98	2	2	0	cb4ec046d8f457835200908778dfd15e913f21d4
+10	main	claude-sonnet-5-5	2611	558	10802	real	(landed)	51859.98	2	2	0	ae64ce570489081178487888b16401b2ba1be292
+11	main	claude-sonnet-5-5	2849	588	11578	real	(landed)	40281.98	2	2	0	bcabbaec4765bf4b7e6205a78f5168b656ce81ef
+12	main	claude-sonnet-5-5	3328	1299	19646	real	(bounced (contract "neighbours" "6:40 unexpected token 'def'; expected term"))	20635.96	2	2	0	76bdfcbc14acbb946852a28556d79a87b8e1cacf
+13	main	claude-sonnet-5-5	3890	697	14750	real	(bounced (contract "neighbours" "7:149 Type mismatch\n s q\nhas type\n List Nat\nbut is expected to have type\n Bool"))	5885.94	2	2	0	b2d8cc28d6cd5474d2387ffc44e65eb8e2dade2c
+14	main	claude-sonnet-5-5	4384	1145	20218	real	(bounced (contract "neighbours" "7:157 failed to synthesize instance of type class\n Membership Pos See\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command."))	-14332.08	2	2	0	b19472fabf0c679d99c47bb339cad18593adf4e4

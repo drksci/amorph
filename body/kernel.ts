@@ -58,7 +58,7 @@ const root = import.meta.dirname, local = join(root, '.amorph');
 const limits = {
   steps: 50000, deviceMs: 120000, neuralCalls: 8, toolCalls: 32, neuralPerDay: 100, replyBytes: 1000000,
   // body: the endowment, in micro-dollars, and when the live loop stops: think calls, calls with nothing eaten, Opus calls, micro-dollars spent on calls
-  energy: 15000, calls: 100, hungry: 15, opus: 4, spend: 50000, back: 5,
+  energy: 15000, calls: 100, hungry: 15, opus: 4, spend: 50000, back: 1000, cut: 20000,
   ...JSON.parse(await readFile(join(local, 'limits.json'), 'utf8').catch(() => '{}')),
 };
 // Evaluation is cut off by a count of function applications, not a timer, so the same term fails
@@ -638,7 +638,10 @@ async function think(path: string, model: string, prompt: string) {
     const wired = process.env['AMORPH_THINK'] || ((await kept('dev', 'think')) ?? '').trim(), f = join(tmpdir(), `amorph-${process.pid}-${key}`);
     if (!wired) fail('dev/think is not connected. Put the command that answers it in .amorph/dev/think');
     await writeFile(f + '.sys', sys);
-    const reply = (await exec('sh', ['-c', wired], prompt, { AMORPH_MODEL: id, AMORPH_SYSTEM_FILE: f + '.sys', AMORPH_USAGE_FILE: f + '.use', AMORPH_PATH: path }, undefined, limits.deviceMs)
+    const reply = (await exec('sh', ['-c', wired], prompt, { AMORPH_MODEL: id, AMORPH_SYSTEM_FILE: f + '.sys', AMORPH_USAGE_FILE: f + '.use', AMORPH_PATH: path,
+      // body: a thought cannot cost more than the energy left: the reply is bounded by the tokens energy can pay for, so a starving body thinks
+      // shorter, and feels it only as replies that are cut off
+      AMORPH_MAX_TOKENS: String(Math.max(16, Math.min(Number(process.env['AMORPH_MAX_TOKENS']) || 8000, Math.floor(book.energy / pout)))) }, undefined, limits.deviceMs)
       .finally(() => rm(f + '.sys', { force: true }))).trim().replace(/^```\w*\n|\n```$/g, '');
     const use = / in (\d+) out (\d+)/.exec(await readFile(f + '.use', 'utf8').catch(() => '')); await rm(f + '.use', { force: true });
     rec = { reply, in: use ? +use[1] : Math.ceil(Buffer.byteLength(sys + prompt) / 4), out: use ? +use[2] : Math.ceil(Buffer.byteLength(reply) / 4) };
@@ -695,12 +698,13 @@ async function loop() {
     // what it came to, what it evaluated to (cut at 2000 characters), the units it swapped with their new addresses, the paths then in flight
     const swapped: string[] = why ? [] : [...new Set(tagged(value, 'swap').map(s => s[1] as string))];
     const came = why ? show([S('bounced'), why]) : show([S('landed'), ...swapped.map(S)]);
-    // body: the record is a short history, the last limits.back records on this path, oldest first, one to a line: the most primitive memory,
-    // kept by the brain stem and not interpreted, so an intention can outlast one turn. With one record the body cycles (JOURNAL E9).
+    // body: back/<path> is the raw log of every turn on the path, oldest first, one record to a line, appended by the brain stem and never
+    // interpreted (bounded only by limits.back records and limits.cut characters of value). How much of it the body perceives, and how, is
+    // the body's own code (the seed view shows the last few, cut short). With only the last record shown the body cycles (JOURNAL E9).
     const before = world[`back/${r.path}.am`] ? (await blob(`back/${r.path}.am`)).split('\n').filter(l => l.startsWith('((said')) : [];
     reset({ ...world, [`back/${r.path}.am`]: { mode: '100644', hash: await store(before.slice(-(limits.back - 1)).map(l => l + '\n').join('') + show([[S('said'), r.reply ?? ''], [S('took'), why ? [S('bounced'), why] : S('landed')],
-      [S('value'), got === null ? [] : show(got).length <= 2000 ? got : [S('cut'), show(got).slice(0, 2000), show(got).length]],
-      [S('effect'), ...swapped.map(n => [S(n), world[n + '.am'] ? { blob: world[n + '.am'].hash } : S('removed')])], [S('paths'), ...[...models].map(([p, m]) => [S(p), m])]]) + '\n') } });
+      [S('value'), got === null ? [] : show(got).length <= limits.cut ? got : [S('cut'), show(got).slice(0, limits.cut), show(got).length]],
+      [S('effect'), ...swapped.map(n => [S(n), world[n + '.am'] ? { blob: world[n + '.am'].hash } : S('removed')])], [S('paths'), ...[...models].map(([p, m]) => [S(p), m])], [S('energy'), Math.round(book.energy)]]) + '\n') } });
     await mirrored();
     await commit([...new Set([...Object.keys(base), ...Object.keys(world)])].filter(p => base[p]?.hash !== world[p]?.hash), '');
     const us = await units();

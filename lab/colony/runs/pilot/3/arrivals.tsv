@@ -1,0 +1,10 @@
+1	main	claude-sonnet-5-5	759	186	3378	real	(landed)	110007	2	2	0	32d4890930f6d19ea9f704f5c3d24df4c652bad1
+2	main	claude-sonnet-5-5	848	571	7406	real	(landed)	102601	2	2	0	06428cc47b92ce97160952665f4731245d41c107
+3	main	claude-sonnet-5-5	950	235	4250	real	(bounced (error "no such path: twice.am"))	98350.99	2	2	0	8f78fcbadd17bfc6df69f35a94c8491bee20f085
+4	main	claude-sonnet-5-5	996	411	6102	real	(landed)	92248.99	2	2	0	d41c1ccf9a2b1ac916a546558dd302d608c88a42
+5	main	claude-sonnet-5-5	1120	321	5450	real	(landed)	86798.99	2	2	0	0179b89734d804f4d49bdeefc3fdae55a33801e2
+6	main	claude-sonnet-5-5	1217	324	5674	real	(bounced (error "unknown name: #3f9a2c41d07e"))	81124.99	2	2	0	61fcf39a96d98974d2691e66f935ea9a251e5080
+7	main	claude-sonnet-5-5	1245	397	6460	real	(landed twice)	74664.97	3	3	0	70997b698f676c7e7aa515d0f1110f2510eed4ab
+8	main	claude-sonnet-5-5	1316	168	4312	real	(landed)	70352.96	3	3	0	612c4e88bfbe1055adef7d4e9878364bda10a556
+9	main	claude-sonnet-5-5	1390	176	4540	real	(landed)	65812.96	3	3	0	8f78fcbadd17bfc6df69f35a94c8491bee20f085
+10	main	claude-sonnet-5-5	1356	238	5092	real	(landed)	60720.96	3	3	0	9b9204e4cdaffb35bc0ca9485ad9fe9899a848d7

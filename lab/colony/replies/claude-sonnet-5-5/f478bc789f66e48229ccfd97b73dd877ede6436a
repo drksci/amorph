@@ -1,0 +1,1 @@
+{"reply":"(slice (split (text \"env/lean\") \"\\n\") 10 60)","in":2035,"out":432}

@@ -1,0 +1,19 @@
+1	main	claude-sonnet-5-5	621	213	3372	cached	(landed)	106323	2	2	0	59228e79086f41ebd96b71add739a608599d08f9
+2	main	claude-sonnet-5-5	655	232	3630	cached	(landed)	102693	2	2	0	31292e860179d729ef50bb7578c2ee2a5d5f1de3
+3	main	claude-sonnet-5-5	982	201	3974	cached	(landed)	98718.99	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+4	main	claude-sonnet-5-5	1087	218	4354	cached	(landed)	94364.99	2	2	0	bfb0ead3cd66d675952fc89fb9dfda9f1746ad59
+5	main	claude-sonnet-5-5	1205	178	4190	cached	(landed)	90174.99	2	2	0	3c44030a2e597d09d8c36c45105047e2ac475854
+6	main	claude-sonnet-5-5	1544	176	4848	cached	(landed)	85326.99	2	2	0	f5083b8c7ea729a41168bb946df07af692e2b860
+7	main	claude-sonnet-5-5	1840	208	5760	cached	(landed)	79566.99	2	2	0	10f0ce28f57169e44d6498c2391de59b5fc0033d
+8	main	claude-sonnet-5-5	1813	278	6406	cached	(landed)	73160.98	2	2	0	31292e860179d729ef50bb7578c2ee2a5d5f1de3
+9	main	claude-sonnet-5-5	2035	432	8390	cached	(landed)	64770.98	2	2	0	7b16a2848f70e4c2699e4f15bb40f51afec29b46
+10	main	claude-sonnet-5-5	2270	392	8460	cached	(landed)	56310.98	2	2	0	3d456fb123c53d7393f531019aa4fd9d5fb2d307
+11	main	claude-sonnet-5-5	2238	372	8196	cached	(landed)	48114.97	2	2	0	55a5fa40e648e5ccb02b4d2b1088fd4937ffa595
+12	main	claude-sonnet-5-5	2219	230	6738	cached	(landed)	41376.97	2	2	0	597cb35dc29014498df9adfbbb68f5f3e31a2d10
+13	main	claude-sonnet-5-5	2225	290	7350	cached	(bounced (error "not a function: (\" | _ => if 0 < p.1 then e (carve m (p.1 - 1) p.2) else false\" \"\" \"/-- The cell a walker looks for, from the hash of the seed; never (0,0). -/\" \"def goal (m : Maze) : Pos :=\" \" let h := fnv (\\\"goal \\\" ++ m.seed)\" \" let s := m.size\" \" let g : P	34026.96	2	2	0	fde3859a516ad5f642b5a6fe6af076202695b81f
+14	main	claude-sonnet-5-5	2226	131	5762	cached	(landed)	28264.96	2	2	0	1a532311d10d0cf4678aa029ff0baa05e1ef727b
+15	main	claude-sonnet-5-5	2192	233	6714	cached	(landed)	21550.96	2	2	0	9a699a6bbd1b1f391eed16860def586287fa0de2
+16	main	claude-sonnet-5-5	2174	186	6208	real	(landed)	15342.95	2	2	0	9a30b4f2118f2c6a4b1c50a8ddbf99ff27378875
+17	main	claude-sonnet-5-5	2146	232	6612	real	(landed)	8730.95	2	2	0	dfe35a18360cc4182fe89b1c56e243998a80492d
+18	main	claude-sonnet-5-5	2142	247	6754	real	(bounced (error "not a function: (\"\" \"namespace Amorph.Body\" \"open Amorph.Maze Amorph.Tasks\" \"abbrev See := Pos → List Nat\" \"def open3 : See := fun p => [0, 1, 2, 3].filter fun d => (d != 2 || 0 < p.2) && (d != 3 || 0 < p.1) && (step p d).1 < 3 && (step p d).2 < 3\" \"def cut3 : See := fun 	1976.94	2	2	0	828f6b07b17417e8bcbd7500d29a7df24c801b4c
+19	main	claude-sonnet-5-5	2070	176	5900	real	(landed)	-3923.06	2	2	0	1575a9d316a75bb597cc77617aede9c58757fd2d

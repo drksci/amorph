@@ -158,3 +158,23 @@ All 26 study tasks are open at once. Selection is only what already exists: Lean
 **Conclusion.** Gate failed twice; as registered, the grown arm is not run. Two findings. First, a model given no prose does not take itself to be the body; shown replies in the language as earlier turns, it speaks only code at once. Second, the seed is amnesic: each turn sees only its last outcome, so the body perceives `(names)`'s answer, says `(names)` again, and cycles. A body with no memory at all cannot begin to grow one: nothing carries an intention from one turn to the next.
 
 **Next.** Decision for the user: (a) give the seed the most primitive memory, the last few raw records instead of one (still no workspace, no kinds, nothing interpreted), and rerun the pilot; or (b) run the pre-registered fallback, the seed with today's words as an unwired library.
+
+---
+
+## 2026-12-06 · E10 · Quick pilots, following the signal (exploratory, after the pre-registered gate failed)
+
+Each a few cents, Sonnet 5.5 unless noted; `lab/colony/runs/pilot/3` to `9`. One change at a time.
+
+| pilot | change | what the body did |
+|---|---|---|
+| 3 | Sonnet, last 5 records, three code turns as examples | engaged with the made-up food in the examples (`twice`): verified, swapped, never asked for real food. The examples leaked a fake world. |
+| 4 | one example turn only | `(energy) (food) (names)`, reads env/laws, food, prices; repeats with period 6 against a memory of 5 |
+| 5 | 20 records, 20 calls | explored wider (its own back/main, env/sys, turn, view); starved at call 12: each call dearer with a longer memory |
+| 6 | energy in each record (felt), value cut at 600 | at ~40% energy switched from exploring to eating: three attempts at `neighbours`, each closer, Lean type errors (Pos and See unseen); died |
+| 7 | record a full log, the seed view (body code) shows the last 5 cut at 600; maze Lean in env/lean; thought bounded by energy | read env/lean in 50-line pages, adapting to its own 600-character view, instead of rewriting the view; stopped by the harness's hunger cap |
+| 8 | hunger cap removed | same; starved just after reading all of env/lean |
+| 9 | three times the endowment, 40 calls | never hungry, never acted; cycled reading env/* files to the end |
+
+**Conclusion.** It speaks only code, reads its world purposefully, adapts how it reads, and acts when it feels hunger. It never changes itself: no unit, word, sense or memory in any pilot, and 0 food. Its memory horizon sets its loop. Felt hunger was the only thing that moved it from looking to doing.
+
+**Next.** Fable proposes the simplest uniform primitives (everything in the tree is code; the body knows itself through the same primitives it uses for everything; a natural force against re-reading the same thing), `doc/primitives.md`.
