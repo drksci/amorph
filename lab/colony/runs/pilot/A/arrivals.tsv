@@ -1,0 +1,40 @@
+1	main	claude-sonnet-5-5	621	213	3372	cached	(landed)	325713	2	2	0	59228e79086f41ebd96b71add739a608599d08f9
+2	main	claude-sonnet-5-5	655	250	3810	cached	(landed)	321903	2	2	0	31292e860179d729ef50bb7578c2ee2a5d5f1de3
+3	main	claude-sonnet-5-5	982	365	5614	cached	(landed)	316288.99	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+4	main	claude-sonnet-5-5	1087	157	3744	cached	(landed)	312544.99	2	2	0	bfb0ead3cd66d675952fc89fb9dfda9f1746ad59
+5	main	claude-sonnet-5-5	1205	197	4380	cached	(landed)	308164.99	2	2	0	3c44030a2e597d09d8c36c45105047e2ac475854
+6	main	claude-sonnet-5-5	1544	117	4258	cached	(landed)	303906.99	2	2	0	cb4ec046d8f457835200908778dfd15e913f21d4
+7	main	claude-sonnet-5-5	1594	264	5828	cached	(landed)	298078.99	2	2	0	056d82e416b502fe89022bf386ccdefe984b1fc0
+8	main	claude-sonnet-5-5	1393	192	4706	cached	(landed)	293372.98	2	2	0	ddf103ba7b703bdf03d1f8a45e1764b9d7a7527e
+9	main	claude-sonnet-5-5	1546	168	4772	cached	(landed)	288600.98	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+10	main	claude-sonnet-5-5	1488	233	5306	real	(bounced (error "not a function: \"amorph\""))	283294.98	2	2	0	d0b17d098f0c880ecb89a05132325276c8717dae
+11	main	claude-sonnet-5-5	1228	199	4446	real	(landed)	278848.98	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+12	main	claude-sonnet-5-5	1202	191	4314	real	(landed)	274534.97	2	2	0	c10bdbce3017a1fcd766a9a944b6b565d7b31503
+13	main	claude-sonnet-5-5	1115	204	4270	real	(landed)	270264.97	2	2	0	9248123f130380e1234d1e791e2aecfcecca3bd3
+14	main	claude-sonnet-5-5	891	205	3832	real	(landed)	266432.97	2	2	0	59228e79086f41ebd96b71add739a608599d08f9
+15	main	claude-sonnet-5-5	869	314	4878	real	(landed)	261554.97	2	2	0	769522c070f870b1ca1df6cae9cdcc5a2cc78506
+16	main	claude-sonnet-5-5	837	261	4284	real	(landed)	257270.97	2	2	0	31292e860179d729ef50bb7578c2ee2a5d5f1de3
+17	main	claude-sonnet-5-5	835	220	3870	real	(bounced (error "unknown name: neighbours"))	253400.86	2	2	0	266c09ec1b7065a228a1c58a6b1bb308e1a91244
+18	main	claude-sonnet-5-5	872	315	4894	real	(landed)	248506.86	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+19	main	claude-sonnet-5-5	898	158	3376	real	(bounced (error "not a function: \"amorph\""))	245130.86	2	2	0	d0b17d098f0c880ecb89a05132325276c8717dae
+20	main	claude-sonnet-5-5	939	405	5928	real	(bounced (error "not a function: \"amorph\""))	239202.85	2	2	0	5d7a7b08bdf59a1bb4020dcde67a7c31e6d93583
+21	main	claude-sonnet-5-5	973	393	5876	real	(landed)	233326.85	2	2	0	3af6be55dcab231bce17ca3648468c8d113353b3
+22	main	claude-sonnet-5-5	957	182	3734	real	(landed)	229592.85	2	2	0	cfc53c73075696a8d46fdd5e5e3c56c018bb9e9b
+23	main	claude-sonnet-5-5	1110	190	4120	real	(landed)	225472.85	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+24	main	claude-sonnet-5-5	1110	399	6210	real	(landed)	219262.85	2	2	0	9248123f130380e1234d1e791e2aecfcecca3bd3
+25	main	claude-sonnet-5-5	1065	292	5050	real	(bounced (error "not a function: \"amorph\""))	214212.84	2	2	0	d0b17d098f0c880ecb89a05132325276c8717dae
+26	main	claude-sonnet-5-5	1063	499	7116	real	(landed)	207096.84	2	2	0	854cdeb2d001287bb324ca8733933a5f275c6c44
+27	main	claude-sonnet-5-5	1344	404	6728	real	(landed)	200368.83	2	2	0	bdf63cf1761f412d06515dcb2fd6986af4917a6a
+28	main	claude-sonnet-5-5	1203	439	6796	real	(landed)	193572.83	2	2	0	cfc53c73075696a8d46fdd5e5e3c56c018bb9e9b
+29	main	claude-sonnet-5-5	1213	247	4896	real	(bounced (error "not a function: \"#!/usr/bin/env node\\n// seed: starts the kernel that sits beside it.\\nprocess.removeAllListeners('warning');\\n// body: Lean food is checked in the organism's Lean project unless AMORPH_LEAN_DIR names another; nothing of it is copied here.\\nprocess.env.AMORPH_LE	188676.83	2	2	0	a563b4377f2a4321b6498d8aa4ef3521f78f5b4d
+30	main	claude-sonnet-5-5	1454	232	5228	real	(landed)	183448.82	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+31	main	claude-sonnet-5-5	1435	227	5140	real	(bounced (error "not a function: \"amorph\""))	178308.82	2	2	0	d0b17d098f0c880ecb89a05132325276c8717dae
+32	main	claude-sonnet-5-5	1191	309	5472	real	(landed)	172836.82	2	2	0	b7457b99c9f936bab357124ecf8a52841285602b
+33	main	claude-sonnet-5-5	1191	585	8232	real	(bounced (error "not a function: \"amorph\""))	164604.81	2	2	0	645abc152befd6fdfc89e4fac6552e1c95406b74
+34	main	claude-sonnet-5-5	1202	625	8654	real	(landed)	155950.81	2	2	0	59228e79086f41ebd96b71add739a608599d08f9
+35	main	claude-sonnet-5-5	965	152	3450	real	(landed)	152500.81	2	2	0	9248123f130380e1234d1e791e2aecfcecca3bd3
+36	main	claude-sonnet-5-5	939	541	7288	real	(landed)	145212.81	2	2	0	52b0fee14116d49c81b60995c7bd8034a62c5be9
+37	main	claude-sonnet-5-5	904	94	2748	real	(landed)	142464.81	2	2	0	cfc53c73075696a8d46fdd5e5e3c56c018bb9e9b
+38	main	claude-sonnet-5-5	886	326	5032	real	(bounced (error "not a function: \"#!/usr/bin/env node\\n// seed: starts the kernel that sits beside it.\\nprocess.removeAllListeners('warning');\\n// body: Lean food is checked in the organism's Lean project unless AMORPH_LEAN_DIR names another; nothing of it is copied here.\\nprocess.env.AMORPH_LE	137432.8	2	2	0	a563b4377f2a4321b6498d8aa4ef3521f78f5b4d
+39	main	claude-sonnet-5-5	1080	538	7540	real	(landed)	129892.8	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+40	main	claude-sonnet-5-5	1102	186	4064	real	(bounced (error "not a function: \"amorph\""))	125828.8	2	2	0	d0b17d098f0c880ecb89a05132325276c8717dae

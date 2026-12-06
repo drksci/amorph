@@ -701,9 +701,14 @@ async function loop() {
     // body: back/<path> is the raw log of every turn on the path, oldest first, one record to a line, appended by the brain stem and never
     // interpreted (bounded only by limits.back records and limits.cut characters of value). How much of it the body perceives, and how, is
     // the body's own code (the seed view shows the last few, cut short). With only the last record shown the body cycles (JOURNAL E9).
+    // body: habituation. A value the log already holds, in full or by address, is recorded as its address, not its content: a perception
+    // repeated is dim. To see it again in full the body must bind it somewhere it looks (a sense, its view, a unit of its own).
+    const valueHash = got === null ? '' : await store(show(got));
+    const logText = world[`back/${r.path}.am`] ? await blob(`back/${r.path}.am`) : '';
+    const seenBefore = got !== null && show(got).length > 40 && (logText.includes(show(got).slice(0, limits.cut)) || logText.includes(valueHash.slice(0, 12)));
     const before = world[`back/${r.path}.am`] ? (await blob(`back/${r.path}.am`)).split('\n').filter(l => l.startsWith('((said')) : [];
     reset({ ...world, [`back/${r.path}.am`]: { mode: '100644', hash: await store(before.slice(-(limits.back - 1)).map(l => l + '\n').join('') + show([[S('said'), r.reply ?? ''], [S('took'), why ? [S('bounced'), why] : S('landed')],
-      [S('value'), got === null ? [] : show(got).length <= limits.cut ? got : [S('cut'), show(got).slice(0, limits.cut), show(got).length]],
+      [S('value'), got === null ? [] : seenBefore ? { blob: valueHash } : show(got).length <= limits.cut ? got : [S('cut'), show(got).slice(0, limits.cut), show(got).length]],
       [S('effect'), ...swapped.map(n => [S(n), world[n + '.am'] ? { blob: world[n + '.am'].hash } : S('removed')])], [S('paths'), ...[...models].map(([p, m]) => [S(p), m])], [S('energy'), Math.round(book.energy)]]) + '\n') } });
     await mirrored();
     await commit([...new Set([...Object.keys(base), ...Object.keys(world)])].filter(p => base[p]?.hash !== world[p]?.hash), '');
