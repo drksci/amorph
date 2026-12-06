@@ -73,7 +73,16 @@ All 26 study tasks are open at once. Selection is only what already exists: Lean
 
 **Method.** `ORGANISM_GO=1 sh lab/organism/run.sh`, cap 400 characters, at most 60 bound and 40 unbound calls. The model is Haiku 5.5 (`claude-haiku-5-5`) through the Messages API (`lab/neural-api.mjs`). Earlier runs used Haiku through the Claude CLI, so model and wiring both differ from them; within this run both arms share them.
 
-**Observation.** _running_
+**Observation.** `lab/organism/runs/1/result.txt`. 93 real calls.
+- Bound: 26 of 26 in 53 calls over 5 passes; landings per pass 14, 18, 20, 25, 26. Each pass's words opened the next.
+- Unbound: 14 landed of the 21 tasks it reached before its 40-call cap. On the same 21 tasks: bound 21, unbound 14.
+- Every word landed after pass 1 calls earlier words; call depth reaches 4 (components, distMap, sweep).
+- The six held-out study tasks, written in 1,000+ characters in study run 1, all landed under 400 characters over grown words.
+- No unasked (claimless) word was ever proposed.
+
+**Conclusion.** H1 and H2 supported, H3 not (as registered). Under a cap the tree grows a reusable hierarchy, four levels deep, and reaches tasks the unbound arm does not. But the cap is hand-set, so this shows it *can* grow such a hierarchy under pressure, not that it would without one. The unasked-word channel was never used, so the binding came only from words tasks asked for.
+
+**Next.** Replace the cap with metabolism and let the machinery evolve too (`doc/colony.md`).
 
 ---
 
