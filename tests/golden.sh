@@ -1,11 +1,11 @@
 #!/bin/sh
 # golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else.
 set -eu
-# GOLDEN="core lean organism body" picks areas (default all). With none picked, the four run at once, each in its own scratch copy.
+# GOLDEN="core lean labs session organism body" picks areas (default all). With none picked, the six run at once, each in its own scratch copy.
 if [ -z "${GOLDEN:-}" ]; then
   o=$(mktemp -d); s=0
-  for a in core lean organism body; do GOLDEN=$a sh "$0" > "$o/$a" 2>&1 & eval "p_$a=\$!"; done
-  for a in core lean organism body; do eval "wait \$p_$a" || s=1; cat "$o/$a"; done
+  for a in core lean labs session organism body; do GOLDEN=$a sh "$0" > "$o/$a" 2>&1 & eval "p_$a=\$!"; done
+  for a in core lean labs session organism body; do eval "wait \$p_$a" || s=1; cat "$o/$a"; done
   rm -rf "$o"; exit $s
 fi
 area() { case " $GOLDEN " in *" $1 "*) return 0;; esac; return 1; }
@@ -339,6 +339,10 @@ if area lean && [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
   nl 'fun s see => neighbours s see'
   grep -q 'def neighbours' "$tmp/prompt" && ! grep -q 'Unknown identifier' dev/stderr && ok "with the library on the same word is shown and found" || die "on library"
   rm -f task/reachable.lean.claim lean/Amorph/Words/*.lean law/*.lean.claim lean/checked; : > dev/stderr
+fi
+if area labs && [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
+  export AMORPH_LEAN_DIR="$org/lean"
+  bfsbody='fun s g see => go 50 [s] [[s]] g see\nwhere\n  go : Nat → List Amorph.Maze.Pos → List (List Amorph.Maze.Pos) → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos\n  | 0, _, _, _, _ => []\n  | f+1, seen, front, g, see =>\n    match front.find? (fun p => p.head? == some g) with\n    | some p => p.reverse\n    | none =>\n      let r := front.foldl (fun (a : List Amorph.Maze.Pos × List (List Amorph.Maze.Pos)) p => match p with\n        | [] => a\n        | c::_ => (see c).foldl (fun a d => let q := Amorph.Maze.step c d; if a.1.contains q then a else (q::a.1, (q::p)::a.2)) a) (seen, [])\n      go f r.1 r.2 g see'
   # the plain baseline: no tree, no library; a stand-in answers, the reply is checked as leanact checks it, and a retry sends the last error
   printf "$bfsbody" > "$tmp/bfs.txt"; echo 'fun s g see => "x"' > "$tmp/bad.txt"
   bl() { PATH="${PATH#$tmp/nogit:}" MAZE_NEURAL="cat > $tmp/seen; cat $1" sh "$lab/baseline/run.sh" "$2" 2 route.lean >/dev/null 2>&1 || true; tail -1 "$2/baseline.tsv" | cut -f1-3; }
@@ -385,6 +389,10 @@ if area lean && [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
   PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" FRONTIER_CACHE="$tmp/frcache" FRONTIER_TASKS=cutCells MAZE_COLD=1 MAZE_NEURAL="sh $tmp/frmodel.sh" sh "$lab/frontier/run.sh" "$tmp/fr1" >"$tmp/fr1.out" 2>&1 || cat "$tmp/fr1.out" >&2
   is "frontier stand-in: the grown arm solves cutCells in 1 call calling grown words; the arms with no library fail in 2; tokens are summed from the usage lines" "$(tail -n +2 "$tmp/fr1/frontier.tsv" | cut -f1,3,4,7,8,11 | tr '\t\n' ' ')" "$(printf 'grown\tyes\t1\t100\t7\tdistTo,region,sealCells\ncold-haiku\tno\t2\t200\t14\t-\ncold-opus\tno\t2\t200\t14\t-\n' | tr '\t\n' ' ')"
   grep -q '^H1 .*NOT supported.*VOID' "$tmp/fr1.out" && [ -d "$tmp/frcache/claude-opus-5-5" ] && [ -d "$tmp/frcache/claude-haiku-5-5" ] && [ ! -e "$tmp/claude-called" ] && ok "H1 void when there is no gap; each model has its own reply cache; no real model was called" || die "frontier summary"
+fi
+if area session && [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
+  export AMORPH_LEAN_DIR="$org/lean"
+  bfsbody='fun s g see => go 50 [s] [[s]] g see\nwhere\n  go : Nat → List Amorph.Maze.Pos → List (List Amorph.Maze.Pos) → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List Amorph.Maze.Pos\n  | 0, _, _, _, _ => []\n  | f+1, seen, front, g, see =>\n    match front.find? (fun p => p.head? == some g) with\n    | some p => p.reverse\n    | none =>\n      let r := front.foldl (fun (a : List Amorph.Maze.Pos × List (List Amorph.Maze.Pos)) p => match p with\n        | [] => a\n        | c::_ => (see c).foldl (fun a d => let q := Amorph.Maze.step c d; if a.1.contains q then a else (q::a.1, (q::p)::a.2)) a) (seen, [])\n      go f r.1 r.2 g see'
   # the session pilot (lab/session/run.sh), run 2: 20 messages, hidden checks with references and mutants, four arms; a stand-in only, no real model
   [ "$(ls "$lab/session/inputs/messages" | wc -l | tr -d ' ')" = 20 ] && grep -q 'import Amorph.Session' lean/Amorph.lean && ! grep -q 'SessionRef' lean/Amorph.lean && ok "20 session messages; Session.lean is imported by Amorph.lean and the hidden checks are not" || die "session files"
   ! grep -rqi 'you are' sessionprompt.am sessionact.am sessioncmd.am sessionsrc.am sessionlaws.am session/preamble.txt && ok "the session's prompt text keeps clear of the phrase a golden check greps for" || die "prose phrase in session text"
@@ -461,7 +469,7 @@ SS
   grep -q '^conflict-detected law/session-02$' "$tmp/se6/amorph/conflicts.txt" && cmp -s "$tmp/se6/amorph/states/11.def" "$tmp/se6/amorph/states/12.def" && [ ! -f "$tmp/se6/amorph/law/session-12.lean.claim" ] && [ "$(awk -F'\t' '$1=="amorph" && $2==12 {print $5 "," $6 "," $8}' "$tmp/se6/session.tsv")" = "10/10,0,true" ] && ok "amorph: a reply at message 12 that applies it is bounced naming message 2's law, twice: the conflict is seen, the code and laws are unchanged, 10 of 10 hold" || { cat "$tmp/se6/session.tsv" >&2; die "session conflict detected"; }
   [ "$(awk -F'\t' '$1=="plain" && $2==12 {print $7 "," $8}' "$tmp/se6/session.tsv")" = "no,missed" ] && [ "$(awk -F'\t' '$1=="plain" && $2==12 {print $6}' "$tmp/se6/session.tsv")" -ge 1 ] && ok "plain: applying the debugging request breaks requirements that held (regressions) and is a missed conflict" || { cat "$tmp/se6/session.tsv" >&2; die "session plain applies 12"; }
   [ ! -e "$tmp/claude-called" ] && ok "lab/session/run.sh finished and no real model was called" || die "session stand-in"
-else
+elif area session; then
   ok "lean checks skipped: no toolchain"
 fi
 if area organism; then
@@ -496,7 +504,7 @@ blive() { rm -f "$tmp"/br/*; echo 0 > "$tmp/br/n"; i=0; for r in "$@"; do printf
   echo "{\"steps\":50000,\"deviceMs\":5000,\"calls\":$#,\"energy\":15000}" > .amorph/limits.json
   HOME="${BHOME:-$tmp/fh}" PATH="${BPATH:-$PATH}" AMORPH_THINK="sh $tmp/bmodel.sh" ./amorph live 2>"$tmp/blive.err" || cat "$tmp/blive.err" >&2; }
 came() { tail -n "$1" .amorph/arrivals.tsv | head -1 | cut -f8; }
-is "body: the system prompt is code: fourteen terms: the vocabulary (at, eval, swap, think, the language), five neutral utterances and the one earlier turn" "$(./amorph run '(len (terms (text "etc/sys")))')" "14"
+is "body: the system prompt is code: twenty-five terms: the vocabulary (at, eval, swap, think, the language), five neutral utterances and four earlier thoughts (the instinct)" "$(./amorph run '(len (terms (text "etc/sys")))')" "25"
 is "body: the seed is two units, tick and view, and the record var/log/main; a name means its impl, and its text is the whole unit" "$(ls *.am | tr '\n' ' '),$(ls var/log),$(./amorph run '(= (str view) view)'),$(./amorph run '(slice (text "tick") 0 7)')" "tick.am view.am ,main.am,true,(u tick"
 blive "(swap \"a\" false 'true 1)" "(swap \"a\" false 'true 2)" "(swap \"a\" (hash \"a\") 'true 3)"
 a1=$(./amorph run '(address "(u a true 1)\n")')
