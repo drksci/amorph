@@ -1,0 +1,76 @@
+# Lab journal
+
+One entry per step, newest last, never rewritten: a later entry corrects an earlier one. Each entry gives the question, the hypothesis (or where it is pre-registered), what was done, what was observed, what it means, and what comes next. Numbers come from committed files named in the entry; "stand-in" means no model was called.
+
+Earlier results, for context (see README): laws held constraints across two compactions (session run 2, H1 supported, H2 not); a grown word library cut cost on related tasks about 3x but did not help on held-out tasks a cold model can already write (study runs 1 and 2).
+
+---
+
+## 2026-12-06 · E1 · Can the tree grow as an organism whose output binds back into it?
+
+**Question.** Can amorph grow from simple to complex with its own output re-entering as substrate, the way a gene product regulates its own gene, with no fitness function bolted on, and at low cost?
+
+**Method.** Design only. Fable read the kernel and harnesses and wrote `doc/organism.md`.
+
+**Observation.** The loop is already closed (a landed reply is source; the next prompt is drawn from the source). What is missing is a reason to bind: in the study, Haiku rewrote its own search when free to write 1,000 characters.
+
+**Conclusion (design).** One constraint and one freedom:
+- a reply cap (400 characters), so a hard word fits only by calling landed words;
+- a reply may be an unasked, claimless helper `def`, removed if no claim-holding word reaches it within two passes.
+
+All 26 study tasks are open at once. Selection is only what already exists: Lean, the laws, the cap, being called. Biology kept as mechanism: type as binding site, stored word = acting word. Rejected as decoration: folding, greptides as metabolism, populations and crossover.
+
+**Hypotheses (pre-registered in `organism.sh` header).**
+- H1: the bound arm lands more tasks than the unbound control at equal calls per task.
+- H2: every word landed after pass 1 calls an earlier one; some call chain reaches depth 3.
+- H3: an unasked helper becomes a real stepping stone. *Expected not supported.*
+
+**Next.** Build it.
+
+---
+
+## 2026-12-06 · E2 · Build and stand-in dry run
+
+**Question.** Does the machinery do what the design says, without changing anything that existed?
+
+**Method.** Sonnet built it (commit da9921c): `organism.sh`; cap and claimless words in `leanact.am`; two prompt lines in `leanprompt.am`; descriptions in `leansigs.am`; 8 new golden checks. All new behaviour is gated on `dev/cap`.
+
+**Observation.**
+- golden.sh: 114 ok, 0 FAIL (106 before). Lean section skipped: no toolchain in the container.
+- Prompts without `dev/cap` are byte-identical to before over all 26 tasks, library on and off.
+- Dry run with a stand-in model and a fake Lean REPL: bound 24 of 26, unbound 23; the one extra is `distTo`, which needed the unasked helper `nbrs`. A never-called helper was removed after two passes; `nbrs` was kept. 62 stand-in calls.
+
+**Conclusion.** The mechanism works as specified on stand-ins. Nothing is known yet about Haiku. Deviations from the design: the cap counts characters, not bytes; removal follows calls transitively.
+
+**Next.** Real Lean, then the real run.
+
+---
+
+## 2026-12-06 · E3 · Housekeeping: separate the organism from the lab
+
+**Question.** The kernel loads every non-dotted file in its directory as the world (`kernel.ts:75`), so harnesses, past results, README and figures are part of the organism, change its fingerprint, and are copied into every arm. Does separating them change any experiment?
+
+**Hypothesis.** No: the tree moves down one level with relative paths unchanged, so every prompt, and so every cached reply's address, stays the same.
+
+**Method.** Move to `organism/` (the tree), `lab/<experiment>/` (harness, inputs, runs), `tests/`, `doc/`. Lean 4.36.0 installed in the container.
+
+**Done when.** golden ok count unchanged and 0 FAIL; prompts byte-identical; figures redraw byte-identical; root holds only README, .gitignore and the four folders.
+
+**Observation.** Commit 1676977.
+- golden: 114 ok, 0 FAIL before and after without Lean; with Lean 4.36 in the container, 178 ok, 0 FAIL (the Lean section, 64 checks, runs here for the first time).
+- Prompts: 82 (41 claims, library on and off) byte-identical between the old tree and `organism/`.
+- The world shrank from 434 files to 166, exactly the old world minus what moved out.
+- Figures redraw byte-identical.
+- Two things stayed in the world because the tree reads them: `session/preamble.txt` (read by `sessionprompt.am`), and README.md, which `act.am` redraws from `readme.am` each turn; the root README is now that render, committed.
+
+**Conclusion.** Hypothesis held: the lab is out of the organism and nothing it measured changed.
+
+---
+
+## 2026-12-06 · E4 · Organism run 1 (real calls)
+
+**Question.** E1's H1 to H3, on a real model.
+
+**Method.** `ORGANISM_GO=1 sh lab/organism/run.sh`, cap 400 characters, at most 60 bound and 40 unbound calls. The model is Haiku 5.5 (`claude-haiku-5-5`) through the Messages API (`lab/neural-api.mjs`). Earlier runs used Haiku through the Claude CLI, so model and wiring both differ from them; within this run both arms share them.
+
+**Observation.** _running_
