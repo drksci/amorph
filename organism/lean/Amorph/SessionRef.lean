@@ -1,5 +1,5 @@
 import Amorph.Session
-/-! The session pilot's hidden checks (session.sh, run 2): one Bool for each requirement the twenty user messages state
+/-! The session pilot's hidden checks (lab/session/run.sh, run 2): one Bool for each requirement the twenty user messages state
 (fourteen columns, one of them a replacement for another), the reference `answerRef k` that satisfies every requirement
 stated by message k, and for each requirement a few mutants that break it. Not imported by Amorph.lean, so no arm of the
 pilot can see them.

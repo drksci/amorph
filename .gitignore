@@ -1,8 +1,10 @@
 # local to this checkout: wiring, limits, the ledger and the evaluation cache
-.amorph/*
+organism/.amorph/*
 # shared: replies from dev/neural, keyed by the address of the prompt, so a replay costs nothing anywhere
-!.amorph/neural/
+!organism/.amorph/neural/
 # shared: searches that found nothing, keyed by the claim and the words searched with
-!.amorph/failed/
+!organism/.amorph/failed/
+# drawn by a turn (act.am); the committed copy is README.md at the root, redrawn with: ./organism/amorph run readme > README.md
+organism/README.md
 # other tools' folders
 .claude/

@@ -1,2 +1,0 @@
-; leanwords: the source of every Lean word learned so far, to go ahead of a new command, in the order they were learned (leanordered). When dev/library says off this is empty, so a word is still written when it is learned but no later command carries it (the no-library arm of an ablation, set by maze.sh from AMORPH_LEAN_LIBRARY).
-(join (map (fn (p) (text p)) leanordered) "")

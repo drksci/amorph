@@ -1,6 +1,6 @@
 # organism: a tree whose output binds to it
 
-A design, not a result. Built, and dry-run against a stand-in model and a stand-in Lean REPL (golden.sh); no real call has been made and no real result exists.
+A design, not a result. Built, and dry-run against a stand-in model and a stand-in Lean REPL (`tests/golden.sh`); no real call has been made and no real result exists.
 
 ## 1. The mechanism
 
@@ -15,14 +15,14 @@ A reply that lands is already source in the tree, and the next prompt is already
 | check | `leancmd.am` to `dev/lean`, `leanjudge.am`: types, totality, the claim on mazes drawn from the reply's own address, every older claim again | as today |
 | binding | `leanact.am` writes the word; its type is the site: a later body docks only if Lean elaborates the call. A caller that holds a claim holds what it calls | as today, plus claimless words |
 | selection | the check, the cap, and removal of what nothing calls (`forget.am` does this for Lisp words) | removal for Lean words is new |
-| reproduction | a copy of the tree per attempt (`maze.sh`), the library carried by `MAZE_WORDS`, one commit a pass | as today; see what is rejected |
+| reproduction | a copy of the tree per attempt (`lab/maze/run.sh`), the library carried by `MAZE_WORDS`, one commit a pass | as today; see what is rejected |
 
 New code, about 90 lines:
 
-- `organism.sh`, about 100 lines (a third of them the header), pre-registration in its header. Passes over the open tasks in alphabetical order, each attempt in a fresh copy seeded from the trunk library (`MAZE_WORDS`, `MAZE_TASK_CAP=1`), a landed word frozen back to the trunk as `study.sh` freezes; at the end of a pass, claimless words that landed two or more passes ago and are reached by no word that holds a claim (directly, or through other words, so a helper of a helper stays) are deleted and the rest renumbered and the stamp redrawn; `population.tsv` is written.
+- `lab/organism/run.sh`, about 100 lines (a third of them the header), pre-registration in its header. Passes over the open tasks in alphabetical order, each attempt in a fresh copy seeded from the trunk library (`MAZE_WORDS`, `MAZE_TASK_CAP=1`), a landed word frozen back to the trunk as `lab/study/run.sh` freezes; at the end of a pass, claimless words that landed two or more passes ago and are reached by no word that holds a claim (directly, or through other words, so a helper of a helper stays) are deleted and the rest renumbered and the stamp redrawn; `population.tsv` is written.
 - `leanact.am`, about 25 lines, all inert without `dev/cap`: a reply over `dev/cap` characters bounces; a reply that begins `def ` is checked alone (no claim, and no older claims, which a new def cannot break) and written as a word, the task left open. It bounces if its name is taken, is the name of any task in `maze/` (else a helper called `region` would block the task `region` for good), is not a lowercase letter then identifier characters with no dot, or the reply holds a second `def`. `leansigs.am`, 3 lines: a word with no law shows its own first comment line as its description, as a word with a law shows its task text.
 - `leanprompt.am`, 2 lines, only when `dev/cap` exists: the cap, and that a reply may instead be one smaller `def`. With no `dev/cap` every prompt is byte for byte what it is today, so every cached reply still answers. Checked: the 26 study tasks and the other `maze/` tasks, library on and off, dev/stderr empty and not, with 24 laws kept, give the same bytes before and after the change.
-- `maze.sh`, 1 line (`MAZE_REPLY_CAP` to `dev/cap`); `golden.sh`, about 30 lines of stand-in checks, which run with no Lean toolchain: a stand-in REPL that says every `#eval` is true and an error where the source says `BAD` tests leanact's own branches (cap bounce, claimless landing, name bounce, the stamp, the prompt), and `organism.sh` is run on 3 tasks with a stand-in model. What Lean itself accepts is not tested there.
+- `lab/maze/run.sh`, 1 line (`MAZE_REPLY_CAP` to `dev/cap`); `tests/golden.sh`, about 30 lines of stand-in checks, which run with no Lean toolchain: a stand-in REPL that says every `#eval` is true and an error where the source says `BAD` tests leanact's own branches (cap bounce, claimless landing, name bounce, the stamp, the prompt), and `lab/organism/run.sh` is run on 3 tasks with a stand-in model. What Lean itself accepts is not tested there.
 
 ## 2. Why the binding is not contrived
 
@@ -62,7 +62,7 @@ Later, when a niche is exhausted, Opus's one high-value act is writing the claim
 
 ## 5. First experiment
 
-Pre-registered in the header of `organism.sh`, committed before any real call.
+Pre-registered in the header of `lab/organism/run.sh`, committed before any real call.
 
 - Pool: the 20 grow and 6 held-out tasks of the study, all open from the start, alphabetical. Cap 400 characters (the kernel has no byte length; all but Lean's arrows and the like are one byte each), fixed from run 1 before this run.
 - **bound**: library on. A failed attempt leaves nothing; only the tree carries forward.

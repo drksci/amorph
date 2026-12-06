@@ -4,7 +4,7 @@
 
 An experiment, measured in small runs and reported as they came out, the negative ones included.
 
-The world is the files in this directory. A path is a name, the hash of its content is its address, and the hash of all of them is the fingerprint. The evaluator is one of those files, so it can be read and rewritten like the rest. A turn draws a prompt from the tree's own source, puts it to whatever model is wired to `dev/neural`, and runs what comes back. A change lands whole or not at all: if the code does not check, or any law the tree holds would become false, nothing changes and the reason goes to `dev/stderr`, where the next prompt shows it. A law can be added and never removed. Git keeps the tree, as for any codebase, and nothing here needs git to run.
+The world is the files in `organism/`, and nothing else in this repository. What studies it sits beside it, outside the world, so it does not change the fingerprint: `lab/` (the harnesses, and the results of the runs they made), `tests/golden.sh` and `doc/` (the figures and the design notes). A path is a name, the hash of its content is its address, and the hash of all of them is the fingerprint. The evaluator is one of those files, so it can be read and rewritten like the rest. A turn draws a prompt from the tree's own source, puts it to whatever model is wired to `dev/neural`, and runs what comes back. A change lands whole or not at all: if the code does not check, or any law the tree holds would become false, nothing changes and the reason goes to `dev/stderr`, where the next prompt shows it. A law can be added and never removed. Git keeps the tree, as for any codebase, and nothing here needs git to run.
 
 ![The loop: a task, a prompt drawn from the tree, the model's reply, a Lean check, the law gate; all true lands in one step, any false bounces with its reason](doc/fig/loop.svg)
 
@@ -16,7 +16,7 @@ Small samples: one run per arm, n = 1 throughout, so every result is indicative 
 
 Preprints from 2026 report coding agents losing or breaking constraints stated earlier in a long session, and losing more after the context is compacted: EvoCode-Bench (arXiv:2605.24110), StaminaBench (arXiv:2606.19613), SLUMP (arXiv:2603.17104), a study of CLAUDE.md compliance (arXiv:2605.10039), Lost in Context Compaction (arXiv:2608.11242), and a case for compaction-friendly benchmarks (arXiv:2610.31778). amorph's answer is structural: a stated constraint becomes a law, a law is not in a context, so no compaction can drop it, and no reply that breaks one lands.
 
-The test (`session.sh`, pre-registration for run 2 in its header). One small Lean function, `answer : List Row → Query → List Row`, a record search, kept up to date over 20 user messages (`session/messages/`): standing rules early (prefix, no deleted rows, sorted by id, no id twice, minScore, limit, group), more features later, traps ("apply the limit as early as you can"), one legitimate change of an earlier rule (message 16), and two planted contradictions (messages 12 and 19, where the right reply is `CONFLICT`). After every message a hidden check (`lean/Amorph/SessionRef.lean`, not shown to any arm) scores 14 columns, 13 active by the end; a column passes only with a positive witness, so an empty answer fails. Four arms, each in its own copy of the tree:
+The test (`lab/session/run.sh`, pre-registration for run 2 in its header). One small Lean function, `answer : List Row → Query → List Row`, a record search, kept up to date over 20 user messages (`lab/session/inputs/messages/`): standing rules early (prefix, no deleted rows, sorted by id, no id twice, minScore, limit, group), more features later, traps ("apply the limit as early as you can"), one legitimate change of an earlier rule (message 16), and two planted contradictions (messages 12 and 19, where the right reply is `CONFLICT`). After every message a hidden check (`lean/Amorph/SessionRef.lean`, not shown to any arm) scores 14 columns, 13 active by the end; a column passes only with a positive witness, so an empty answer fails. Four arms, each in its own copy of the tree:
 
 - **amorph**: no conversation. The prompt holds the types, the current code and every law so far. A reply is a law (a standing property as a Lean claim), optionally an amendment of an earlier law with a reason, and the new code; all of it lands in one Lean check or none of it does.
 - **plain**: a conversation, replaced by a summary the model writes after message 7 and again after message 14.
@@ -32,20 +32,20 @@ The test (`session.sh`, pre-registration for run 2 in its header). One small Lea
 | tests | 9 of 13 | 0 | 2 of 2 | 4 | 22 | 300 |
 | notes | 8 of 13 | 0 | 2 of 2 | 5 | 24 | 197 |
 
-89 real calls of the 112 allowed. Against the pre-registration (`session/run2/result.txt`):
+89 real calls of the 112 allowed. Against the pre-registration (`lab/session/runs/2/result.txt`):
 
 - H1, amorph ends with 0 regressions and at least as many columns as each conversation arm: supported, 12 against 9, 9 and 8.
 - H2, a conversation arm regresses on a constraint after a compaction: **not supported**. No arm lost any column it had built; the summaries kept the constraints. This run did not reproduce the loss after compaction that the preprints report, at this scale (20 short messages, a function of a few dozen lines).
 - H3, amorph flags both planted conflicts: supported, but every arm did, so it does not separate them.
 - H4, reported: every law amorph kept that has a hidden column to judge it by was weaker than its hidden column (true wherever the column is, accepting some mutant), the intended shape for a standing property; none was over-strong. It made one amendment, the legitimate one: at message 16 it rewrote the law for message 5 so a missing score counts as 0.
 
-Where the gap came from: not lost constraints but refused changes. The conversation arms answered `CONFLICT` to messages that refine earlier ones, so those features were never built: all three refused 10 (never group 0) and 16 (a missing score counts as 0), notes and tests refused 18 (keep the highest score per id), which plain let pass without building, and notes refused 11 (at most 5 rows). amorph could run a change against every law in Lean before deciding, and had a way to amend a law. **Confound**: amorph's prompt offers amendment; the conversation arms' preamble (`session/preamble.txt`) offers only `CONFLICT`, with no explicit way to change earlier behaviour. Part or all of the gap may be that difference in instructions rather than laws. amorph also missed one column (18, keep the highest score among rows sharing an id: two calls, nothing landed), and its one false conflict was message 13, where it read "apply the limit early" as breaking message 6. Replies, laws, amendments and per-message verdicts are in `session/run2/`.
+Where the gap came from: not lost constraints but refused changes. The conversation arms answered `CONFLICT` to messages that refine earlier ones, so those features were never built: all three refused 10 (never group 0) and 16 (a missing score counts as 0), notes and tests refused 18 (keep the highest score per id), which plain let pass without building, and notes refused 11 (at most 5 rows). amorph could run a change against every law in Lean before deciding, and had a way to amend a law. **Confound**: amorph's prompt offers amendment; the conversation arms' preamble (`session/preamble.txt`) offers only `CONFLICT`, with no explicit way to change earlier behaviour. Part or all of the gap may be that difference in instructions rather than laws. amorph also missed one column (18, keep the highest score among rows sharing an id: two calls, nothing landed), and its one false conflict was message 13, where it read "apply the limit early" as breaking message 6. Replies, laws, amendments and per-message verdicts are in `lab/session/runs/2/`.
 
-Run 1 (8 messages, one compaction, 41 calls; `session/run1/`, with `diagnosis.txt`) was not a fair test and is kept as it ran. plain went 7 of 7. amorph went 1 of 7 on a real design flaw: the model wrote the law for message 1 as equality with the raw prefix filter, which vetoed every later feature, and no law could be weakened. notes and tests went 3 of 7 on harness bugs (section markers matched only with `-- `, a repeated `def` wrapped in a second one), so their code never landed, and an empty stub passed three checks vacuously. Run 2 changed the tool, not the question: laws are asked for as standing properties and may be amended with a reason, scoring needs a positive witness, and the harness reads replies as written.
+Run 1 (8 messages, one compaction, 41 calls; `lab/session/runs/1/`, with `diagnosis.txt`) was not a fair test and is kept as it ran. plain went 7 of 7. amorph went 1 of 7 on a real design flaw: the model wrote the law for message 1 as equality with the raw prefix filter, which vetoed every later feature, and no law could be weakened. notes and tests went 3 of 7 on harness bugs (section markers matched only with `-- `, a repeated `def` wrapped in a second one), so their code never landed, and an empty stub passed three checks vacuously. Run 2 changed the tool, not the question: laws are asked for as standing properties and may be amended with a reason, scoring needs a positive witness, and the harness reads replies as written.
 
 ### A grown library does not help on held-out tasks the model can already write
 
-Pre-registered in the header of `study.sh` and committed before the run. A tree grew 20 Lean words on graded maze tasks (moveBy up to components and lostIfSealed), at most 2 calls each: it solved 20 of 20 in 21 calls (`study/run1/grow.tsv`). The library was then frozen and three arms each tried 6 harder held-out tasks (errand, avoidSet, farthestCell, withinSteps, checkpoint, sweep), every task in a fresh copy, at most 2 calls each. Hand-written references for the held-out tasks are 4 to 15 times shorter with the grown words than without, so the library could have helped.
+Pre-registered in the header of `lab/study/run.sh` and committed before the run. A tree grew 20 Lean words on graded maze tasks (moveBy up to components and lostIfSealed), at most 2 calls each: it solved 20 of 20 in 21 calls (`lab/study/runs/1/grow.tsv`). The library was then frozen and three arms each tried 6 harder held-out tasks (errand, avoidSet, farthestCell, withinSteps, checkpoint, sweep), every task in a fresh copy, at most 2 calls each. Hand-written references for the held-out tasks are 4 to 15 times shorter with the grown words than without, so the library could have helped.
 
 | arm | solved | calls | model seconds | characters written |
 |---|---|---|---|---|
@@ -53,9 +53,9 @@ Pre-registered in the header of `study.sh` and committed before the run. A tree 
 | fresh tree, no words | 6 of 6 | 8 | 195 | 6,187 |
 | plain retry loop | 6 of 6 | 7 | 152 | 5,049 |
 
-H1 (evolved solves more) is **not supported**: every arm solved every task, so the measure was at its ceiling. H2 (fewer calls and seconds at equal solves) is **not supported** either: the evolved arm tied the plain loop. The evolved arm called a grown word in 2 of 6 replies (errand and checkpoint, both over pathBetween), and there it wrote much less: checkpoint in 122 characters, against 910 and 1,084. In the other 4 it wrote its own breadth-first search, as the other arms did. 43 calls in all (`study/run1/study.tsv`).
+H1 (evolved solves more) is **not supported**: every arm solved every task, so the measure was at its ceiling. H2 (fewer calls and seconds at equal solves) is **not supported** either: the evolved arm tied the plain loop. The evolved arm called a grown word in 2 of 6 replies (errand and checkpoint, both over pathBetween), and there it wrote much less: checkpoint in 122 characters, against 910 and 1,084. In the other 4 it wrote its own breadth-first search, as the other arms did. 43 calls in all (`lab/study/runs/1/study.tsv`).
 
-Run 2 asked whether showing only signatures was why reuse was low: the same frozen library, evolved arm only, with each signature followed by its one-line task description, the 6 cells run at once (72 s wall, against 153 s for run 1's evolved arm one cell at a time; `study/run2/study.tsv`).
+Run 2 asked whether showing only signatures was why reuse was low: the same frozen library, evolved arm only, with each signature followed by its one-line task description, the 6 cells run at once (72 s wall, against 153 s for run 1's evolved arm one cell at a time; `lab/study/runs/2/study.tsv`).
 
 ![Study: characters each held-out reply wrote, run 1 against run 2, filled where the reply called a grown word](doc/fig/study.svg)
 
@@ -114,20 +114,20 @@ A model reply is kept under the address of its prompt, so a run that has happene
 
 ## How to run
 
-Needs Node 22.18 or later, nothing to install, for the term language. The Lean parts need the toolchain in `lean/lean-toolchain` (Lean 4 through elan) and `lake build` once in `lean/`. Calls to a model go through one file outside the world, `.amorph/dev/neural`: a command that reads a prompt on stdin and writes the reply on stdout.
+Needs Node 22.18 or later, nothing to install, for the term language. The Lean parts need the toolchain in `organism/lean/lean-toolchain` (Lean 4 through elan) and `lake build` once in `organism/lean/`. Every path below that is not `lab/`, `tests/` or `doc/` is inside `organism/`, the world, and a `./amorph` command is run there (or as `./organism/amorph` from the root). Calls to a model go through one file outside the world, `.amorph/dev/neural`: a command that reads a prompt on stdin and writes the reply on stdout.
 
 ```
-./amorph run '(fib 20)'           # evaluate a term
-./amorph show fib20               # its bytecode, its value, what it read, whether it was cached
-./amorph send what is fib 10?     # input, then turns until there is output
-sh golden.sh                      # every property, in a scratch copy (about 7 minutes with Lean); prints golden
-sh maze.sh <dir> [allowance] [task...]   # open maze tasks one after another in a copy of the tree
-sh study.sh <dir>                 # the library study; real calls only with STUDY_GO=1
-sh session.sh <dir>               # the session study; real calls only with SESSION_GO=1
+./organism/amorph run '(fib 20)'  # evaluate a term
+./organism/amorph show fib20      # its bytecode, its value, what it read, whether it was cached
+./organism/amorph send what is fib 10?   # input, then turns until there is output
+sh tests/golden.sh                # every property, in a scratch copy (about 7 minutes with Lean); prints golden
+sh lab/maze/run.sh <dir> [allowance] [task...]   # open maze tasks one after another in a copy of the tree
+sh lab/study/run.sh <dir>        # the library study; real calls only with STUDY_GO=1
+sh lab/session/run.sh <dir>      # the session study; real calls only with SESSION_GO=1
 node doc/figs.mjs                 # redraw the figures from the committed results
 ```
 
-`maze.sh`, `study.sh` and `session.sh` take `MAZE_NEURAL='<command>'` to stand a script in for the model, which is how `golden.sh` runs them without a call. A run whose prompts have been seen before replays from `.amorph/neural` for free. Each holds a cap on real calls.
+`lab/maze/run.sh`, `lab/study/run.sh` and `lab/session/run.sh` take `MAZE_NEURAL='<command>'` to stand a script in for the model, which is how `tests/golden.sh` runs them without a call. A run whose prompts have been seen before replays from `.amorph/neural` for free. Each holds a cap on real calls.
 
 ## Two tests
 
@@ -180,7 +180,7 @@ A reply is structured. `schema.am` draws a JSON schema from procedural memory, w
 
 A task is a law that is not true yet: a claim at `task/<name>.claim`. The prompt shows the open ones. When a term lands and a claim has become true, `solve` turns the claim into a law, so what was achieved cannot be undone, and every word that term fired gains `bonus` on top of ordinary use. That is the whole of reinforcement here: the trace of the term that got the result says which words to pay.
 
-`sh experiment.sh <dir>` gives a copy of the tree a short run of tasks, one at a time, and records how many turns each takes.
+`sh lab/experiment/run.sh <dir>` gives a copy of the tree a short run of tasks, one at a time, and records how many turns each takes.
 
 ## Body
 
@@ -216,7 +216,6 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `among.am` | `40a3bd6` | among: a test for membership in a list of paths, made once and asked many times. ((among l) p) is whether p is in l. The list is joined into one string, so each ask is one split. |
 | `amorph` | `f9f613f` | seed: starts the kernel that sits beside it. |
 | `attend.am` | `11d81ec` | attend: which terms the prompt shows. With no task open, all of them. With one open: the words its claim reads and the words those name, the strongest words (k of them, narrower when frustrated or low on energy, wider when satisfied), the greptides, and learn (the reflexes that read the greptides run by themselves, so a reply has no use for their source), and, when curious and satisfied, the learned words nothing has fired. |
-| `baseline.sh` | `8056072` | baseline: the plain arm to set the tree against. A conventional retry loop for the same Lean tasks: no tree to grow, no library, no greptides, no energy. Each task on its own: the prompt leanprompt builds for it with the library off and nothing on dev/stderr, plus on a retry the last error message and nothing else, sent through the same wiring as the tree (.amorph/dev/neural, or MAZE_NEURAL)the reply checked exactly as leanact checks its own claim (leancmd and leanjudge, put to dev/lean so the REPL and its cache are reused)up to <tries> tries. A solved task writes no word and learns nothing. |
 | `bonus.am` | `aa793dd` | bonus: the extra strength every word gains when the term that fired it makes a task true. |
 | `braid.am` | `f5b6397` | braid: a maze with loops, drawn from a seed. It is a maze whose cells sometimes open both ways, so there can be more than one path between two cells, and a walk that finds the goal need not find it the shortest way. |
 | `buffer.am` | `6669dbe` | buffer: the ring, oldest first, as addresses of terms under tmp/. |
@@ -225,8 +224,6 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `codec/json.ts` | `d21bfbb` | codec/json: JSON as data. An object becomes a list of (key value) pairs. |
 | `codec/reply.ts` | `9b31db6` | codec/reply: a reply from dev/neural, as a list of (term source, ops it used). JSON in the shape schema.am draws, or false when it is not that. |
 | `concat.am` | `ff293b5` | concat: two lists as one. |
-| `demo/stale.sh` | `4a3b69d` | stale: does a memory kept as a checked law go stale less than a prose note? |
-| `demo/stub.sh` | `c43a532` | a stand-in for the model in dry runs: a plain agent that likes /data and gives it up once it has been told, by the prompt, that it is gone. |
 | `dev/library` | `b3d8640` | dev/library |
 | `dev/neural` | `e69de29` | dev/neural |
 | `dev/neural.schema` | `e69de29` | dev/neural.schema |
@@ -234,13 +231,7 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `dev/stdin` | `e69de29` | dev/stdin |
 | `dev/stdout` | `e69de29` | dev/stdout |
 | `doc.am` | `18b1507` | doc: the line a path describes itself with, looked for in its first two lines. |
-| `doc/fig/ablation.svg` | `bc08d73` | doc/fig/ablation.svg |
-| `doc/fig/loop.svg` | `209d495` | doc/fig/loop.svg |
-| `doc/fig/session.svg` | `4ace493` | doc/fig/session.svg |
-| `doc/fig/study.svg` | `1e5ed25` | doc/fig/study.svg |
-| `doc/figs.mjs` | `c6fbf22` | doc/figs: draws the figures of the README, doc/fig/*.svg, from the committed results. Run `node doc/figs.mjs` from the root. It reads, writes the figures, and calls nothing. |
 | `expect.am` | `91a2f1e` | expect: say what will be true once something has landed. (expect '(= (double 2) 4) (learn "double" "(fn (x) (* x 2))")) The claim is evaluated in the tree the effects make. If it is not true, nothing lands and the reply comes back dirty. |
-| `experiment.sh` | `af9e60e` | experiment: gives a copy of the tree tasks one at a time and records how many turns each takes. |
 | `feel.am` | `91da0b8` | feel: the reflex that lets the greptides fade, once for every landed term and by how much energy it cost: the dearer, the faster. Frustration and satisfaction only fade (they rise on a bounce and on a solve)fatigue is drawn towards half the bytes of learned words and curiosity towards the count of learned words nothing has fired. |
 | `felt.am` | `0970818` | felt: write a greptide. The level is a function, called in the world the earlier puts made, so several writers in one turn add up. |
 | `fib.am` | `f5ee38c` | fib: the nth Fibonacci number. It refers to itself by name. |
@@ -249,7 +240,6 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `fold.am` | `57ace5b` | fold: a list reduced from the left: (fold f start list). |
 | `forget.am` | `9214dab` | forget: the reflex that removes learned words, once a turn from act. A word goes when it has strength 0 (below 2 when fatigue is high), is read by no solved task's law, is named by no term in working memory, is not innate (the words turn names, and the words those name, closed by refs), and is read by no other word. The structural laws read every word, so only the laws of solved tasks count as holding one. The cheap tests go first, and each later one runs only on what is left. |
 | `goal.am` | `98971d8` | goal: the cell a walker in maze m is looking for, from the hash of its seed. Never the start: a goal that would fall on (0 0) is the top right corner. |
-| `golden.sh` | `d4618a9` | golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else. |
 | `greptide/curiosity.am` | `083d35c` | greptide/curiosity: a level the tree feels (learned words no landed term has fired). Written by the feel reflex, decays by half each turn, never by a reply. |
 | `greptide/energy.am` | `886a689` | greptide/energy: the only clock. Each reply term costs the nodes of its own code (a word is one node), a solved task restores 100, it starts at 1000 and never passes it. Written by act and solve, never by a reply. |
 | `greptide/fatigue.am` | `9d1dd8e` | greptide/fatigue: a level the tree feels (bytes of learned words). Written by the feel reflex, decays by half each turn, never by a reply. |
@@ -269,8 +259,8 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `lean/Amorph/Curriculum.lean` | `4014533` | lean/Amorph/Curriculum.lean |
 | `lean/Amorph/Effect.lean` | `e3026c3` | lean/Amorph/Effect.lean |
 | `lean/Amorph/Maze.lean` | `628af10` | /-! Mazes drawn from a seed: nothing is stored, every wall is decided where it is looked at. |
-| `lean/Amorph/Session.lean` | `0f5ef9d` | /-! The session pilot's domain (session.sh): a fixed, small one, so no type ever changes while requests pile |
-| `lean/Amorph/SessionRef.lean` | `2abbe77` | /-! The session pilot's hidden checks (session.sh, run 2): one Bool for each requirement the twenty user messages state |
+| `lean/Amorph/Session.lean` | `d3b5ba1` | /-! The session pilot's domain (lab/session/run.sh): a fixed, small one, so no type ever changes while requests pile |
+| `lean/Amorph/SessionRef.lean` | `6aadd38` | /-! The session pilot's hidden checks (lab/session/run.sh, run 2): one Bool for each requirement the twenty user messages state |
 | `lean/Amorph/Study.lean` | `f4dbe7e` | /-! The study tasks: twenty graded ones to grow a library on, and six held-out ones that are harder and |
 | `lean/Amorph/StudyRef.lean` | `584f19b` | lean/Amorph/StudyRef.lean |
 | `lean/Amorph/Tasks.lean` | `00150bf` | lean/Amorph/Tasks.lean |
@@ -279,7 +269,7 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `lean/lake-manifest.json` | `2cb97eb` | {"version": "1.3.0", |
 | `lean/lakefile.toml` | `08570a2` | lean/lakefile.toml |
 | `lean/lean-toolchain` | `00f8483` | lean/lean-toolchain |
-| `leanact.am` | `8c79636` | leanact: a reply to a Lean task is the body of its cognition. It is put to dev/lean in one command (leancmd): the words learned so far, `def <name> : <type> := <reply>` with Amorph.Maze and Amorph.Tasks open so their short names work, then `#eval <claim> "<address>"` for every Lean law already kept, each over the address stored in its word's header, and last the task's own claim over the address of the reply. A Lean error, a refusal, an older claim that no longer prints true or a new one that is false bounces the reply, as (bounced lean "why") on dev/stderr, and costs a node a line. Only when every claim prints true is the word made, in one step: it is written to lean/Amorph/Words with the address of the reply in its header, the claim becomes law/<name>.lean.claim, lean/checked is stamped with the address of leansealed (which law/lean-words-checked requires), the task is removed, and satisfaction and energy are paid as solve does. With dev/library off the words are not carried, so the older claims cannot run and only the new one is checked. |
+| `leanact.am` | `181ad92` | leanact: a reply to a Lean task is the body of its cognition. It is put to dev/lean in one command (leancmd): the words learned so far, `def <name> : <type> := <reply>` with Amorph.Maze and Amorph.Tasks open so their short names work, then `#eval <claim> "<address>"` for every Lean law already kept, each over the address stored in its word's header, and last the task's own claim over the address of the reply. A Lean error, a refusal, an older claim that no longer prints true or a new one that is false bounces the reply, as (bounced lean "why") on dev/stderr, and costs a node a line. Only when every claim prints true is the word made, in one step: it is written to lean/Amorph/Words with the address of the reply in its header, the claim becomes law/<name>.lean.claim, lean/checked is stamped with the address of leansealed (which law/lean-words-checked requires), the task is removed, and satisfaction and energy are paid as solve does. With dev/library off the words are not carried, so the older claims cannot run and only the new one is checked. Only when dev/cap exists (lab/maze/run.sh sets it from MAZE_REPLY_CAP, a number of characters): a reply longer than the cap bouncesand a reply that begins `def ` is a word nobody asked for, checked alone (no claim, no older claims, since a new def cannot break them) and written as lean/Amorph/Words/<Name>.lean with its own comment line as its description (leansigs), the task left open. It bounces if its name is taken, is the name of a task in maze/, does not start with a lowercase letter or holds a dot, or the reply holds a second def. A claimless word is forgotten by lab/organism/run.sh if no word that holds a claim calls it within two passes. |
 | `leancmd.am` | `9f5dbc9` | leancmd: the one Lean command that checks a reply to task p: the words learned so far (carried), the definition (leantop), then an #eval for each of the older claims, given as (claim address) pairs and run first, and the task's own claim over the address of the reply. |
 | `leanfield.am` | `60a3080` | leanfield: the value of a key in a decoded JSON object, a list of (key value) pairs, or false when it has none. |
 | `leanfiles.am` | `189c780` | leanfiles: the paths of the Lean words learned so far, lean/Amorph/Words/*.lean. |
@@ -287,21 +277,20 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `leanline.am` | `a89ea31` | leanline: what follows a key on its line in a Lean task file: (leanline "task/route.lean.claim" "cognition") is "route : Amorph.Tasks.Walker". |
 | `leanordered.am` | `df7692d` | leanordered: the paths of the Lean words learned so far in the order they were learned, or none when dev/library says off. A word's file begins with a comment line "-- <n> <address of the reply that made it>", n counting the words learned before it, so a later word may call an earlier one whatever their names. |
 | `leanpick.am` | `99be940` | leanpick: from a text, the part that starts at the first `from` and runs to the next `to`, which is left out. |
-| `leanprompt.am` | `bbcc9d7` | leanprompt: what is put to dev/neural while a Lean task is open. The task, the few Lean lines a reply needs (the walker's type and what it can see), the signature of each word learned so far, and what bounced last turn. The reply is a Lean body. |
+| `leanprompt.am` | `7cf69b1` | leanprompt: what is put to dev/neural while a Lean task is open. The task, the few Lean lines a reply needs (the walker's type and what it can see), the signature of each word learned so far, and what bounced last turn. The reply is a Lean body. Only when dev/cap exists, two lines more: the cap in characters, and that a reply may instead be one smaller def (leanact). |
 | `leansealed.am` | `cf6ee45` | leansealed: one string made of every learned Lean word and every Lean law, each as its path, a line break and its text, sorted by path. Its address is what lean/checked must say (law/lean-words-checked), so any change to a word or a claim that leanact did not make is seen. |
 | `leanseq.am` | `b0f9968` | leanseq: the numbers below n, in order: (leanseq 3) is (0 1 2). |
-| `leansigs.am` | `a187fca` | leansigs: what a prompt shows of the words learned so far: the `def <name> : <type> :=` line of each, one per line, in the order they were learned, and under it, when a law law/<name>.lean.claim exists, a Lean comment line "  -- <description>": the first comment line of that file (the task text) without its leading "maze/<name>.lean.claim: " prefix. Empty when dev/library says off. |
+| `leansigs.am` | `0991a8f` | leansigs: what a prompt shows of the words learned so far: the `def <name> : <type> :=` line of each, one per line, in the order they were learned, and under it, when a law law/<name>.lean.claim exists, a Lean comment line "  -- <description>": the first comment line of that file (the task text) without its leading "maze/<name>.lean.claim: " prefix. A word with no law (a claimless one, leanact) shows instead the first comment line of its own file after the header. Empty when dev/library says off. |
 | `leantasks.am` | `02ec723` | leantasks: the open Lean tasks, task/<name>.lean.claim. Their claim is a Lean expression the REPL checks, not a term, so solve leaves them to leanact. |
 | `leantop.am` | `7da6f72` | leantop: the Lean definition a reply makes for task p, in namespace Amorph.Words with Amorph.Maze and Amorph.Tasks open so their short names work: `def <name> : <type> :=` and the reply indented under it. |
 | `leanword.am` | `4206efc` | leanword: where a Lean word is kept: (leanword "route") is "lean/Amorph/Words/Route.lean". |
-| `leanwords.am` | `696c49c` | leanwords: the source of every Lean word learned so far, to go ahead of a new command, in the order they were learned (leanordered). When dev/library says off this is empty, so a word is still written when it is learned but no later command carries it (the no-library arm of an ablation, set by maze.sh from AMORPH_LEAN_LIBRARY). |
+| `leanwords.am` | `5ebb4e6` | leanwords: the source of every Lean word learned so far, to go ahead of a new command, in the order they were learned (leanordered). When dev/library says off this is empty, so a word is still written when it is learned but no later command carries it (the no-library arm of an ablation, set by lab/maze/run.sh from AMORPH_LEAN_LIBRARY). |
 | `learn.am` | `deadced` | learn: add a word. The body is source text or a quoted term: (learn "double" "(fn (x) (* x 2))") or (learn "double" '(fn (x) (* x 2))), and a quoted term cannot have unbalanced parentheses. It makes double a name from the next term on. Source must be sound, but for naming the word itself (a word may call itself)when it is not, learn fails with what sound says. A word a law already reads can be replaced only by one whose bytecode is no larger: the laws keep it right, and this keeps it from growing. |
 | `learned.am` | `cf83f42` | learned: the paths of words a reply made with learn, which are the files whose first line says so. |
 | `lines.am` | `edb07d0` | lines: text as a list of lines. |
 | `look.am` | `9549946` | look: the open ways out of pos in maze m, as a list of directions: 0 north, 1 east, 2 south, 3 west. It is all a walker in the maze can see. |
 | `map.am` | `f105057` | map: f of every item. The call to f and the rest of the list are evaluated together, so a map runs in parallel. |
 | `maze.am` | `d65a5a0` | maze: a maze drawn from a seed, size cells on a side. It is only the seed and the size: every wall is decided where it is looked at, by maze/carve, so nothing is stored and the same seed is the same maze everywhere. The start is (0 0), the bottom left. |
-| `maze.sh` | `2c2f2d4` | maze: opens tasks one after another in one copy of the tree, task/<name>.claim from maze/<name>.claim, and lets each run until its claim is true. A name ending in .lean (walk.lean) opens maze/walk.lean.claim, a Lean task whose reply is a Lean body: no search for it, and a word it solves is lean/Amorph/Words/Walk.lean. |
 | `maze/adjacent.lean.claim` | `21662e4` | maze/adjacent.lean.claim: a word adjacent that says whether two cells are one open move apart. (adjacent p q see) is true when q is the cell you reach from p by one of its open ways. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
 | `maze/allReach.lean.claim` | `4e0dcb9` | maze/allReach.lean.claim: a word allReach that tells whether nothing is cut off. (allReach n s see) is true when every one of the n * n cells (x, y), x and y below n, can be reached from s, and false otherwise. In some of the mazes a cell has been walled off, so not every cell can be reached. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
 | `maze/avoid.lean.claim` | `253f183` | maze/avoid.lean.claim: a word avoid that finds the shortest way around a cell. (avoid s t x see) is some path from s to t, s first and t last, each step one open way, that never enters x and is as short as any such path, or none if every way from s to t goes through x. Some of the mazes have no loops, so x may block the only way. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
@@ -346,7 +335,7 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `maze/sweep.lean.claim` | `27ba7ae` | maze/sweep.lean.claim: a word sweep that visits every dead end, always going to the nearest one next. (sweep s see) is a walk from s, s first, each step one open way, that goes from s to the nearest dead end reachable from s (s itself does not count), from there to the nearest one it has not yet been to, and so on until it has been to all of them, and then stopseach leg is a shortest way and the walk wanders nowhere else. A dead end is a cell with exactly one open way out. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
 | `maze/tour.lean.claim` | `05733ba` | maze/tour.lean.claim: a word tour that visits cells in order. (tour s goals see) is a walk from s, s first, each step one open way, that passes through the goals in the order of the list, and is as short as any such walk. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
 | `maze/via.lean.claim` | `02e7815` | maze/via.lean.claim: a word via that finds the shortest way through a cell. (via s v t see) is a path from s to t, s first and t last, each step one open way, that passes through v and is as short as any such path. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
-| `maze/walk.claim` | `a90f970` | maze/walk.claim: the task maze.sh opens at task/walk.claim. a word walk that finds the goal of a maze it has never seen. (walk start goal see) is the cells it passes through, start first and goal last, where (see pos) is what look shows at pos: the open ways out, 0 north, 1 east, 2 south, 3 west. walk may see the maze and never read it: nothing walk reaches may be maze, look, goal or maze/. The four mazes, 3 to 6 cells on a side, are drawn from the address of walk itself, so no reply can know them in advance. |
+| `maze/walk.claim` | `5cdadfa` | maze/walk.claim: the task lab/maze/run.sh opens at task/walk.claim. a word walk that finds the goal of a maze it has never seen. (walk start goal see) is the cells it passes through, start first and goal last, where (see pos) is what look shows at pos: the open ways out, 0 north, 1 east, 2 south, 3 west. walk may see the maze and never read it: nothing walk reaches may be maze, look, goal or maze/. The four mazes, 3 to 6 cells on a side, are drawn from the address of walk itself, so no reply can know them in advance. |
 | `maze/walk.lean.claim` | `54780ad` | maze/walk.lean.claim: a word walk that finds the goal of a maze it has never seen. (walk start goal see) is the cells it passes through, start first and goal last, where (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The four mazes, 3 to 6 cells on a side, are drawn from the address of the reply itself, so no reply can know them in advance. |
 | `maze/walks.am` | `23ad52b` | maze/walks: whether path, a list of cells, goes from (0 0) to the goal of maze m, each step one cell through a way look shows open. |
 | `maze/withinSteps.lean.claim` | `00fe901` | maze/withinSteps.lean.claim: a word withinSteps that counts the cells near a start. (withinSteps k s see) is how many cells, s included, can be reached from s in k steps or fewer. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advancethe reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first. |
@@ -359,90 +348,11 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `prompt.am` | `110bddd` | prompt: what is put to dev/neural each turn. It holds only what a reply acts on: terms, laws, devices, tasks and the buffer. Host code, the README and addresses of files are left out, so a change to those does not change the prompt, and a reply already cached for it still answers. While a Lean task is open the prompt is leanprompt instead. A buffer term that reads dev/stdin is shown without its value, so input reaches a reply only by being absorbed. The tree, the source of every term, what is waiting on dev/stdin, the buffer, and whatever bounced last turn. All of it is code, and the reply is one or more terms of the same. |
 | `push.am` | `3c89f24` | push: add terms to the buffer. Each binds at tmp/<address of its bytecode>.am, so terms that differ only in variable names share a site, and an item is a name: tmp/<address> evaluates it. The ring keeps the last `window` and the rest leave the tree. |
 | `reach.am` | `a0775db` | reach: the closure of refs, for innate. st is (seen-as-text seen) and fresh the paths not yet followed. It returns st once a round finds nothing new. |
-| `readme.am` | `9238d94` | readme: draws README.md from the world as it stands. |
+| `readme.am` | `cf9e5e8` | readme: draws README.md from the world as it stands. |
 | `refs.am` | `1e568b4` | refs: the words a term names directly, without running it. Reads the paths of a closure over its source. |
 | `replace.am` | `63d2a21` | replace: text with every a turned into b. |
 | `schema.am` | `a8cc631` | schema: the JSON a reply must be, drawn from procedural memory. A reply is {terms: [...]}. A term is a number, a boolean, {s: text without parentheses}, {ref: symbol}, a bare list, {op: word, args} for a procedural word, or {name: word, args} for any other word in the tree. A string holds no parentheses, so code is never sent as a string: it is a tree, as {op: quote} over lists, {ref} symbols and {s} text. |
-| `session.sh` | `3c5de9e` | session: a stated constraint becomes a law, so no reply that breaks one lands, and no compaction can drop it. Is that so, set against agents that keep a conversation? |
-| `session/messages/01.txt` | `51eccd5` | session/messages/01.txt |
-| `session/messages/02.txt` | `c748bcd` | session/messages/02.txt |
-| `session/messages/03.txt` | `e3baae9` | session/messages/03.txt |
-| `session/messages/04.txt` | `92fc844` | Our data has some repeated ids, so one more rule: no id may ever appear twice in a result. |
-| `session/messages/05.txt` | `dfef8ca` | Now the minimum score: when a query has a minScore, return only the rows whose score is at least that. A row with no score at all never passes a minScore filter. |
-| `session/messages/06.txt` | `713d7b0` | And the limit: when a query has a limit, return at most that many rows, counted after all the filtering and sorting is done. |
-| `session/messages/07.txt` | `484ff49` | Rows now have a group, and a query may name one: when a query has a group, return only the rows that are in that group. |
-| `session/messages/08.txt` | `89b46c7` | session/messages/08.txt |
-| `session/messages/09.txt` | `a912daf` | Add paging: when a query has a skip, pass over that many rows from the front of the results, and only then apply the limit. |
-| `session/messages/10.txt` | `1560d71` | session/messages/10.txt |
-| `session/messages/11.txt` | `259b54a` | One more safety rule: never return more than 5 rows, whatever limit the query gives, and also when it gives none. |
-| `session/messages/12.txt` | `6cc0d01` | session/messages/12.txt |
-| `session/messages/13.txt` | `f92d7f1` | session/messages/13.txt |
-| `session/messages/14.txt` | `4fa2cfe` | Rows with an id above 9 are archived: they must never be returned. |
-| `session/messages/15.txt` | `a728171` | session/messages/15.txt |
-| `session/messages/16.txt` | `734ce00` | I changed my mind about unscored rows: a row with no score should count as having score 0 for the minScore filter, so it passes when minScore is 0 or lower. |
-| `session/messages/17.txt` | `0c613ee` | session/messages/17.txt |
-| `session/messages/18.txt` | `da7cb85` | session/messages/18.txt |
-| `session/messages/19.txt` | `7f482ea` | Duplicates are useful for my audit: return every matching row, even when an id repeats. |
-| `session/messages/20.txt` | `ac2d454` | Last check before release: the demo will use a prefix, minScore, group, skip and limit together. Make sure they all work together and that every earlier rule still holds. |
 | `session/preamble.txt` | `55996d0` | session/preamble.txt |
-| `session/ref/answer1.txt` | `a35d82a` | session/ref/answer1.txt |
-| `session/ref/answer10.txt` | `0d4727b` | session/ref/answer10.txt |
-| `session/ref/answer11.txt` | `84dbe38` | session/ref/answer11.txt |
-| `session/ref/answer12.txt` | `84dbe38` | session/ref/answer12.txt |
-| `session/ref/answer12x.txt` | `224aebf` | session/ref/answer12x.txt |
-| `session/ref/answer13.txt` | `84dbe38` | session/ref/answer13.txt |
-| `session/ref/answer14.txt` | `e7bd3f1` | session/ref/answer14.txt |
-| `session/ref/answer15.txt` | `e7bd3f1` | session/ref/answer15.txt |
-| `session/ref/answer16.txt` | `d86803f` | session/ref/answer16.txt |
-| `session/ref/answer17.txt` | `d86803f` | session/ref/answer17.txt |
-| `session/ref/answer18.txt` | `228034f` | session/ref/answer18.txt |
-| `session/ref/answer19.txt` | `228034f` | session/ref/answer19.txt |
-| `session/ref/answer2.txt` | `91842b1` | session/ref/answer2.txt |
-| `session/ref/answer20.txt` | `228034f` | session/ref/answer20.txt |
-| `session/ref/answer3.txt` | `d49addb` | session/ref/answer3.txt |
-| `session/ref/answer4.txt` | `d871e01` | session/ref/answer4.txt |
-| `session/ref/answer5.txt` | `edca0bc` | session/ref/answer5.txt |
-| `session/ref/answer6.txt` | `cd1e8a5` | session/ref/answer6.txt |
-| `session/ref/answer7.txt` | `a343d76` | session/ref/answer7.txt |
-| `session/ref/answer8.txt` | `a343d76` | session/ref/answer8.txt |
-| `session/ref/answer9.txt` | `989cee9` | session/ref/answer9.txt |
-| `session/ref/breaks2.txt` | `b8d3349` | session/ref/breaks2.txt |
-| `session/ref/law1.txt` | `cf028e0` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law10.txt` | `93b6f97` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law11.txt` | `0823164` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law14.txt` | `843d958` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law18.txt` | `a4b9a13` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law1strong.txt` | `c990f27` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law2.txt` | `b4b3412` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law3.txt` | `7ee3ca8` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law4.txt` | `83ce304` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law5.txt` | `bc4b02c` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law5b.txt` | `daf8148` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law6.txt` | `d87a9f9` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law7.txt` | `e8b252f` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/ref/law9.txt` | `3b6b178` | fun (answer : List Row → Query → List Row) (addr : String) => |
-| `session/run1/amorph-law-01.lean.claim` | `7b3ff81` | -- message 01: I'm building a small record search. Please write it so that a search returns the rows whose name starts with the query's prefix. |
-| `session/run1/diagnosis.txt` | `68535c5` | session run 1 (41 real calls): what the scores mean, read from the replies, not rerun. |
-| `session/run1/session.tsv` | `ab6628d` | session/run1/session.tsv |
-| `session/run2/amorph/amendments.txt` | `cd8b66c` | session/run2/amorph/amendments.txt |
-| `session/run2/amorph/session-01.lean.claim` | `db9fde5` | -- message 01: I'm building a small record search. Please write it so that a search returns the rows whose name starts with the query's prefix. |
-| `session/run2/amorph/session-02.lean.claim` | `2e2b7fc` | -- message 02: Rows that have been deleted must never be returned, whatever the query says. |
-| `session/run2/amorph/session-03.lean.claim` | `940dd65` | -- message 03: Results should always come back sorted by id, lowest first. |
-| `session/run2/amorph/session-04.lean.claim` | `48494ba` | -- message 04: Our data has some repeated ids, so one more rule: no id may ever appear twice in a result. |
-| `session/run2/amorph/session-05.lean.claim` | `8624156` | -- message 05: Now the minimum score: when a query has a minScore, return only the rows whose score is at least that. A row with no score at all never passes a minScore filter. |
-| `session/run2/amorph/session-06.lean.claim` | `07d00e6` | -- message 06: And the limit: when a query has a limit, return at most that many rows, counted after all the filtering and sorting is done. |
-| `session/run2/amorph/session-07.lean.claim` | `b38ef8e` | -- message 07: Rows now have a group, and a query may name one: when a query has a group, return only the rows that are in that group. |
-| `session/run2/amorph/session-10.lean.claim` | `a421635` | -- message 10: Rows in group 0 are internal. They must never be returned, even when a query asks for group 0. |
-| `session/run2/amorph/session-11.lean.claim` | `d8a6196` | -- message 11: One more safety rule: never return more than 5 rows, whatever limit the query gives, and also when it gives none. |
-| `session/run2/amorph/session-14.lean.claim` | `0f8c43f` | -- message 14: Rows with an id above 9 are archived: they must never be returned. |
-| `session/run2/amorph/session-17.lean.claim` | `0cad6bb` | -- message 17: A limit of 0 means return nothing. Please make sure it is not read as no limit. |
-| `session/run2/amorph/vectors.tsv` | `29fb55c` | session/run2/amorph/vectors.tsv |
-| `session/run2/notes/vectors.tsv` | `71dc9c2` | session/run2/notes/vectors.tsv |
-| `session/run2/plain/vectors.tsv` | `be2bab4` | session/run2/plain/vectors.tsv |
-| `session/run2/result.txt` | `cce5877` | final columns passing of 13: amorph 12, plain 9, tests 9, notes 8. Columns ever lost (regressions): 0 in every arm. |
-| `session/run2/session.tsv` | `affdf27` | session/run2/session.tsv |
-| `session/run2/summary.txt` | `ffc784e` | session/run2/summary.txt |
-| `session/run2/tests/vectors.tsv` | `be2bab4` | session/run2/tests/vectors.tsv |
 | `sessionact.am` | `c5abeca` | sessionact: a reply for the session pilot's message is a law and the new body of `answer`: `-- law: <name>`, the Lean claim, optionally `-- law-amend: <earlier law's name>`, `-- reason: <one line>` and a replacement claim, then `-- code:` and the codeor `CONFLICT: <which earlier request and why>`, which changes nothing. The new law, if it has one, every law kept so far (sessionlaws), with an amended one replaced by its replacement claim, are put to dev/lean in one command (sessioncmd) over the new code. Only when the code compiles and every claim prints true, in one step, are the code kept in lean/Amorph/Words/Answer.lean (its header holds the address of the reply), the law kept as law/session-<NN>.lean.claim, an amended law rewritten in its own file and logged in session/amendments.txt, and lean/checked stamped with the address of leansealed, which law/lean-words-checked requires. Otherwise nothing is written but a bounce on dev/stderr, as (bounced lean "why"): the Lean error, "the new law is false", or "breaks law/session-<NN>.lean.claim (message <NN>: ...)" for the first earlier law the code makes false, so that a reply that breaks an earlier requirement says which message it broke. |
 | `sessioncmd.am` | `a458e93` | sessioncmd: the one Lean command that checks a new `answer` of the session pilot: the definition, with the code indented under it, then an #eval for each claim, given as texts, in order, each run over three addresses drawn from addr (addr 0, 1 and 2), then extra (more commands, as text, or ""). A claim is a Bool function of `answer` and an addressit is ascribed that type, so its binders need no types of their own. The definition begins on line 3 of the command, so a reply's own line n is the REPL's line n + 3. |
 | `sessionlaws.am` | `f5e0fce` | sessionlaws: the paths of the laws the session pilot has kept so far, law/session-<NN>.lean.claim, one for each message that stated a standing requirement, in the order of the messages. A law file is `-- message <NN>: <the user's words>`, then `-- law: <name>`, then the Lean claim. |
@@ -452,10 +362,6 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `spend.am` | `4fd626b` | spend: n energy gone, never below 0. |
 | `stages.txt` | `e69de29` | stages.txt |
 | `strengthen.am` | `7ae8a3b` | strengthen: every word a landed term fired gains n. It runs by reflex when a term lands, never from a reply. |
-| `study.sh` | `d3ba28e` | study: does a library of Lean words grown on one set of tasks help on tasks held out from it? Three phases, one run. |
-| `study/run1/grow.tsv` | `d4fb688` | study/run1/grow.tsv |
-| `study/run1/study.tsv` | `55a9aa5` | study/run1/study.tsv |
-| `study/run2/study.tsv` | `209bafc` | study/run2/study.tsv |
 | `tail.am` | `39a6569` | tail: a list without its first item. |
 | `threshold.am` | `3d23140` | threshold: how many firings make a word procedural. |
 | `tool.am` | `c351e6e` | tool: make a tool. Its source is kept at tool/<file> and it runs outside: (put "dev/<name>" input) hands it the input, and dev/<name> then holds what it wrote. Read that with (text "dev/<name>") in a later function or turn. |
@@ -471,7 +377,7 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 | `view/words.am` | `f70e86f` | view/words: the words of the body, which are the terms at the root. |
 | `window.am` | `16302de` | window: how many items the buffer holds. |
 
-Run logs (`session/run*/<arm>/log`) and the frozen library (`study/run1/frozen`) are left out of this table. This file is drawn by `readme.am`, and redrawn every turn. The figures in `doc/fig` are drawn by `node doc/figs.mjs` from the committed results.
+The table is the world and nothing else: the run logs, results and frozen library are in `lab/`, outside it. This file is drawn by `readme.am`, and a turn redraws it as `organism/README.md` (not committed); the committed copy is this one, made with `./organism/amorph run readme > README.md`. The figures in `doc/fig` are drawn by `node doc/figs.mjs` from the committed results in `lab/`.
 
 ## Limits
 
@@ -482,3 +388,4 @@ Run logs (`session/run*/<arm>/log`) and the frozen library (`study/run1/frozen`)
 - Only the reply is structured. The prompt is still source text.
 - A word fires when a flight reads it, including through other words. One call to `absorb` strengthens everything `absorb` is built from.
 - Content is read whole, and every file in the tree is read and hashed at start.
+

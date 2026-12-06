@@ -1,7 +1,7 @@
-// doc/figs: draws the figures of the README, doc/fig/*.svg, from the committed results. Run `node doc/figs.mjs` from the root. It reads, writes the figures, and calls nothing.
-// Sources: session/run2/session.tsv and session/run2/<arm>/vectors.tsv (the hidden columns per message), study/run1/study.tsv and study/run2/study.tsv,
+// doc/figs: draws the figures of the README, doc/fig/*.svg, from the committed results. Run `node doc/figs.mjs` (it finds the results from its own location, so any directory will do). It reads, writes the figures, and calls nothing.
+// Sources: lab/session/runs/2/session.tsv and lab/session/runs/2/<arm>/vectors.tsv (the hidden columns per message), lab/study/runs/1/study.tsv and lab/study/runs/2/study.tsv,
 // and, for the library ablation, whose runs kept no table, the numbers of the README table (commit 76c5764 kept its replies). The words a study reply called
-// were read from the replies (.amorph/neural) and are listed below as they are in the README.
+// were read from the replies (organism/.amorph/neural) and are listed below as they are in the README.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 
 const root = new URL('..', import.meta.url).pathname
@@ -76,7 +76,7 @@ const put = (name, s) => { writeFileSync(root + 'doc/fig/' + name, s); console.l
 
 // 2. Session run 2: which hidden columns pass after each message, per arm
 {
-  const rows = tsv('session/run2/session.tsv')
+  const rows = tsv('lab/session/runs/2/session.tsv')
   const span = [[1, 20], [2, 20], [3, 20], [4, 20], [5, 15], [16, 20], [6, 20], [7, 20], [9, 20], [10, 20], [11, 20], [14, 20], [18, 20], [20, 20]] // SessionRef.colSpan
   const names = ['1 name starts with prefix', '2 no deleted rows', '3 sorted by id', '4 no id twice', '5 minScore, unscored fails', '16 minScore, unscored = 0',
     '6 limit after sorting', '7 group filter', '9 skip before limit', '10 never group 0', '11 at most 5 rows', '14 no id above 9', '18 highest score per id', '20 all together']
@@ -88,7 +88,7 @@ const put = (name, s) => { writeFileSync(root + 'doc/fig/' + name, s); console.l
   b += text(24, 50, 'Each square is a stated requirement checked in secret after a message. Filled: holds. Red outline: stated but not built. Blank: not stated yet, or retired.', 's')
   arms.forEach(([arm, desc, c], k) => {
     const ox = 24 + (k % 2) * (pw + 32), oy = 78 + Math.floor(k / 2) * (ph + 18)
-    const vec = read(`session/run2/${arm}/vectors.tsv`).trim().split('\n').map(l => l.split('\t')[1])
+    const vec = read(`lab/session/runs/2/${arm}/vectors.tsv`).trim().split('\n').map(l => l.split('\t')[1])
     const mine = rows.filter(r => r.arm === arm)
     const last = mine[mine.length - 1], calls = mine.reduce((a, r) => a + +r.calls, 0)
     const [n] = last.reqs_passing.split('/')
@@ -133,7 +133,7 @@ const put = (name, s) => { writeFileSync(root + 'doc/fig/' + name, s); console.l
 
 // 3. Study: the evolved arm on the six held-out tasks, run 1 (signatures) and run 2 (signatures and descriptions)
 {
-  const r1 = tsv('study/run1/study.tsv').filter(r => r.arm === 'evolved'), r2 = tsv('study/run2/study.tsv')
+  const r1 = tsv('lab/study/runs/1/study.tsv').filter(r => r.arm === 'evolved'), r2 = tsv('lab/study/runs/2/study.tsv')
   const words = { // grown words each reply called, read from the replies (README, study section)
     errand: ['pathBetween', ''], avoidSet: ['', ''], farthestCell: ['', 'distMap'], withinSteps: ['', 'spread'],
     checkpoint: ['pathBetween', 'joinPaths, pathBetween'], sweep: ['', 'deadEndCells, joinPaths, pathToNearest, regionSize'] }

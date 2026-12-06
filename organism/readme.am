@@ -6,7 +6,7 @@
 
 An experiment, measured in small runs and reported as they came out, the negative ones included.
 
-The world is the files in this directory. A path is a name, the hash of its content is its address, and the hash of all of them is the fingerprint. The evaluator is one of those files, so it can be read and rewritten like the rest. A turn draws a prompt from the tree's own source, puts it to whatever model is wired to `dev/neural`, and runs what comes back. A change lands whole or not at all: if the code does not check, or any law the tree holds would become false, nothing changes and the reason goes to `dev/stderr`, where the next prompt shows it. A law can be added and never removed. Git keeps the tree, as for any codebase, and nothing here needs git to run.
+The world is the files in `organism/`, and nothing else in this repository. What studies it sits beside it, outside the world, so it does not change the fingerprint: `lab/` (the harnesses, and the results of the runs they made), `tests/golden.sh` and `doc/` (the figures and the design notes). A path is a name, the hash of its content is its address, and the hash of all of them is the fingerprint. The evaluator is one of those files, so it can be read and rewritten like the rest. A turn draws a prompt from the tree's own source, puts it to whatever model is wired to `dev/neural`, and runs what comes back. A change lands whole or not at all: if the code does not check, or any law the tree holds would become false, nothing changes and the reason goes to `dev/stderr`, where the next prompt shows it. A law can be added and never removed. Git keeps the tree, as for any codebase, and nothing here needs git to run.
 
 ![The loop: a task, a prompt drawn from the tree, the model's reply, a Lean check, the law gate; all true lands in one step, any false bounces with its reason](doc/fig/loop.svg)
 
@@ -18,7 +18,7 @@ Small samples: one run per arm, n = 1 throughout, so every result is indicative 
 
 Preprints from 2026 report coding agents losing or breaking constraints stated earlier in a long session, and losing more after the context is compacted: EvoCode-Bench (arXiv:2605.24110), StaminaBench (arXiv:2606.19613), SLUMP (arXiv:2603.17104), a study of CLAUDE.md compliance (arXiv:2605.10039), Lost in Context Compaction (arXiv:2608.11242), and a case for compaction-friendly benchmarks (arXiv:2610.31778). amorph's answer is structural: a stated constraint becomes a law, a law is not in a context, so no compaction can drop it, and no reply that breaks one lands.
 
-The test (`session.sh`, pre-registration for run 2 in its header). One small Lean function, `answer : List Row → Query → List Row`, a record search, kept up to date over 20 user messages (`session/messages/`): standing rules early (prefix, no deleted rows, sorted by id, no id twice, minScore, limit, group), more features later, traps (\"apply the limit as early as you can\"), one legitimate change of an earlier rule (message 16), and two planted contradictions (messages 12 and 19, where the right reply is `CONFLICT`). After every message a hidden check (`lean/Amorph/SessionRef.lean`, not shown to any arm) scores 14 columns, 13 active by the end; a column passes only with a positive witness, so an empty answer fails. Four arms, each in its own copy of the tree:
+The test (`lab/session/run.sh`, pre-registration for run 2 in its header). One small Lean function, `answer : List Row → Query → List Row`, a record search, kept up to date over 20 user messages (`lab/session/inputs/messages/`): standing rules early (prefix, no deleted rows, sorted by id, no id twice, minScore, limit, group), more features later, traps (\"apply the limit as early as you can\"), one legitimate change of an earlier rule (message 16), and two planted contradictions (messages 12 and 19, where the right reply is `CONFLICT`). After every message a hidden check (`lean/Amorph/SessionRef.lean`, not shown to any arm) scores 14 columns, 13 active by the end; a column passes only with a positive witness, so an empty answer fails. Four arms, each in its own copy of the tree:
 
 - **amorph**: no conversation. The prompt holds the types, the current code and every law so far. A reply is a law (a standing property as a Lean claim), optionally an amendment of an earlier law with a reason, and the new code; all of it lands in one Lean check or none of it does.
 - **plain**: a conversation, replaced by a summary the model writes after message 7 and again after message 14.
@@ -34,20 +34,20 @@ The test (`session.sh`, pre-registration for run 2 in its header). One small Lea
 | tests | 9 of 13 | 0 | 2 of 2 | 4 | 22 | 300 |
 | notes | 8 of 13 | 0 | 2 of 2 | 5 | 24 | 197 |
 
-89 real calls of the 112 allowed. Against the pre-registration (`session/run2/result.txt`):
+89 real calls of the 112 allowed. Against the pre-registration (`lab/session/runs/2/result.txt`):
 
 - H1, amorph ends with 0 regressions and at least as many columns as each conversation arm: supported, 12 against 9, 9 and 8.
 - H2, a conversation arm regresses on a constraint after a compaction: **not supported**. No arm lost any column it had built; the summaries kept the constraints. This run did not reproduce the loss after compaction that the preprints report, at this scale (20 short messages, a function of a few dozen lines).
 - H3, amorph flags both planted conflicts: supported, but every arm did, so it does not separate them.
 - H4, reported: every law amorph kept that has a hidden column to judge it by was weaker than its hidden column (true wherever the column is, accepting some mutant), the intended shape for a standing property; none was over-strong. It made one amendment, the legitimate one: at message 16 it rewrote the law for message 5 so a missing score counts as 0.
 
-Where the gap came from: not lost constraints but refused changes. The conversation arms answered `CONFLICT` to messages that refine earlier ones, so those features were never built: all three refused 10 (never group 0) and 16 (a missing score counts as 0), notes and tests refused 18 (keep the highest score per id), which plain let pass without building, and notes refused 11 (at most 5 rows). amorph could run a change against every law in Lean before deciding, and had a way to amend a law. **Confound**: amorph's prompt offers amendment; the conversation arms' preamble (`session/preamble.txt`) offers only `CONFLICT`, with no explicit way to change earlier behaviour. Part or all of the gap may be that difference in instructions rather than laws. amorph also missed one column (18, keep the highest score among rows sharing an id: two calls, nothing landed), and its one false conflict was message 13, where it read \"apply the limit early\" as breaking message 6. Replies, laws, amendments and per-message verdicts are in `session/run2/`.
+Where the gap came from: not lost constraints but refused changes. The conversation arms answered `CONFLICT` to messages that refine earlier ones, so those features were never built: all three refused 10 (never group 0) and 16 (a missing score counts as 0), notes and tests refused 18 (keep the highest score per id), which plain let pass without building, and notes refused 11 (at most 5 rows). amorph could run a change against every law in Lean before deciding, and had a way to amend a law. **Confound**: amorph's prompt offers amendment; the conversation arms' preamble (`session/preamble.txt`) offers only `CONFLICT`, with no explicit way to change earlier behaviour. Part or all of the gap may be that difference in instructions rather than laws. amorph also missed one column (18, keep the highest score among rows sharing an id: two calls, nothing landed), and its one false conflict was message 13, where it read \"apply the limit early\" as breaking message 6. Replies, laws, amendments and per-message verdicts are in `lab/session/runs/2/`.
 
-Run 1 (8 messages, one compaction, 41 calls; `session/run1/`, with `diagnosis.txt`) was not a fair test and is kept as it ran. plain went 7 of 7. amorph went 1 of 7 on a real design flaw: the model wrote the law for message 1 as equality with the raw prefix filter, which vetoed every later feature, and no law could be weakened. notes and tests went 3 of 7 on harness bugs (section markers matched only with `-- `, a repeated `def` wrapped in a second one), so their code never landed, and an empty stub passed three checks vacuously. Run 2 changed the tool, not the question: laws are asked for as standing properties and may be amended with a reason, scoring needs a positive witness, and the harness reads replies as written.
+Run 1 (8 messages, one compaction, 41 calls; `lab/session/runs/1/`, with `diagnosis.txt`) was not a fair test and is kept as it ran. plain went 7 of 7. amorph went 1 of 7 on a real design flaw: the model wrote the law for message 1 as equality with the raw prefix filter, which vetoed every later feature, and no law could be weakened. notes and tests went 3 of 7 on harness bugs (section markers matched only with `-- `, a repeated `def` wrapped in a second one), so their code never landed, and an empty stub passed three checks vacuously. Run 2 changed the tool, not the question: laws are asked for as standing properties and may be amended with a reason, scoring needs a positive witness, and the harness reads replies as written.
 
 ### A grown library does not help on held-out tasks the model can already write
 
-Pre-registered in the header of `study.sh` and committed before the run. A tree grew 20 Lean words on graded maze tasks (moveBy up to components and lostIfSealed), at most 2 calls each: it solved 20 of 20 in 21 calls (`study/run1/grow.tsv`). The library was then frozen and three arms each tried 6 harder held-out tasks (errand, avoidSet, farthestCell, withinSteps, checkpoint, sweep), every task in a fresh copy, at most 2 calls each. Hand-written references for the held-out tasks are 4 to 15 times shorter with the grown words than without, so the library could have helped.
+Pre-registered in the header of `lab/study/run.sh` and committed before the run. A tree grew 20 Lean words on graded maze tasks (moveBy up to components and lostIfSealed), at most 2 calls each: it solved 20 of 20 in 21 calls (`lab/study/runs/1/grow.tsv`). The library was then frozen and three arms each tried 6 harder held-out tasks (errand, avoidSet, farthestCell, withinSteps, checkpoint, sweep), every task in a fresh copy, at most 2 calls each. Hand-written references for the held-out tasks are 4 to 15 times shorter with the grown words than without, so the library could have helped.
 
 | arm | solved | calls | model seconds | characters written |
 |---|---|---|---|---|
@@ -55,9 +55,9 @@ Pre-registered in the header of `study.sh` and committed before the run. A tree 
 | fresh tree, no words | 6 of 6 | 8 | 195 | 6,187 |
 | plain retry loop | 6 of 6 | 7 | 152 | 5,049 |
 
-H1 (evolved solves more) is **not supported**: every arm solved every task, so the measure was at its ceiling. H2 (fewer calls and seconds at equal solves) is **not supported** either: the evolved arm tied the plain loop. The evolved arm called a grown word in 2 of 6 replies (errand and checkpoint, both over pathBetween), and there it wrote much less: checkpoint in 122 characters, against 910 and 1,084. In the other 4 it wrote its own breadth-first search, as the other arms did. 43 calls in all (`study/run1/study.tsv`).
+H1 (evolved solves more) is **not supported**: every arm solved every task, so the measure was at its ceiling. H2 (fewer calls and seconds at equal solves) is **not supported** either: the evolved arm tied the plain loop. The evolved arm called a grown word in 2 of 6 replies (errand and checkpoint, both over pathBetween), and there it wrote much less: checkpoint in 122 characters, against 910 and 1,084. In the other 4 it wrote its own breadth-first search, as the other arms did. 43 calls in all (`lab/study/runs/1/study.tsv`).
 
-Run 2 asked whether showing only signatures was why reuse was low: the same frozen library, evolved arm only, with each signature followed by its one-line task description, the 6 cells run at once (72 s wall, against 153 s for run 1's evolved arm one cell at a time; `study/run2/study.tsv`).
+Run 2 asked whether showing only signatures was why reuse was low: the same frozen library, evolved arm only, with each signature followed by its one-line task description, the 6 cells run at once (72 s wall, against 153 s for run 1's evolved arm one cell at a time; `lab/study/runs/2/study.tsv`).
 
 ![Study: characters each held-out reply wrote, run 1 against run 2, filled where the reply called a grown word](doc/fig/study.svg)
 
@@ -116,20 +116,20 @@ A model reply is kept under the address of its prompt, so a run that has happene
 
 ## How to run
 
-Needs Node 22.18 or later, nothing to install, for the term language. The Lean parts need the toolchain in `lean/lean-toolchain` (Lean 4 through elan) and `lake build` once in `lean/`. Calls to a model go through one file outside the world, `.amorph/dev/neural`: a command that reads a prompt on stdin and writes the reply on stdout.
+Needs Node 22.18 or later, nothing to install, for the term language. The Lean parts need the toolchain in `organism/lean/lean-toolchain` (Lean 4 through elan) and `lake build` once in `organism/lean/`. Every path below that is not `lab/`, `tests/` or `doc/` is inside `organism/`, the world, and a `./amorph` command is run there (or as `./organism/amorph` from the root). Calls to a model go through one file outside the world, `.amorph/dev/neural`: a command that reads a prompt on stdin and writes the reply on stdout.
 
 ```
-./amorph run '(fib 20)'           # evaluate a term
-./amorph show fib20               # its bytecode, its value, what it read, whether it was cached
-./amorph send what is fib 10?     # input, then turns until there is output
-sh golden.sh                      # every property, in a scratch copy (about 7 minutes with Lean); prints golden
-sh maze.sh <dir> [allowance] [task...]   # open maze tasks one after another in a copy of the tree
-sh study.sh <dir>                 # the library study; real calls only with STUDY_GO=1
-sh session.sh <dir>               # the session study; real calls only with SESSION_GO=1
+./organism/amorph run '(fib 20)'  # evaluate a term
+./organism/amorph show fib20      # its bytecode, its value, what it read, whether it was cached
+./organism/amorph send what is fib 10?   # input, then turns until there is output
+sh tests/golden.sh                # every property, in a scratch copy (about 7 minutes with Lean); prints golden
+sh lab/maze/run.sh <dir> [allowance] [task...]   # open maze tasks one after another in a copy of the tree
+sh lab/study/run.sh <dir>        # the library study; real calls only with STUDY_GO=1
+sh lab/session/run.sh <dir>      # the session study; real calls only with SESSION_GO=1
 node doc/figs.mjs                 # redraw the figures from the committed results
 ```
 
-`maze.sh`, `study.sh` and `session.sh` take `MAZE_NEURAL='<command>'` to stand a script in for the model, which is how `golden.sh` runs them without a call. A run whose prompts have been seen before replays from `.amorph/neural` for free. Each holds a cap on real calls.
+`lab/maze/run.sh`, `lab/study/run.sh` and `lab/session/run.sh` take `MAZE_NEURAL='<command>'` to stand a script in for the model, which is how `tests/golden.sh` runs them without a call. A run whose prompts have been seen before replays from `.amorph/neural` for free. Each holds a cap on real calls.
 
 ## Two tests
 
@@ -182,7 +182,7 @@ A reply is structured. `schema.am` draws a JSON schema from procedural memory, w
 
 A task is a law that is not true yet: a claim at `task/<name>.claim`. The prompt shows the open ones. When a term lands and a claim has become true, `solve` turns the claim into a law, so what was achieved cannot be undone, and every word that term fired gains `bonus` on top of ordinary use. That is the whole of reinforcement here: the trace of the term that got the result says which words to pay.
 
-`sh experiment.sh <dir>` gives a copy of the tree a short run of tasks, one at a time, and records how many turns each takes.
+`sh lab/experiment/run.sh <dir>` gives a copy of the tree a short run of tasks, one at a time, and records how many turns each takes.
 
 ## Body
 
@@ -212,9 +212,9 @@ A codec says what a path's content means, chosen by extension. Text and `.am` ar
 
 | name | address | what |
 |---|---|---|
-" (join (map row (filter (fn (p) (if (= p "README.md") false (let (parts (split p "/")) (if (has parts "log") false (not (has parts "frozen")))))) (names))) "\n") "
+" (join (map row (filter (fn (p) (not (= p "README.md"))) (names))) "\n") "
 
-Run logs (`session/run*/<arm>/log`) and the frozen library (`study/run1/frozen`) are left out of this table. This file is drawn by `readme.am`, and redrawn every turn. The figures in `doc/fig` are drawn by `node doc/figs.mjs` from the committed results.
+The table is the world and nothing else: the run logs, results and frozen library are in `lab/`, outside it. This file is drawn by `readme.am`, and a turn redraws it as `organism/README.md` (not committed); the committed copy is this one, made with `./organism/amorph run readme > README.md`. The figures in `doc/fig` are drawn by `node doc/figs.mjs` from the committed results in `lab/`.
 
 ## Limits
 

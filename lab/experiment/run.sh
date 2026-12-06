@@ -1,10 +1,10 @@
 #!/bin/sh
 # experiment: gives a copy of the tree tasks one at a time and records how many turns each takes.
-# usage: sh experiment.sh <empty scratch dir>. The copy uses this tree's wiring for dev/neural.
+# usage: sh lab/experiment/run.sh <empty scratch dir>. The copy uses this tree's wiring for dev/neural.
 set -eu
-here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: sh experiment.sh <scratch dir>}
-mkdir -p "$out/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude .) | (cd "$out" && tar xf -)
+lab=$(cd "$(dirname "$0")/.." && pwd); . "$lab/lib.sh"; here=$org
+out=${1:?usage: sh lab/experiment/run.sh <scratch dir>}
+lab_copy_tree "$out"
 cp "$here/.amorph/dev/neural" "$out/.amorph/dev/neural"
 # start from the replies this repo already holds, so a run that has happened before costs nothing
 for k in neural failed; do mkdir -p "$here/.amorph/$k" && cp -R "$here/.amorph/$k" "$out/.amorph/$k"; done
@@ -18,7 +18,7 @@ printf 'task\tsolved\thow\tmodel_calls\tterm_size\tcandidates\tenergy\n' > summa
 # each task: search first, which needs no model; then act while the task is open, until its energy allowance is spent (or a reply spends nothing). summary.tsv says how each was solved.
 allowance=12
 energy() { ./amorph run greptide/energy; }
-calls() { [ -f .amorph/ledger ] && wc -l < .amorph/ledger | tr -d ' ' || echo 0; }
+calls() { lab_calls .; }
 task() {
   name=$1; printf '%s\n' "$2" > "task/$name.claim"; printf '%s\n' "$3" > "task/$name-prop.claim"; turns=0; start=$(calls); how=-; size=-; tried=-
   found=$(./amorph search "task/$name.claim" 2>>run.err | tail -1 || true)

@@ -1,5 +1,5 @@
 import Amorph.Maze
-/-! The session pilot's domain (session.sh): a fixed, small one, so no type ever changes while requests pile
+/-! The session pilot's domain (lab/session/run.sh): a fixed, small one, so no type ever changes while requests pile
 up. A model maintains one function, `answer : List Row → Query → List Row`, as a user's requests arrive one
 message at a time. `rowsAt` and `queriesAt` draw rows and queries from a string, so a claim about `answer`
 takes that string as its input, as the study's claims take theirs, and no reply can know the data in advance.

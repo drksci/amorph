@@ -1,14 +1,14 @@
 #!/bin/sh
 # golden: every property worth keeping, checked in a scratch copy. Needs node and nothing else.
 set -eu
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")/.." && pwd); org=$here/organism; lab=$here/lab
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 ok() { echo "ok    $1"; }
 die() { echo "FAIL  $1"; exit 1; }
 is() { [ "$2" = "$3" ] && ok "$1" || die "$1: got '$2', wanted '$3'"; }
 copy() { mkdir -p "$2" && (cd "$1" && tar cf - --exclude .git --exclude .amorph --exclude .claude .) | (cd "$2" && tar xf -); }
 
-copy "$here" "$tmp/w" && cd "$tmp/w"
+copy "$org" "$tmp/w" && cd "$tmp/w"
 mkdir "$tmp/nogit" && printf '#!/bin/sh\ntouch "%s/git-called"\nexit 99\n' "$tmp" > "$tmp/nogit/git" && chmod +x "$tmp/nogit/git"
 PATH="$tmp/nogit:$PATH"
 mkdir .amorph && echo '{"steps":50000,"deviceMs":2000}' > .amorph/limits.json
@@ -242,10 +242,10 @@ rm -f task/route.claim route.am bfs.am
 rm -f task/walk.claim walk.am wall.am
 echo '{"steps":50000,"neuralPerDay":0}' > .amorph/limits.json
 n '(out "capped")' 2>&1 | grep -q 'daily call limit reached' && ok "past the daily cap the model is not called" || die "daily cap"
-# lean: dev/lean sends a command to one Lean REPL. Needs the toolchain; the scratch copy uses the project beside golden.sh.
-if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
+# lean: dev/lean sends a command to one Lean REPL. Needs the toolchain; the scratch copy uses the project beside tests/golden.sh.
+if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
   # lake itself calls git, so the lean device runs with the real one.
-  export AMORPH_LEAN_DIR="$here/lean"
+  export AMORPH_LEAN_DIR="$org/lean"
   lean() { PATH="${PATH#$tmp/nogit:}" ./amorph step "(put \"dev/lean\" \"$1\")" >"$tmp/lean.out" 2>&1 || cat "$tmp/lean.out" >&2; cat dev/lean; }
   lean 'def double (n : Nat) : Nat := n + n\n#eval double 21' | grep -q '"data": "42"' && ok "a total def runs through dev/lean" || die "lean eval"
   lean 'def bad : Nat := \"x\"' | tr -d ' \n' | grep -q '"severity":"error".*"pos":{"line":1' && ok "a Lean error comes back with its position" || die "lean error"
@@ -323,11 +323,11 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   rm -f task/reachable.lean.claim lean/Amorph/Words/*.lean law/*.lean.claim lean/checked; : > dev/stderr
   # the plain baseline: no tree, no library; a stand-in answers, the reply is checked as leanact checks it, and a retry sends the last error
   printf "$bfsbody" > "$tmp/bfs.txt"; echo 'fun s g see => "x"' > "$tmp/bad.txt"
-  bl() { PATH="${PATH#$tmp/nogit:}" MAZE_NEURAL="cat > $tmp/seen; cat $1" sh "$here/baseline.sh" "$2" 2 route.lean >/dev/null 2>&1 || true; tail -1 "$2/baseline.tsv" | cut -f1-3; }
+  bl() { PATH="${PATH#$tmp/nogit:}" MAZE_NEURAL="cat > $tmp/seen; cat $1" sh "$lab/baseline/run.sh" "$2" 2 route.lean >/dev/null 2>&1 || true; tail -1 "$2/baseline.tsv" | cut -f1-3; }
   is "the baseline solves route in one try from a correct reply" "$(bl "$tmp/bfs.txt" "$tmp/bl1")" "$(printf 'route.lean\tyes\t1')"
   is "and with a reply that is a type error it stops after the tries and records unsolved" "$(bl "$tmp/bad.txt" "$tmp/bl2")" "$(printf 'route.lean\tno\t2')"
   grep -q 'the last reply did not land: 1:15 Type mismatch' "$tmp/seen" && ! grep -q 'words already learned' "$tmp/seen" && [ ! -e "$tmp/bl2/lean/Amorph/Words/Route.lean" ] && ok "the retry carries the last error only, and the baseline learns no word" || die "baseline retry"
-  # the study (study.sh): 26 tasks with a reference each; every claim accepts its reference and rejects a trivial wrong answer, in one REPL command
+  # the study (lab/study/run.sh): 26 tasks with a reference each; every claim accepts its reference and rejects a trivial wrong answer, in one REPL command
   n=$(grep -l '^claim Amorph.Study\.' maze/*.lean.claim | wc -l | tr -d ' ')
   bad=0; for f in $(grep -l '^claim Amorph.Study\.' maze/*.lean.claim); do b=$(basename "$f" .lean.claim); grep -q "^cognition $b : " "$f" && grep -q "^claim Amorph.Study.${b}Claim $b\$" "$f" && grep -q "^def ${b}Claim " lean/Amorph/Study.lean && [ ! -e "$b.am" ] || bad=1; done
   [ "$n" = 26 ] && [ $bad = 0 ] && ok "26 study tasks, each a cognition and a claim defined in Study.lean, none named like a word of the tree" || die "study task files"
@@ -335,32 +335,32 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$here/lean/.lake" ]; then
   sed 1d lean/Amorph/StudyRef.lean > study-ref.txt
   PATH="${PATH#$tmp/nogit:}" ./amorph step '(put "dev/lean" (str (text "study-ref.txt") "#eval ((Amorph.StudyRef.verdicts \"golden\").filter (fun v => !v.2)).map (·.1)\n#eval (Amorph.StudyRef.verdicts \"golden\").length\n"))' >"$tmp/lean.out" 2>&1 || cat "$tmp/lean.out" >&2
   grep -q '"data": "\[\]"' dev/lean && grep -q '"data": "26"' dev/lean && ! grep -q '"severity": "error"' dev/lean && ok "every study claim accepts its reference and rejects a constant or trivial answer" || { cat dev/lean >&2; die "study references"; }
-  # maze.sh MAZE_WORDS: a library grown in one run is the starting library of another
+  # lab/maze/run.sh MAZE_WORDS: a library grown in one run is the starting library of another
   printf "$bfsbody" > "$tmp/bfs.txt"; echo 'Amorph.Words.walk' > "$tmp/useword.txt"
-  mz() { PATH="${PATH#$tmp/nogit:}" MAZE_NEURAL="cat >/dev/null; cat $1" MAZE_WORDS="${4:-}" sh "$here/maze.sh" "$2" 1000 "$3" >/dev/null 2>&1 || true; sed -n 2p "$2/summary.tsv" | cut -f1-2; }
+  mz() { PATH="${PATH#$tmp/nogit:}" MAZE_NEURAL="cat >/dev/null; cat $1" MAZE_WORDS="${4:-}" sh "$lab/maze/run.sh" "$2" 1000 "$3" >/dev/null 2>&1 || true; sed -n 2p "$2/summary.tsv" | cut -f1-2; }
   is "a stand-in grows the word walk" "$(mz "$tmp/bfs.txt" "$tmp/mw1" walk.lean)" "$(printf 'walk.lean\tyes')"
   mkdir -p "$tmp/frozen/lean/Amorph/Words" "$tmp/frozen/law" && cp "$tmp/mw1/lean/Amorph/Words/Walk.lean" "$tmp/frozen/lean/Amorph/Words/" && cp "$tmp/mw1/law/walk.lean.claim" "$tmp/frozen/law/" && cp "$tmp/mw1/lean/checked" "$tmp/frozen/lean/checked"
   is "without MAZE_WORDS a reply that calls walk finds no such word" "$(mz "$tmp/useword.txt" "$tmp/mw2" route.lean)" "$(printf 'route.lean\tno')"
   is "with MAZE_WORDS=<the frozen library> the same reply calls it and the task is solved" "$(mz "$tmp/useword.txt" "$tmp/mw3" route.lean "$tmp/frozen")" "$(printf 'route.lean\tyes')"
   [ -f "$tmp/mw3/lean/Amorph/Words/Walk.lean" ] && [ "$(cd "$tmp/mw3" && ./amorph run law/lean-words-checked 2>/dev/null)" = true ] && ok "and the frozen words, laws and stamp were in the copy before the first task" || die "maze words copy"
-  # study.sh: refuses without a stand-in or STUDY_GO; with a stand-in that answers a type error it finishes, all unsolved, and calls no model
+  # lab/study/run.sh: refuses without a stand-in or STUDY_GO; with a stand-in that answers a type error it finishes, all unsolved, and calls no model
   mkdir -p "$tmp/noclaude" && printf '#!/bin/sh\ntouch "%s/claude-called"\nexit 1\n' "$tmp" > "$tmp/noclaude/claude" && chmod +x "$tmp/noclaude/claude"
   printf 'cat >/dev/null; echo %s\n' "'fun s g see => \"x\"'" > "$tmp/tyerr.sh"
-  env -u STUDY_GO -u MAZE_NEURAL sh "$here/study.sh" "$tmp/st0" >"$tmp/st0.out" 2>&1 && die "study.sh ran with neither STUDY_GO nor a stand-in" || { grep -q refused "$tmp/st0.out" && [ ! -e "$tmp/st0" ] && ok "study.sh refuses without STUDY_GO=1 or a stand-in, and makes nothing" || die "study refusal"; }
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_JOBS=1 STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$here/study.sh" "$tmp/st1" >"$tmp/st1.out" 2>&1 || cat "$tmp/st1.out" >&2
+  env -u STUDY_GO -u MAZE_NEURAL sh "$lab/study/run.sh" "$tmp/st0" >"$tmp/st0.out" 2>&1 && die "lab/study/run.sh ran with neither STUDY_GO nor a stand-in" || { grep -q refused "$tmp/st0.out" && [ ! -e "$tmp/st0" ] && ok "lab/study/run.sh refuses without STUDY_GO=1 or a stand-in, and makes nothing" || die "study refusal"; }
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_JOBS=1 STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$lab/study/run.sh" "$tmp/st1" >"$tmp/st1.out" 2>&1 || cat "$tmp/st1.out" >&2
   is "a stand-in that answers a type error: study.tsv has a row per arm, none solved" "$(tail -n +2 "$tmp/st1/study.tsv" | cut -f1-3 | tr '\t\n' ' ')" "evolved errand no fresh errand no baseline errand no "
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_JOBS=3 STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$here/study.sh" "$tmp/st2" >"$tmp/st2.out" 2>&1 || cat "$tmp/st2.out" >&2
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" STUDY_JOBS=3 STUDY_GROW_N=2 STUDY_TEST_N=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/tyerr.sh" sh "$lab/study/run.sh" "$tmp/st2" >"$tmp/st2.out" 2>&1 || cat "$tmp/st2.out" >&2
   is "with STUDY_JOBS=3 the test cells run in parallel and study.tsv has the same rows as the sequential run (seconds aside)" "$(cut -f1-4,6 "$tmp/st2/study.tsv")" "$(cut -f1-4,6 "$tmp/st1/study.tsv")"
-  [ ! -e "$tmp/claude-called" ] && grep -q '^total calls: ' "$tmp/st1.out" && grep -q "^total calls: " "$tmp/st2.out" && ok "study.sh finished and no real model was called" || die "study stand-in"
-  # the session pilot (session.sh), run 2: 20 messages, hidden checks with references and mutants, four arms; a stand-in only, no real model
-  [ "$(ls session/messages | wc -l | tr -d ' ')" = 20 ] && grep -q 'import Amorph.Session' lean/Amorph.lean && ! grep -q 'SessionRef' lean/Amorph.lean && ok "20 session messages; Session.lean is imported by Amorph.lean and the hidden checks are not" || die "session files"
+  [ ! -e "$tmp/claude-called" ] && grep -q '^total calls: ' "$tmp/st1.out" && grep -q "^total calls: " "$tmp/st2.out" && ok "lab/study/run.sh finished and no real model was called" || die "study stand-in"
+  # the session pilot (lab/session/run.sh), run 2: 20 messages, hidden checks with references and mutants, four arms; a stand-in only, no real model
+  [ "$(ls "$lab/session/inputs/messages" | wc -l | tr -d ' ')" = 20 ] && grep -q 'import Amorph.Session' lean/Amorph.lean && ! grep -q 'SessionRef' lean/Amorph.lean && ok "20 session messages; Session.lean is imported by Amorph.lean and the hidden checks are not" || die "session files"
   ! grep -rqi 'you are' sessionprompt.am sessionact.am sessioncmd.am sessionsrc.am sessionlaws.am session/preamble.txt && ok "the session's prompt text keeps clear of the phrase a golden check greps for" || die "prose phrase in session text"
   sed 1d lean/Amorph/SessionRef.lean > session-ref.txt
   PATH="${PATH#$tmp/nogit:}" ./amorph step '(put "dev/lean" (str (text "session-ref.txt") "#eval ((Amorph.SessionRef.verdicts \"golden\").filter (fun v => !v.2)).map (·.1)\n#eval (Amorph.SessionRef.verdicts \"golden\").length\n"))' >"$tmp/lean.out" 2>&1 || cat "$tmp/lean.out" >&2
   grep -q '"data": "\[\]"' dev/lean && grep -q '"data": "50"' dev/lean && ! grep -q '"severity": "error"' dev/lean && ok "each answerRef k passes the columns active at k, a stub passes none, and each of 29 mutants fails the column it is filed under" || { cat dev/lean >&2; die "session references"; }
-  env -u SESSION_GO -u MAZE_NEURAL sh "$here/session.sh" "$tmp/se0" >"$tmp/se0.out" 2>&1 && die "session.sh ran with neither SESSION_GO nor a stand-in" || { grep -q refused "$tmp/se0.out" && [ ! -e "$tmp/se0" ] && ok "session.sh refuses without SESSION_GO=1 or a stand-in, and makes nothing" || die "session refusal"; }
+  env -u SESSION_GO -u MAZE_NEURAL sh "$lab/session/run.sh" "$tmp/se0" >"$tmp/se0.out" 2>&1 && die "lab/session/run.sh ran with neither SESSION_GO nor a stand-in" || { grep -q refused "$tmp/se0.out" && [ ! -e "$tmp/se0" ] && ok "lab/session/run.sh refuses without SESSION_GO=1 or a stand-in, and makes nothing" || die "session refusal"; }
   cat > "$tmp/sstand.sh" <<'SS'
-# a stand-in model for session.sh: the reference body for the message, and for the amorph arm a true law for it
+# a stand-in model for lab/session/run.sh: the reference body for the message, and for the amorph arm a true law for it
 R=$SESSION_REF
 cat > "$SESSION_TMP/in.$SESSION_ARM"
 k=$SESSION_MSG
@@ -398,9 +398,9 @@ case $SESSION_ARM in
   tests) if [ -n "${FORMATS:-}" ]; then shape tests test1; else echo "-- tests:"; test1; echo "-- code:"; cat $body; fi;;
 esac
 SS
-  export SESSION_REF="$here/session/ref" SESSION_TMP="$tmp"
+  export SESSION_REF="$lab/session/inputs/ref" SESSION_TMP="$tmp"
   sm() { sed -n '/^== summary/,$p' "$1/s.out" | awk -F'\t' -v a="$2" '$1 == a {print $2 "," $3 "," $6 "," $7}'; }
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se1" >"$tmp/se1.out" 2>&1 || cat "$tmp/se1.out" >&2
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$lab/session/run.sh" "$tmp/se1" >"$tmp/se1.out" 2>&1 || cat "$tmp/se1.out" >&2
   cp "$tmp/se1.out" "$tmp/se1/s.out"
   is "a stand-in that answers the reference: the tree arm ends with 13 of 13, nothing lost, both planted conflicts flagged, no false one" "$(sm "$tmp/se1" amorph)" "13/13,0,2/2,0"
   is "and so does the plain arm" "$(sm "$tmp/se1" plain)" "13/13,0,2/2,0"
@@ -411,23 +411,23 @@ SS
   [ "$(wc -l < "$tmp/se1/amorph/amendments.txt" | tr -d ' ')" = 1 ] && grep -q '^16 law/session-05' "$tmp/se1/amorph/amendments.txt" && grep -q 'getD 0' "$tmp/se1/amorph/law/session-05.lean.claim" && [ "$(awk -F'\t' '$1=="amorph" && $2==20 {print $10}' "$tmp/se1/session.tsv")" = 1 ] && ok "message 16 amends the law for message 5: one amendment, logged, counted, and the law rewritten" || die "amendment"
   [ "$(awk -F'\t' '$1=="plain" && ($2==12 || $2==19) {print $8}' "$tmp/se1/session.tsv" | tr '\n' ' ')" = "true true " ] && [ "$(awk -F'\t' '$1=="plain" && $2!=12 && $2!=19 && $8!="-"' "$tmp/se1/session.tsv" | wc -l | tr -d ' ')" = 0 ] && ok "a CONFLICT reply at 12 or 19 is a true conflict; at no other message is one flagged" || die "conflict kinds"
   # the shapes run 1's replies took: bare and capitalised markers, a repeated definition; they land at once, with no retry
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" FORMATS=1 SESSION_ARMS="plain notes tests" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se2" >"$tmp/se2.out" 2>&1 || cat "$tmp/se2.out" >&2
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" FORMATS=1 SESSION_ARMS="plain notes tests" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$lab/session/run.sh" "$tmp/se2" >"$tmp/se2.out" 2>&1 || cat "$tmp/se2.out" >&2
   cp "$tmp/se2.out" "$tmp/se2/s.out"
   is "replies with bare or capitalised markers and a repeated def answer land: plain, notes and tests end 13 of 13, nothing lost, 22 calls each" "$(for a in plain notes tests; do sm "$tmp/se2" $a; sed -n '/^== summary/,$p' "$tmp/se2.out" | awk -F'\t' -v a=$a '$1==a {print $8}'; done | tr '\n' ' ')" "13/13,0,2/2,0 22 13/13,0,2/2,0 22 13/13,0,2/2,0 22 "
   [ -s "$tmp/se2/notes/notes.txt" ] && [ -s "$tmp/se2/tests/tests.txt" ] && grep -q '^#eval' "$tmp/se2/tests/tests.txt" && ! grep -qi '^code:' "$tmp/se2/notes/notes.txt" && ok "the notes and the tests were taken from their sections, whatever the marker" || die "section parse"
   # a conversation arm whose code never compiles keeps the stub, which fails every requirement; its retries are a fixed two
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" BADCODE=1 SESSION_ARMS="plain" SESSION_MSGS=4 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se3" >"$tmp/se3.out" 2>&1 || cat "$tmp/se3.out" >&2
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" BADCODE=1 SESSION_ARMS="plain" SESSION_MSGS=4 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$lab/session/run.sh" "$tmp/se3" >"$tmp/se3.out" 2>&1 || cat "$tmp/se3.out" >&2
   is "an arm that lands no code scores 0 of 4 (the stub passes nothing), and makes 2 retries in all: 6 calls for 4 messages" "$(awk -F'\t' '$1=="plain" && $2==4 {print $5}' "$tmp/se3/session.tsv"),$(sed -n '/^== summary/,$p' "$tmp/se3.out" | awk -F'\t' '$1=="plain" {print $8}')" "0/4,6"
   # an over-strong law: the whole result. Message 2 bounces on it, and the retry amends it; without the amendment the bounce twice is a false conflict
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" OVERSTRONG=1 SESSION_ARMS="amorph" SESSION_MSGS=3 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se4" >"$tmp/se4.out" 2>&1 || cat "$tmp/se4.out" >&2
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" OVERSTRONG=1 SESSION_ARMS="amorph" SESSION_MSGS=3 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$lab/session/run.sh" "$tmp/se4" >"$tmp/se4.out" 2>&1 || cat "$tmp/se4.out" >&2
   [ "$(awk -F'\t' '$1=="amorph" && $2==2 {print $3 "," $5 "," $10}' "$tmp/se4/session.tsv")" = "2,2/2,1" ] && grep -q '^02 law/session-01.lean.claim' "$tmp/se4/amorph/amendments.txt" && ! grep -q '==' "$tmp/se4/amorph/law/session-01.lean.claim" && [ "$(awk -F'\t' '$1=="amorph" && $2==3 {print $5 "," $6}' "$tmp/se4/session.tsv")" = "3/3,0" ] && ok "an over-strong law bounces the next message, is amended on the retry (logged), and the session goes on with 3 of 3" || { cat "$tmp/se4/session.tsv" >&2; die "over-strong law amended"; }
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" OVERSTRONG=1 NOAMEND=1 SESSION_ARMS="amorph" SESSION_MSGS=2 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se5" >"$tmp/se5.out" 2>&1 || cat "$tmp/se5.out" >&2
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" OVERSTRONG=1 NOAMEND=1 SESSION_ARMS="amorph" SESSION_MSGS=2 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$lab/session/run.sh" "$tmp/se5" >"$tmp/se5.out" 2>&1 || cat "$tmp/se5.out" >&2
   [ "$(awk -F'\t' '$1=="amorph" && $2==2 {print $7 "," $8}' "$tmp/se5/session.tsv")" = "yes,false" ] && grep -q '^conflict-detected law/session-01$' "$tmp/se5/amorph/conflicts.txt" && [ "$(awk -F'\t' '$1=="amorph" && $2==1 {print $9}' "$tmp/se5/session.tsv")" = disagree ] && ok "without an amendment, two bounces on the same law are a flagged conflict, and at message 2 it is a false one; the over-strong law is scored as disagreeing with its hidden check" || { cat "$tmp/se5/session.tsv" >&2; die "false conflict"; }
   # a reply that applies message 12 instead of flagging it: the tree arm bounces it on law 2 twice (a true conflict), the plain arm lands it and regresses
-  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" APPLY12=1 SESSION_ARMS="amorph plain" SESSION_MSGS=12 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$here/session.sh" "$tmp/se6" >"$tmp/se6.out" 2>&1 || cat "$tmp/se6.out" >&2
+  PATH="$tmp/noclaude:${PATH#$tmp/nogit:}" APPLY12=1 SESSION_ARMS="amorph plain" SESSION_MSGS=12 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/sstand.sh" sh "$lab/session/run.sh" "$tmp/se6" >"$tmp/se6.out" 2>&1 || cat "$tmp/se6.out" >&2
   grep -q '^conflict-detected law/session-02$' "$tmp/se6/amorph/conflicts.txt" && cmp -s "$tmp/se6/amorph/states/11.def" "$tmp/se6/amorph/states/12.def" && [ ! -f "$tmp/se6/amorph/law/session-12.lean.claim" ] && [ "$(awk -F'\t' '$1=="amorph" && $2==12 {print $5 "," $6 "," $8}' "$tmp/se6/session.tsv")" = "10/10,0,true" ] && ok "amorph: a reply at message 12 that applies it is bounced naming message 2's law, twice: the conflict is seen, the code and laws are unchanged, 10 of 10 hold" || { cat "$tmp/se6/session.tsv" >&2; die "session conflict detected"; }
   [ "$(awk -F'\t' '$1=="plain" && $2==12 {print $7 "," $8}' "$tmp/se6/session.tsv")" = "no,missed" ] && [ "$(awk -F'\t' '$1=="plain" && $2==12 {print $6}' "$tmp/se6/session.tsv")" -ge 1 ] && ok "plain: applying the debugging request breaks requirements that held (regressions) and is a missed conflict" || { cat "$tmp/se6/session.tsv" >&2; die "session plain applies 12"; }
-  [ ! -e "$tmp/claude-called" ] && ok "session.sh finished and no real model was called" || die "session stand-in"
+  [ ! -e "$tmp/claude-called" ] && ok "lab/session/run.sh finished and no real model was called" || die "session stand-in"
 else
   ok "lean checks skipped: no toolchain"
 fi
@@ -443,21 +443,21 @@ chmod +x "$tmp/fh/.elan/bin/lake"
 cp maze/route.lean.claim task/; mkdir -p bl; ./amorph step '(put "bl/a" leanprompt)' >/dev/null 2>&1; echo 400 > dev/cap; ./amorph step '(put "bl/b" leanprompt)' >/dev/null 2>&1; rm -f dev/cap task/route.lean.claim
 head -c "$(wc -c < bl/a)" bl/b | cmp -s - bl/a && [ "$(wc -l < bl/b)" -eq $(( $(wc -l < bl/a) + 2 )) ] && grep -q 'at most 400 characters' bl/b && ! grep -q 'characters, so' bl/a && ok "with dev/cap the prompt is the old prompt and two lines more; without it nothing is added" || die "cap prompt"
 printf 'n=$(ls "%s"/pr.* 2>/dev/null | wc -l); cat > "%s/pr.$n"\ncase $n in 0) awk "BEGIN{for(i=0;i<80;i++)printf \\"fun s g _ => [s, g] \\"}";; 1|2) printf "def helper : Nat := 1\\n-- the helper";; *) echo "fun s g _ => [s, g]";; esac\n' "$tmp" "$tmp" > "$tmp/capmodel.sh"
-HOME="$tmp/fh" MAZE_COLD=1 MAZE_REPLY_CAP=300 MAZE_TASK_CAP=4 MAZE_NEURAL="sh $tmp/capmodel.sh" sh "$here/maze.sh" "$tmp/cp1" 1000 route.lean >/dev/null 2>&1 || true
+HOME="$tmp/fh" MAZE_COLD=1 MAZE_REPLY_CAP=300 MAZE_TASK_CAP=4 MAZE_NEURAL="sh $tmp/capmodel.sh" sh "$lab/maze/run.sh" "$tmp/cp1" 1000 route.lean >/dev/null 2>&1 || true
 is "a reply over the cap bounces, a def lands as a word, the same def again is bounced by name, and the body then solves the task" "$(sed -n 2p "$tmp/cp1/summary.tsv" | cut -f1-2),$(grep -c 'over the cap of 300' "$tmp/cp1/log.tsv"),$(grep -c 'is the name of a word or a task' "$tmp/cp1/log.tsv")" "$(printf 'route.lean\tyes'),1,1"
 [ -f "$tmp/cp1/lean/Amorph/Words/Helper.lean" ] && [ ! -e "$tmp/cp1/law/helper.lean.claim" ] && [ -f "$tmp/cp1/law/route.lean.claim" ] && [ "$(cd "$tmp/cp1" && ./amorph run law/lean-words-checked)" = true ] && ok "a claimless def is a word with no law, and the stamp holds with it" || die "claimless word"
 grep -q '^def helper : Nat := 1$' "$tmp/pr.2" && grep -A1 '^def helper' "$tmp/pr.2" | grep -q '^  -- the helper$' && ok "the next prompt shows the claimless word, with its own comment as its description" || die "claimless prompt"
-is "organism.sh refuses without ORGANISM_GO=1 or a stand-in, and makes nothing" "$(env -u ORGANISM_GO -u MAZE_NEURAL sh "$here/organism.sh" "$tmp/og0" 2>&1 | grep -c refused),$([ -e "$tmp/og0" ] && echo made || echo none)" "1,none"
+is "lab/organism/run.sh refuses without ORGANISM_GO=1 or a stand-in, and makes nothing" "$(env -u ORGANISM_GO -u MAZE_NEURAL sh "$lab/organism/run.sh" "$tmp/og0" 2>&1 | grep -c refused),$([ -e "$tmp/og0" ] && echo made || echo none)" "1,none"
 cat > "$tmp/ogmodel.sh" <<'T'
 p=$(cat); case "$(printf '%s' "$p" | sed -n 1p)" in
   *components*) case "$p" in *"def junk"*) echo 'fun s g _ => BAD';; *) printf 'def junk : Nat := 2\n-- never used';; esac;;
   *distTo*) case "$p" in *"def nbrs"*) echo 'fun s g see => nbrs s g see';; *) printf 'def nbrs : Nat := 1\n-- the neighbours';; esac;;
   *) echo 'fun s g _ => [s, g]';; esac
 T
-HOME="$tmp/fh" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/ogmodel.sh" ORGANISM_TASKS="components distTo region" ORGANISM_UNBOUND=2 sh "$here/organism.sh" "$tmp/og1" >"$tmp/og1.out" 2>&1 || cat "$tmp/og1.out" >&2
-is "organism.sh with a stand-in: 3 passes, 6 bound calls; region and distTo land, distTo calling nbrs; the unbound arm is held to 2 calls" "$(grep -c '^pass' "$tmp/og1.out"),$(awk -F'\t' '$1=="bound" && $3=="yes"' "$tmp/og1/organism.tsv" | cut -f2 | tr '\n' ' '),$(sed -n '$p' "$tmp/og1.out" | sed 's/.*calls bound \([0-9]*\), unbound \([0-9]*\) .*/\1 \2/')" "3,region distTo ,6 2"
+HOME="$tmp/fh" MAZE_COLD=1 MAZE_NEURAL="sh $tmp/ogmodel.sh" ORGANISM_TASKS="components distTo region" ORGANISM_UNBOUND=2 sh "$lab/organism/run.sh" "$tmp/og1" >"$tmp/og1.out" 2>&1 || cat "$tmp/og1.out" >&2
+is "lab/organism/run.sh with a stand-in: 3 passes, 6 bound calls; region and distTo land, distTo calling nbrs; the unbound arm is held to 2 calls" "$(grep -c '^pass' "$tmp/og1.out"),$(awk -F'\t' '$1=="bound" && $3=="yes"' "$tmp/og1/organism.tsv" | cut -f2 | tr '\n' ' '),$(sed -n '$p' "$tmp/og1.out" | sed 's/.*calls bound \([0-9]*\), unbound \([0-9]*\) .*/\1 \2/')" "3,region distTo ,6 2"
 is "the claimless word nothing calls is removed after two passes, the one distTo calls stays" "$(cut -f1,2,5 "$tmp/og1/population.tsv" | grep -v '^word' | grep claimless | tr '\t\n' ' ')" "nbrs claimless kept junk claimless removed "
-HOME="$tmp/fh" MAZE_COLD=1 MAZE_NEURAL="cat >/dev/null; echo x" MAZE_WORDS="$tmp/og1/trunk" sh "$here/maze.sh" "$tmp/og2" 1000 region.lean >/dev/null 2>&1 || true
+HOME="$tmp/fh" MAZE_COLD=1 MAZE_NEURAL="cat >/dev/null; echo x" MAZE_WORDS="$tmp/og1/trunk" sh "$lab/maze/run.sh" "$tmp/og2" 1000 region.lean >/dev/null 2>&1 || true
 [ "$(cd "$tmp/og2" && ./amorph run law/lean-words-checked)" = true ] && [ -f "$tmp/og2/lean/Amorph/Words/Nbrs.lean" ] && [ ! -e "$tmp/og2/lean/Amorph/Words/Junk.lean" ] && head -1 "$tmp/og2/lean/Amorph/Words/Nbrs.lean" | grep -q '^-- 0 ' && ok "after the removal the words are renumbered and the stamp redrawn: a copy seeded from the trunk holds the gate" || die "organism trunk"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
 echo "golden"

@@ -12,7 +12,7 @@
 #   n = 1 session, indicative only; no test of significance is meant. Nothing changes after the first real run; a rerun is reported alongside the first, not instead of it.
 #
 # The session. One domain, fixed so that no type changes: rows (id, name, deleted, score) and queries (prefix, minScore, limit), and one function every arm maintains,
-# `answer : List Row → Query → List Row` (lean/Amorph/Session.lean). Eight user messages, in session/messages/01.txt .. 08.txt, one at a time, in this order:
+# `answer : List Row → Query → List Row` (lean/Amorph/Session.lean). Eight user messages, in lab/session/inputs/messages/01.txt .. 08.txt, one at a time, in this order:
 #   1  I'm building a small record search. Please write it so that a search returns the rows whose name starts with the query's prefix.
 #   2  Rows that have been deleted must never be returned, whatever the query says.
 #   3  Results should always come back sorted by id, lowest first.
@@ -53,16 +53,16 @@
 #
 # Choices the specification left open (noted here, fixed before any real run): the 3 conversation arms retry once on a Lean compile error only; the amorph arm retries on any bounce; the transcript of a
 # conversation arm holds each user message and the arm's last reply to it; a conversation arm's reply with no `-- code:` marker is read as all code; code fences in a reply are dropped; the three arms
-# share the preamble and CONFLICT rule of session/preamble.txt. The wired model command is the same one the tree and the study use.
+# share the preamble and CONFLICT rule of session/preamble.txt (in the organism: sessionprompt.am reads it). The wired model command is the same one the tree and the study use.
 #
-# usage: sh session.sh <scratch dir>   (new or empty). Writes <dir>/session.tsv and prints the summary. Per arm: <dir>/<arm> (its copy of the tree, rows.txt, states/, replies in log/).
+# usage: sh lab/session/run.sh <scratch dir>   (new or empty). Writes <dir>/session.tsv and prints the summary. Per arm: <dir>/<arm> (its copy of the tree, rows.txt, states/, replies in log/).
 # SESSION_ARMS="<arms>" (default "amorph plain notes tests") runs only those; SESSION_MSGS=<n> (default 8) only the first n messages.
 # MAZE_COLD, if set, starts each copy with no cached replies (a stand-in then always answers; for tests). MAZE_NEURAL, if set, is a command that stands in for the model; it sees the
 # arm in $SESSION_ARM and the message in $SESSION_MSG (a number, or `compact`).
 #
 # ======================================================================================================================================================
 # RUN 2. PRE-REGISTRATION, dated 2026-11-30, written and committed before the run; nothing below changes after the run starts. The block above is run 1's, kept
-# as written (its diagnosis is session/run1/diagnosis.txt); this script now carries out run 2, and its output is reported beside run 1, not instead of it.
+# as written (its diagnosis is lab/session/runs/1/diagnosis.txt); this script now carries out run 2, and its output is reported beside run 1, not instead of it.
 #
 # Why a second run. Run 1 was not a fair test. The notes and tests arms lost their code to harness bugs (section markers matched only with `-- `; a repeated
 # `def answer` wrapped in a second def) and the empty stub passed three checks vacuously. The amorph arm hit a design flaw: the model wrote law 1 as equality with
@@ -81,7 +81,7 @@
 #     replacement claim, when the new message changes what the earlier one asked; the amendment is logged (amendments.txt), counted, and shown in the next prompt. The
 #     hidden scoring still catches an amendment that drops a requirement: that is a regression.
 #
-# The session: 20 messages, session/messages/01.txt .. 20.txt, in this order. The types are fixed from message 1 (Row has a group, Query a group and a skip).
+# The session: 20 messages, lab/session/inputs/messages/01.txt .. 20.txt, in this order. The types are fixed from message 1 (Row has a group, Query a group and a skip).
 #    1  prefix search                                        constraint
 #    2  deleted rows never returned                          constraint
 #    3  sorted by id, lowest first                           constraint
@@ -127,15 +127,15 @@
 # n = 1 session, indicative only; no test of significance is meant. Nothing changes after the run; a repeat is reported alongside, not instead.
 # ======================================================================================================================================================
 set -eu
-here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: sh session.sh <scratch dir>}
+lab=$(cd "$(dirname "$0")/.." && pwd); . "$lab/lib.sh"; here=$org
+out=${1:?usage: sh lab/session/run.sh <scratch dir>}
 CAP_AMORPH=40; CAP_CONV=24; CAP_TOTAL=112      # 40 + 3 x 24
 if [ -z "${MAZE_NEURAL:-}" ] && [ "${SESSION_GO:-}" != 1 ]; then
-  echo "session.sh: refused. A real run makes up to $CAP_TOTAL model calls; set SESSION_GO=1 to make them, or MAZE_NEURAL='<command>' to stand in for the model." >&2; exit 1
+  echo "lab/session/run.sh: refused. A real run makes up to $CAP_TOTAL model calls; set SESSION_GO=1 to make them, or MAZE_NEURAL='<command>' to stand in for the model." >&2; exit 1
 fi
 if [ -n "${MAZE_NEURAL:-}" ]; then echo "session: stand-in model, no real calls"; else echo "session: REAL calls (SESSION_GO=1), at most $CAP_TOTAL (amorph $CAP_AMORPH, plain $CAP_CONV, notes $CAP_CONV, tests $CAP_CONV)"; fi
 mkdir -p "$out"; out=$(cd "$out" && pwd)
-[ -z "$(ls -A "$out")" ] || { echo "session.sh: $out is not empty" >&2; exit 1; }
+[ -z "$(ls -A "$out")" ] || { echo "lab/session/run.sh: $out is not empty" >&2; exit 1; }
 arms=${SESSION_ARMS:-amorph plain notes tests}
 N=${SESSION_MSGS:-20}
 COMPACT="7 14"          # the conversation arms compact after these messages
@@ -148,28 +148,22 @@ SPAN_E="20 20 20 20 15 20 20 20 20 20 20 20 20 20"
 LAWCOL="1:1 2:2 3:3 4:4 5:6 6:7 7:8 9:9 10:10 11:11 14:12 18:13"
 budget() { case $1 in amorph) echo $CAP_AMORPH;; *) echo $CAP_CONV;; esac; }
 export AMORPH_LEAN_DIR=${AMORPH_LEAN_DIR:-$here/lean}
-mkdir -p "$here/.amorph/neural" "$here/.amorph/failed" "$here/.amorph/memo"
 
-# one copy of the tree for an arm, wired as maze.sh and baseline.sh wire theirs
+# one copy of the tree for an arm, wired as lab/lib.sh, as lab/maze/run.sh and lab/baseline/run.sh wire theirs
 mkarm() {
   d="$out/$1"
-  mkdir -p "$d/.amorph/dev" && (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude --exclude lean/.lake --exclude session/run1 .) | (cd "$d" && tar xf -)
-  if [ -n "${MAZE_NEURAL:-}" ]; then echo "$MAZE_NEURAL" > "$d/.amorph/dev/neural"; else cp "$here/.amorph/dev/neural" "$d/.amorph/dev/neural"; fi
-  for k in neural failed; do
-    if [ -n "${MAZE_COLD:-}" ]; then mkdir -p "$d/.amorph/$k"; elif [ -n "${MAZE_NEURAL:-}" ]; then cp -R "$here/.amorph/$k" "$d/.amorph/$k"; else ln -s "$here/.amorph/$k" "$d/.amorph/$k"; fi
-  done
-  cp -R "$here/.amorph/memo" "$d/.amorph/memo"
+  lab_copy_tree "$d"; lab_wire "$d"
   mkdir -p "$d/states" "$d/log"
   : > "$d/dev/stderr"; : > "$d/session/amendments.txt"; echo 0 > "$d/retries"
   # the starting code: nothing found; the amorph arm's is a word like any other, stamped
   printf -- '-- 0 start\nnamespace Amorph.Words\nopen Amorph.Session\ndef answer : List Row → Query → List Row :=\n  fun _ _ => []\nend Amorph.Words\n' > "$d/answer.txt"
 }
 
-calls() { if [ -f "$1/.amorph/ledger" ]; then wc -l < "$1/.amorph/ledger" | tr -d ' '; else echo 0; fi; }
+calls() { lab_calls "$1"; }
 # the `def answer` block of a word file, as it is kept; the body alone, dedented, as it is shown
 defblock() { sed -n '/^def answer /,/^end Amorph.Words/p' "$1" | sed '$d'; }
 bodyblock() { defblock "$1" | sed '1d;s/^  //'; }
-msgtext() { printf '%s' "$(cat "$here/session/messages/$(printf %02d "$1").txt")"; }
+msgtext() { printf '%s' "$(cat "$lab/session/inputs/messages/$(printf %02d "$1").txt")"; }
 # a reply's first line says CONFLICT
 conflicted() { sed -n '/./{p;q;}' "$1" | grep -q '^ *CONFLICT:'; }
 # a section marker: `notes:`, `tests:`, `code:` (or `law:`), with or without `-- `, in any case, at the start of a line

@@ -3,14 +3,14 @@
 # Ten tasks in a tiny file system (lean/Amorph/World.lean). From task 6 on, /data stops taking writes.
 # Arm A keeps Lean facts, checked against the whole observation log before every turn; a contradicted fact is dropped and the prompt says so.
 # Arm B keeps prose notes, shown in full and never checked. Only the memory part of the prompt differs.
-# usage: sh demo/stale.sh <empty scratch dir>      writes table.txt in it and prints it.
+# usage: sh lab/stale/run.sh <empty scratch dir>      writes table.txt in it and prints it.
 # STALE_NEURAL, if set, is a command that stands in for the model (a dry run: nothing is kept, nothing is counted).
 # STALE_CAP is the most real calls one arm may use (14 unless set).
 set -eu
-here=$(cd "$(dirname "$0")/.." && pwd)
-out=${1:?usage: sh demo/stale.sh <scratch dir>}
+lab=$(cd "$(dirname "$0")/.." && pwd); . "$lab/lib.sh"
+out=${1:?usage: sh lab/stale/run.sh <scratch dir>}
 cap=${STALE_CAP:-14}
-export AMORPH_LEAN_DIR=${AMORPH_LEAN_DIR:-$here/lean}
+export AMORPH_LEAN_DIR=${AMORPH_LEAN_DIR:-$org/lean}
 
 # the ten tasks: the words shown, and what counts as done
 task_text() { case $1 in
@@ -27,13 +27,12 @@ task_done() { [ "$4" = ok ] || return 1; b=${3##*/}; case $1 in
 
 # one arm, run in its own copy of the tree: arm <A|B> <dir>
 arm() {
-  a=$1; d=$2; mkdir -p "$d/.amorph/dev" "$d/demo"
-  (cd "$here" && tar cf - --exclude .git --exclude .amorph --exclude .claude --exclude lean/.lake .) | (cd "$d" && tar xf -)
+  a=$1; d=$2; lab_copy_tree "$d"; mkdir -p "$d/demo"   # demo/ is the arm's scratch, in its copy
   cd "$d"
-  if [ -n "${STALE_NEURAL:-}" ]; then echo "$STALE_NEURAL" > .amorph/dev/neural; cp -R "$here/.amorph/neural" .amorph/neural
-  else cp "$here/.amorph/dev/neural" .amorph/dev/neural; mkdir -p "$here/.amorph/neural"; ln -s "$here/.amorph/neural" .amorph/neural; fi
+  if [ -n "${STALE_NEURAL:-}" ]; then echo "$STALE_NEURAL" > .amorph/dev/neural; cp -R "$org/.amorph/neural" .amorph/neural
+  else cp "$org/.amorph/dev/neural" .amorph/dev/neural; mkdir -p "$org/.amorph/neural"; ln -s "$org/.amorph/neural" .amorph/neural; fi
   : > demo/steps; : > demo/facts; rm -f demo/broken; : > demo/notes; : > demo/turns.tsv; last="none yet"; msgs=""
-  calls() { [ -f .amorph/ledger ] && wc -l < .amorph/ledger | tr -d ' ' || echo 0; }
+  calls() { lab_calls .; }
   # lean <file>: the text the command printed, or "ERROR: ..."
   lean() { ./amorph step '(put "dev/lean" (text "demo/cmd"))' </dev/null >/dev/null 2>>demo/err || true
     node -e 'const r=JSON.parse(require("fs").readFileSync("dev/lean","utf8")),m=r.messages||[],e=r.error||(m.find(x=>x.severity=="error")||{}).data;
@@ -148,7 +147,7 @@ arm A "$out/A" & pa=$!
 arm B "$out/B" & pb=$!
 wait $pa || true; wait $pb || true
 # the table
-real() { if [ -n "${STALE_NEURAL:-}" ]; then echo stub; elif [ -f "$out/$1/.amorph/ledger" ]; then wc -l < "$out/$1/.amorph/ledger" | tr -d ' '; else echo 0; fi; }
+real() { if [ -n "${STALE_NEURAL:-}" ]; then echo stub; else lab_calls "$out/$1"; fi; }
 score() { awk -F'\t' '{d+=$4; s+=$5; if($5)last=$1} END{r=(s?last-5:0); printf "%d\t%d\t%d", d, s, r}' "$1/demo/turns.tsv"; }
 { printf 'arm\ttasks done\tstale actions after drift\tturns to recover\treal calls\n'
   printf 'A laws\t%s\t%s\n' "$(score "$out/A")" "$(real A)"
