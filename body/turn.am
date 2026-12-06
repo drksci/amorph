@@ -1,0 +1,1 @@
+(u turn (= (head (head (trace "turn"))) 'ok) (think "main" "haiku" view))

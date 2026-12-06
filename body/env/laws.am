@@ -1,0 +1,1 @@
+'((view (< 1 (len (split view (text "back/main"))))))

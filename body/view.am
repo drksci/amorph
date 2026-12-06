@@ -1,0 +1,1 @@
+(u view (= (str view) view) (str (text "back/main") (let (go (fn (self ns) (if (= (len ns) 0) "" (str "\n" (at (eval (read (head ns)))) (self self (slice ns 1)))))) (go go (names "sense/"))) "\n(_)"))

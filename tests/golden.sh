@@ -474,5 +474,73 @@ is "lab/organism/run.sh with a stand-in: 3 passes, 6 bound calls; region and dis
 is "the claimless word nothing calls is removed after two passes, the one distTo calls stays" "$(cut -f1,2,5 "$tmp/og1/population.tsv" | grep -v '^word' | grep claimless | tr '\t\n' ' ')" "nbrs claimless kept junk claimless removed "
 HOME="$tmp/fh" MAZE_COLD=1 MAZE_NEURAL="cat >/dev/null; echo x" MAZE_WORDS="$tmp/og1/trunk" sh "$lab/maze/run.sh" "$tmp/og2" 1000 region.lean >/dev/null 2>&1 || true
 [ "$(cd "$tmp/og2" && ./amorph run law/lean-words-checked)" = true ] && [ -f "$tmp/og2/lean/Amorph/Words/Nbrs.lean" ] && [ ! -e "$tmp/og2/lean/Amorph/Words/Junk.lean" ] && head -1 "$tmp/og2/lean/Amorph/Words/Nbrs.lean" | grep -q '^-- 0 ' && ok "after the removal the words are renumbered and the stamp redrawn: a copy seeded from the trunk holds the gate" || die "organism trunk"
+# body (doc/colony.md): one struct, one rule, one loop, one cost, in body/ beside the organism. A stand-in answers dev/think; the stand-in REPL above checks Lean food.
+export AMORPH_LEAN_DIR="$org/lean"
+copy "$here/body" "$tmp/b" && cd "$tmp/b" && mkdir -p .amorph "$tmp/br"
+printf 'd=%s/br; n=$(cat "$d/n"); echo $((n + 1)) > "$d/n"; cat > "$d/prompt.$n"; if [ -f "$d/$n" ]; then cat "$d/$n"; else echo "(list)"; fi\n' "$tmp" > "$tmp/bmodel.sh"
+# blive <reply> ...: one live run in which the model gives these replies, in order, then stops (calls = their number)
+blive() { rm -f "$tmp"/br/*; echo 0 > "$tmp/br/n"; i=0; for r in "$@"; do printf '%s\n' "$r" > "$tmp/br/$i"; i=$((i + 1)); done
+  echo "{\"steps\":50000,\"deviceMs\":5000,\"calls\":$#,\"energy\":15000}" > .amorph/limits.json
+  HOME="${BHOME:-$tmp/fh}" PATH="${BPATH:-$PATH}" AMORPH_THINK="sh $tmp/bmodel.sh" ./amorph live 2>"$tmp/blive.err" || cat "$tmp/blive.err" >&2; }
+came() { tail -n "$1" .amorph/arrivals.tsv | head -1 | cut -f8; }
+is "body: the system prompt is code: eighteen terms, thirteen device signatures and five neutral utterances" "$(./amorph run '(len (terms (text "env/sys")))')" "18"
+is "body: the seed is two units, turn and view, and the record back/main; a name means its impl, and its text is the whole unit" "$(ls *.am | tr '\n' ' '),$(ls back),$(./amorph run '(= (str view) view)'),$(./amorph run '(slice (text "turn") 0 7)')" "turn.am view.am ,main.am,true,(u turn"
+blive "(swap \"a\" false 'true 1)" "(swap \"a\" false 'true 2)" "(swap \"a\" (hash \"a\") 'true 3)"
+a1=$(./amorph run '(address "(u a true 1)\n")')
+is "swap is compare-and-swap: a new unit lands, a stale swap bounces with the address that stands, one on that address lands" "$(came 3),$(came 2),$(came 1),$(./amorph run a)" "(landed a),(bounced (stale \"a\" #$a1)),(landed a),3"
+grep -q '^(u a true 3)$' a.am && is "back/main is the kernel's raw record of the last turn, as data: what was said, what it came to, what it evaluated to, its effect, the paths in flight" "$(cat back/main.am)" "((said \"(swap \\\"a\\\" (hash \\\"a\\\") 'true 3)\") (took landed) (value ((swap \"a\" #$a1 true 3))) (effect (a #$(./amorph run '(address "(u a true 3)\n")'))) (paths))"
+is "the seed's view is that record, then what each slot under sense/ dispatches to (none yet), then the hole: the first call sees ()" "$(sed -n 1p "$tmp/br/prompt.0"),$(sed -n 2p "$tmp/br/prompt.0"),$(sed -n 3p "$tmp/br/prompt.0")" "(),,(_)"
+grep -qF "((said \"(swap \\\"a\\\" false 'true 1)\") (took landed) (value ((swap \"a\" false true 1))) (effect (a #$a1))" "$tmp/br/prompt.1" && grep -qF "(took (bounced (stale \"a\" #$a1))) (value ((swap \"a\" false true 2))) (effect) (paths))" "$tmp/br/prompt.2" && ok "and the next call sees the record of the reply before it: said, took, value, effect" || die "last"
+blive "(list (swap \"b\" false 'true 1) (swap \"c\" false '(= c 2) 1))" "(list (swap \"d\" false 'true 1) (swap \"a\" false 'true 9))"
+[ ! -e b.am ] && [ ! -e c.am ] && [ ! -e d.am ] && [ "$(./amorph run a)" = 3 ] && is "a reply lands all or none: a broken contract, or a stale swap, leaves none of its swaps" "$(came 2) $(came 1)" "(bounced (contract \"c\" \"(= c 2) is false\")) (bounced (stale \"a\" #$(./amorph run '(slice (show (hash "a")) 1)')))" || die "all or none"
+blive "(list (swap \"e\" false '(= e 1) 1))" "(swap \"e\" (hash \"e\") '(= e 2) 2)" "(list (swap \"e\" (hash \"e\") '(= e 2) 2) (swap (str \"was/e/\" (slice (show (hash \"e\")) 1)) false 'true '((= e 1) \"two\")))" "(swap (head (names \"was/e/\")) (hash (head (names \"was/e/\"))) 'true 0)"
+case "$(came 3)" in "(bounced (amend \"e\" \"was/e/"*) ok "a changed contract without was/<name>/<old address> bounces";; *) die "amend: $(came 3)";; esac
+[ "$(./amorph run e)" = 2 ] && [ -n "$(ls was/e/*.am)" ] && case "$(came 1)" in "(bounced (refused \"was/e/"*) ok "with the old contract kept under was/ it lands, and a was/ unit is never replaced";; *) die "was: $(came 1)";; esac
+cp env/ledger.am "$tmp/mirror0"; cp .amorph/ledger.tsv "$tmp/ledger0"
+blive "(swap \"env/ledger\" (hash \"env/ledger\") 'true '((energy 1000000)))" "(put \"env/ledger.am\" \"x\")" "(swap \"back/main\" (hash \"back/main\") 'true 1)"
+is "a reply cannot write the ledger: env/ and back/ are refused, and there is no put" "$(came 3),$(came 2),$(came 1)" "(bounced (refused \"env/ledger\")),(bounced (error \"unknown name: put\")),(bounced (refused \"back/main\"))"
+is "the ledger moved only by its own lines: three calls and their nodes, nothing credited" "$(diff "$tmp/ledger0" .amorph/ledger.tsv | grep '^>' | cut -f1 | sed 's/> //' | sort | uniq -c | tr -s ' ' | tr '\n' ',')" " 3 nodes, 3 think,"
+is "and the mirror says what the ledger sums to" "$(awk -F'\t' -v m="$(sed 's/.*(energy \([0-9.]*\)).*/\1/' env/ledger.am)" '{s += $2} END {print (m - s < 0.01 && s - m < 0.01) ? "same" : m " " s}' .amorph/ledger.tsv)" "same"
+blive "(swap \"tool/x\" false 'true 1)" "(swap \"evil.ts\" false 'true 1)"
+printf 'export default () => 1\n' > evil.ts; mkdir -p codec && printf 'export default {}\n' > codec/x.ts && echo 1 > y.x
+is "no host code: a tool/ path and a .ts are refused as units, and a .ts or codec/ in the tree is never run" "$(came 2),$(came 1),$(./amorph run '(get "evil.ts")' 2>&1),$(./amorph run '(get "y.x")' 2>&1)" "(bounced (refused \"tool/x\")),(bounced (refused \"evil.ts\")),error: refused: host code,error: refused: host code codec/x.ts"
+rm -rf evil.ts codec y.x
+blive "(swap \"moveBy\" false 'true \"fun p d => step p d\")" "(swap \"dist\" false 'true \"fun s t see => BAD\")" "(verify \"dist\" true \"BAD\")"
+is "food: a Lean body that verifies is eaten and credited once; one that does not bounces with Lean's error" "$(came 3),$(came 2 | cut -c1-27),$(sed 's/.*(eaten (\([^)]*\))).*/\1/' env/ledger.am),$(grep -c '^eat' .amorph/ledger.tsv)" "(landed moveBy),(bounced (contract \"dist\" \",moveBy,1"
+is "verify says why without swapping" "$(HOME="$tmp/fh" ./amorph run '(head (verify "dist" true "BAD"))'),$(HOME="$tmp/fh" ./amorph run '(head (verify "dist" true "fun s t see => none"))'),$([ -e dist.am ] && echo swapped || echo none)" "error,ok,none"
+if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
+  # with the real toolchain (lake calls git, so it runs with the real one): food verifies by its cases and its hidden claim, and a Lean unit may call another
+  rl() { PATH="${PATH#$tmp/nogit:}" ./amorph run "$1" 2>&1; }
+  is "real Lean: a right moveBy verifies, a wrong one fails a case, a dist that passes both cases but not the hidden claim fails" "$(rl '(list (head (verify "moveBy" true "fun p d => step p d")) (head (verify "moveBy" true "fun p d => p")) (head (verify "dist" true "fun s t see => if t == (1,0) && (see (0,0)).length == 1 then none else some (t.1 - s.1 + (t.2 - s.2))")))')" "(ok error error)"
+  BHOME=$HOME BPATH="${PATH#$tmp/nogit:}" blive "(swap \"succ\" false '(lean \"succ : Nat → Nat\" \"succ 1 = 2\") \"fun n => n + 1\")"
+  is "real Lean: a unit with its own Lean contract lands, and another that calls it is checked with it defined first" "$(came 1),$(rl '(head (verify "twice" (quote (lean "twice : Nat → Nat" "twice 1 = 3")) "fun n => succ (succ n)"))'),$(rl '(head (verify "twice" (quote (lean "twice : Nat → Nat" "twice 1 = 3")) "fun n => succ n"))')" '(landed succ),ok,error'
+fi
+blive "(swap \"view\" (hash \"view\") '(= (str view) view) '(str \"x\"))" "$(sed -n '$p' env/sys)" "(food)" "(list)"
+is "a sense is a slot holding a code address: the body may add one by a swap and sees it in the next view, but not blind itself (env/laws keeps back/main in view)" "$(came 4 | cut -c1-29),$(came 3),$(sed -n 3p "$tmp/br/prompt.2" | sed 's/[0-9]//g')" "(bounced (contract \"env/view\",(landed code/clock sense/clock),(clock )"
+is "the record holds what the reply evaluated to, cut at 2000 characters with its whole length: a reply that asks for (food) sees it in the next view" "$(sed -n 1p "$tmp/br/prompt.3" | grep -o '^((said "(food)") (took landed) (value (cut "((('),$(sed -n 1p "$tmp/br/prompt.3" | grep -o '" [0-9]*)) (effect)' | sed 's/[0-9]//g')" "((said \"(food)\") (took landed) (value (cut \"(((,\" )) (effect)"
+is "touched: the call at which a reply last named a unit (or cited its address), a raw fact listed by name, for the body to build on" "$(./amorph run '(touched)' | grep -o '(code/clock [0-9]*)\|(sense/clock [0-9]*)\|(view [0-9]*)' | sed 's/[0-9]//g' | tr '\n' ' ')" "(code/clock ) (sense/clock ) (view ) "
+# the live loop: two paths in flight, answered after random delays; the log of arrivals replays the run exactly
+copy "$here/body" "$tmp/bx" && copy "$here/body" "$tmp/by" && mkdir -p "$tmp/bx/.amorph" "$tmp/by/.amorph"
+cat > "$tmp/bpath.sh" <<'T'
+cat > /dev/null; sleep "$(awk 'BEGIN { srand(); printf "0.%03d", int(rand() * 300) }')"
+case $AMORPH_PATH in main) echo "(list (swap (str \"m/\" (clock)) false 'true (clock)) (think \"sub\" \"haiku\" (str \"s\" (clock))))";; *) echo "(swap \"s\" (hash \"s\") 'true (clock))";; esac
+T
+for d in bx by; do echo '{"steps":50000,"deviceMs":5000,"calls":12,"energy":15000}' > "$tmp/$d/.amorph/limits.json"; done
+(cd "$tmp/bx" && HOME="$tmp/fh" AMORPH_THINK="sh $tmp/bpath.sh" ./amorph live 2>/dev/null)
+cp -R "$tmp/bx/.amorph/think" "$tmp/by/.amorph/think"
+(cd "$tmp/by" && HOME="$tmp/fh" AMORPH_THINK="touch $tmp/by-called" AMORPH_REPLAY="$tmp/bx/.amorph/arrivals.tsv" ./amorph live 2>/dev/null)
+[ "$(cut -f2 "$tmp/bx/.amorph/arrivals.tsv" | sort | uniq -c | wc -l)" = 2 ] && [ "$(wc -l < "$tmp/bx/.amorph/arrivals.tsv")" = 12 ] && ok "the live loop keeps main and the sub path a reply opened in flight together, and logs 12 arrivals" || die "live paths"
+[ ! -e "$tmp/by-called" ] && is "replayed from the log and the replies kept, a fresh copy reaches the same tree, ledger and arrival order, with no call" "$(cd "$tmp/by" && ./amorph ls | tail -1),$(cksum < "$tmp/by/.amorph/ledger.tsv"),$(cut -f2,8 "$tmp/by/.amorph/arrivals.tsv" | cksum)" "$(cd "$tmp/bx" && ./amorph ls | tail -1),$(cksum < "$tmp/bx/.amorph/ledger.tsv"),$(cut -f2,8 "$tmp/bx/.amorph/arrivals.tsv" | cksum)" || die "replay called the model"
+# lab/neural-api.mjs: AMORPH_SYSTEM_FILE is the system field, AMORPH_USAGE_FILE gets the usage line; unset, as before. fetch is replaced, nothing leaves.
+fake="data:text/javascript,globalThis.fetch=async(u,o)=>({ok:true,json:async()=>({content:[{type:'text',text:JSON.parse(o.body).system}],usage:{input_tokens:7,output_tokens:3},stop_reason:'end_turn'})})"
+is "neural-api sends env/sys as the system prompt when AMORPH_SYSTEM_FILE names it, and appends usage to AMORPH_USAGE_FILE" "$(ANTHROPIC_API_KEY=x AMORPH_SYSTEM_FILE="$tmp/b/env/sys" AMORPH_USAGE_FILE="$tmp/use" node --import "$fake" "$lab/neural-api.mjs" < /dev/null 2>/dev/null | cmp -s - "$tmp/b/env/sys" && echo same),$(cut -d' ' -f3-6 "$tmp/use")" "same,in 7 out 3"
+is "and without it the system prompt is unchanged" "$(ANTHROPIC_API_KEY=x node --import "$fake" "$lab/neural-api.mjs" < /dev/null 2>/dev/null)" "Reply with the code the prompt asks for and nothing else: no prose, no Markdown fences."
+# lab/colony/run.sh: refuses without COLONY_GO=1 or a stand-in; the pilot with a stand-in lands a reply and eats a food unit
+is "lab/colony/run.sh refuses without COLONY_GO=1 or a stand-in, and makes nothing" "$(env -u COLONY_GO -u MAZE_NEURAL sh "$lab/colony/run.sh" "$tmp/co0" 2>&1 | grep -c refused),$([ -e "$tmp/co0" ] && echo made || echo none)" "1,none"
+printf 'd=%s/cp; mkdir -p "$d"; n=$(ls "$d" | wc -l); cat > "$d/$n"; case $n in 0) echo "(swap \\"double\\" false %s(= (double 2) 4) %s(fn (x) (* x 2)))";; 1) echo "(swap \\"moveBy\\" false %strue \\"fun p d => step p d\\")";; *) echo "(list)";; esac\n' "$tmp" "'" "'" "'" > "$tmp/pilot.sh"
+HOME="$tmp/fh" COLONY_PILOT=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/pilot.sh" sh "$lab/colony/run.sh" "$tmp/co1" > "$tmp/co1.out" 2>&1 || cat "$tmp/co1.out" >&2
+grep -q '^pilot gate: PASS (2 replies landed with a swap, food eaten by reply 2)$' "$tmp/co1.out" && [ "$(sed 1d "$tmp/co1/colony.tsv" | wc -l)" = 10 ] && ok "the stand-in pilot: 10 calls at most, the grown arm only, one reply lands and one food unit is eaten: gate PASS" || { cat "$tmp/co1.out" >&2; die "colony pilot"; }
+grep -q '^grown	moveBy	.*	4$' "$tmp/co1/mutants.tsv" && grep -q '^grown	turn	.*	0$' "$tmp/co1/mutants.tsv" && grep -q '^grown	depth of unit references	2 (turn)$' "$tmp/co1/runs.tsv" && ok "the run reports which contracts reject a mutant (the food's rejects four of six under the stand-in REPL, turn's none) and the depth of unit references" || { cat "$tmp/co1/mutants.tsv" "$tmp/co1/runs.tsv" >&2; die "colony report"; }
+cd "$tmp/w"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
 echo "golden"
