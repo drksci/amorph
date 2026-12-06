@@ -1,0 +1,25 @@
+fun s t see => go see t 100 [s] [(s, 1)]
+where
+  mv (p : Nat × Nat) (d : Nat) : Nat × Nat :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  add (q : Nat × Nat) (c : Nat) : List ((Nat × Nat) × Nat) → List ((Nat × Nat) × Nat)
+    | [] => [(q, c)]
+    | (r, k) :: rest => if r == q then (r, k + c) :: rest else (r, k) :: add q c rest
+  expand (see : Amorph.Maze.Pos → List Nat) (vis : List (Nat × Nat)) : List ((Nat × Nat) × Nat) → List ((Nat × Nat) × Nat) → List ((Nat × Nat) × Nat)
+    | [], acc => acc
+    | (p, c) :: rest, acc =>
+      let acc' := (see p).eraseDups.foldl (fun a d => let q := mv p d; if vis.contains q then a else add q c a) acc
+      expand see vis rest acc'
+  go (see : Amorph.Maze.Pos → List Nat) (t : Nat × Nat) : Nat → List (Nat × Nat) → List ((Nat × Nat) × Nat) → Nat
+    | 0, _, _ => 0
+    | fuel + 1, vis, fr =>
+      match fr.find? (fun e => e.1 == t) with
+      | some e => e.2
+      | none =>
+        if fr.isEmpty then 0 else
+        let nxt := expand see vis fr []
+        go see t fuel (vis ++ nxt.map (fun e => e.1)) nxt

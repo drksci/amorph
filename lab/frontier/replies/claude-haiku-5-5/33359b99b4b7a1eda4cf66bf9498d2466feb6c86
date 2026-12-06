@@ -1,0 +1,22 @@
+fun s see =>
+  (fpFrom see s).foldl (fun (acc : (Nat × Nat) × (Nat × Nat) × Nat) e =>
+    let r := fpBest see e.1
+    if r.2 > acc.2.2 then (e.1, r.1, r.2) else acc) (s, s, 0)
+where
+  fpMove (p : Nat × Nat) (d : Nat) : Nat × Nat :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  fpBfs (see : Nat × Nat → List Nat) : Nat → List (Nat × Nat) → List ((Nat × Nat) × Nat) → Nat → List ((Nat × Nat) × Nat)
+    | 0, _, acc, _ => acc
+    | f + 1, front, acc, d =>
+      let cand := front.flatMap (fun p => (see p).map (fun k => fpMove p k))
+      let fresh := (cand.filter (fun c => !(acc.any (fun e => e.1 == c)))).eraseDups
+      if fresh.isEmpty then acc
+      else fpBfs see f fresh (acc ++ fresh.map (fun c => (c, d + 1))) (d + 1)
+  fpFrom (see : Nat × Nat → List Nat) (a : Nat × Nat) : List ((Nat × Nat) × Nat) :=
+    fpBfs see 100 [a] [(a, 0)] 0
+  fpBest (see : Nat × Nat → List Nat) (a : Nat × Nat) : (Nat × Nat) × Nat :=
+    (fpFrom see a).foldl (fun b e => if e.2 > b.2 then e else b) (a, 0)

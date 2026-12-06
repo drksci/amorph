@@ -1,0 +1,30 @@
+fun s goals see => tourGo see goals.length s goals
+where
+  stp (p : Amorph.Maze.Pos) (d : Nat) : Amorph.Maze.Pos :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  nbrs (see : Amorph.Maze.Pos → List Nat) (p : Amorph.Maze.Pos) : List Amorph.Maze.Pos :=
+    (see p).map (stp p)
+  bfs (see : Amorph.Maze.Pos → List Nat) (b : Amorph.Maze.Pos) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat → Option Nat
+    | 0, _, _, _ => none
+    | f+1, front, vis, d =>
+      if front.any (fun q => q == b) then some d
+      else
+        let raw := front.foldl (fun acc p => acc ++ nbrs see p) []
+        let next := raw.foldl (fun acc q => if vis.any (fun r => r == q) || acc.any (fun r => r == q) then acc else acc ++ [q]) []
+        if next.isEmpty then none else bfs see b f next (vis ++ next) (d + 1)
+  tourGo (see : Amorph.Maze.Pos → List Nat) : Nat → Amorph.Maze.Pos → List Amorph.Maze.Pos → Option Nat
+    | 0, _, _ => some 0
+    | f+1, cur, rest =>
+      if rest.isEmpty then some 0
+      else
+        rest.foldl (fun acc g =>
+          match bfs see g 200 [cur] [cur] 0, tourGo see f g (rest.erase g) with
+          | some a, some b =>
+            (match acc with
+             | none => some (a + b)
+             | some m => some (min m (a + b)))
+          | _, _ => acc) none

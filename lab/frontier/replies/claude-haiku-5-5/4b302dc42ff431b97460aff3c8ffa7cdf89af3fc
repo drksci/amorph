@@ -1,0 +1,24 @@
+fun s t see =>
+  bfs see t 64 [(s, 1)] [s]
+where
+  stepTo (p : Amorph.Maze.Pos) (d : Nat) : Amorph.Maze.Pos :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  addCell (seen : List Amorph.Maze.Pos) (acc : List (Amorph.Maze.Pos × Nat)) (q : Amorph.Maze.Pos) (n : Nat) : List (Amorph.Maze.Pos × Nat) :=
+    if seen.contains q then acc
+    else if acc.any (fun p => p.1 == q) then acc.map (fun p => if p.1 == q then (p.1, p.2 + n) else p)
+    else acc ++ [(q, n)]
+  bfs (see : Amorph.Maze.Pos → List Nat) (t : Amorph.Maze.Pos) : Nat → List (Amorph.Maze.Pos × Nat) → List Amorph.Maze.Pos → Nat
+    | 0, _, _ => 0
+    | k + 1, front, seen =>
+      match front.find? (fun p => p.1 == t) with
+      | some p => p.2
+      | none =>
+        if front.isEmpty then 0
+        else
+          let next : List (Amorph.Maze.Pos × Nat) :=
+            front.foldl (fun acc c => (see c.1).foldl (fun acc2 d => addCell seen acc2 (stepTo c.1 d) c.2) acc) []
+          bfs see t k next (seen ++ next.map (fun p => p.1))

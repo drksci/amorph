@@ -1,0 +1,14 @@
+frontier: REAL calls (FRONTIER_GO=1), at most 48
+frontier, 8 tasks (frontier.tsv)
+arm	solved	calls	in_tokens	out_tokens	seconds	reply_chars	est_cost_usd
+grown	8/8	9	66348	43684	305	9146	0.0285
+cold-haiku	7/8	9	7700	33878	308	7958	0.0177
+cold-opus	8/8	8	6774	16065	193	10508	0.3484
+prices, $ per million tokens: haiku in 0.10 out 0.50; opus in 4.00 out 20.00
+H1 (gap: cold-opus >= cold-haiku + 2): NOT supported, 8 against 7. The study is VOID: there is no gap to close; what follows is reported, not read.
+H2 (grown >= cold-haiku + 2): NOT supported, 8 against 7
+H3 (grown within 1 task of cold-opus, at under a fifth of its cost): supported; solved 8 against 8, est. cost $0.028477 against $0.348396, under a fifth: yes
+H4 (reported): reply characters where a grown reply mentions a grown word, grown against cold-haiku
+  cutCells	162	569	region,sealCells
+  nested	884	1031	distTo
+  total over 2 tasks	1046	1600

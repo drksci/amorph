@@ -1,0 +1,16 @@
+fun s see =>
+  let cells := bfsGo see 2000 0 [s] []
+  cells.foldl (fun (best : Pos × Pos × Nat) (a : Pos × Nat) =>
+    (bfsGo see 2000 0 [a.1] []).foldl (fun (best' : Pos × Pos × Nat) (bd : Pos × Nat) =>
+      if bd.2 > best'.2.2 then (a.1, bd.1, bd.2) else best') best) (s, s, 0)
+where
+  nbrs (see : Pos → List Nat) (p : Pos) : List Pos :=
+    (see p).map (step p)
+  bfsGo (see : Pos → List Nat) : Nat → Nat → List Pos → List (Pos × Nat) → List (Pos × Nat)
+  | 0, _, _, acc => acc
+  | k+1, d, frontier, acc =>
+    if frontier.isEmpty then acc else
+    let acc' := acc ++ frontier.map (fun p => (p, d))
+    let next := ((frontier.flatMap (nbrs see)).filter
+      (fun q => !(acc'.any (fun r => r.1 == q)))).eraseDups
+    bfsGo see k (d+1) next acc'

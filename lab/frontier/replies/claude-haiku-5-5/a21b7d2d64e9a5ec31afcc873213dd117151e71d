@@ -1,0 +1,29 @@
+fun s t keys doors see => bfs t keys doors see (36 * 2 ^ keys.length + 1) [(s, 0)] [(s, 0)] 0
+where
+  mv (p : Amorph.Maze.Pos) : Nat → Amorph.Maze.Pos
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+
+  pick (c : Amorph.Maze.Pos) : List Amorph.Maze.Pos → Nat → Nat
+    | [], _ => 0
+    | k :: ks, i => (if k = c then 2 ^ i else 0) + pick c ks (i + 1)
+
+  blocked (c : Amorph.Maze.Pos) : List Amorph.Maze.Pos → Nat → Nat → Bool
+    | [], _, _ => false
+    | d :: ds, m, i => (decide (d = c) && (m / 2 ^ i) % 2 == 0) || blocked c ds m (i + 1)
+
+  nbr (keys doors : List Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) (st : Amorph.Maze.Pos × Nat) : List (Amorph.Maze.Pos × Nat) :=
+    (see st.1).filterMap fun d =>
+      let q := mv st.1 d
+      if blocked q doors st.2 0 then none else some (q, Nat.lor st.2 (pick q keys 0))
+
+  bfs (t : Amorph.Maze.Pos) (keys doors : List Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List (Amorph.Maze.Pos × Nat) → List (Amorph.Maze.Pos × Nat) → Nat → Option Nat
+    | 0, _, _, _ => none
+    | f + 1, front, seen, n =>
+      if front.any (fun st => decide (st.1 = t)) then some n
+      else if front.isEmpty then none
+      else
+        let nxt : List (Amorph.Maze.Pos × Nat) := front.foldl (fun acc st => (nbr keys doors see st).foldl (fun a q => if seen.contains q || a.contains q then a else a ++ [q]) acc) []
+        bfs t keys doors see f nxt (seen ++ nxt) (n + 1)

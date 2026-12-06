@@ -1,0 +1,13 @@
+fun s t see =>
+  let cells := flood see none 1000 [] [s]
+  let reach := fun (blk : Option Pos) => (flood see blk 1000 [] [s]).contains t
+  if reach none then
+    cells.filter (fun c => !(c == s) && !(c == t) && !(reach (some c)))
+  else []
+where
+  flood (see : Pos → List Nat) (blk : Option Pos) : Nat → List Pos → List Pos → List Pos
+    | 0, vis, _ => vis
+    | _ + 1, vis, [] => vis
+    | n + 1, vis, p :: stack =>
+      if vis.contains p || blk == some p then flood see blk n vis stack
+      else flood see blk n (p :: vis) (((see p).map (step p)) ++ stack)

@@ -1,0 +1,43 @@
+fun s t keys doors see =>
+  let start : (Nat × Nat) × Nat := (s, 0)
+  bfs t keys doors see (64 * 2 ^ keys.length + 64) [start] [start] 0
+where
+  idxOf (l : List (Nat × Nat)) (p : Nat × Nat) (i : Nat) : Option Nat :=
+    match l with
+    | [] => none
+    | q :: r => if q == p then some i else idxOf r p (i + 1)
+  mv (p : Nat × Nat) (d : Nat) : Nat × Nat :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  nexts (keys doors : List (Nat × Nat)) (see : (Nat × Nat) → List Nat)
+      (st : (Nat × Nat) × Nat) : List ((Nat × Nat) × Nat) :=
+    (see st.1).filterMap fun d =>
+      let q := mv st.1 d
+      let ok : Bool := match idxOf doors q 0 with
+        | none => true
+        | some i => (st.2 >>> i) % 2 == 1
+      if ok then
+        match idxOf keys q 0 with
+        | none => some (q, st.2)
+        | some j => some (q, st.2 ||| (1 <<< j))
+      else none
+  bfs (t : Nat × Nat) (keys doors : List (Nat × Nat)) (see : (Nat × Nat) → List Nat)
+      (fuel : Nat) (frontier visited : List ((Nat × Nat) × Nat)) (dist : Nat) : Option Nat :=
+    if frontier.any (fun st => st.1 == t) then some dist
+    else
+      match fuel with
+      | 0 => none
+      | f + 1 =>
+        let res : List ((Nat × Nat) × Nat) × List ((Nat × Nat) × Nat) :=
+          frontier.foldl
+            (fun (acc : List ((Nat × Nat) × Nat) × List ((Nat × Nat) × Nat)) (st : (Nat × Nat) × Nat) =>
+              (nexts keys doors see st).foldl
+                (fun (acc2 : List ((Nat × Nat) × Nat) × List ((Nat × Nat) × Nat)) (n : (Nat × Nat) × Nat) =>
+                  if acc2.2.contains n then acc2 else (n :: acc2.1, n :: acc2.2))
+                acc)
+            ([], visited)
+        if res.1.isEmpty then none
+        else bfs t keys doors see f res.1 res.2 (dist + 1)

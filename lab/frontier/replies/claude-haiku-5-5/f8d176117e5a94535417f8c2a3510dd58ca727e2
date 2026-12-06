@@ -1,0 +1,21 @@
+fun s t see => level t see 64 [(s, 1)] []
+where
+  mem (p : Amorph.Maze.Pos) : List Amorph.Maze.Pos → Bool
+    | [] => false
+    | q :: qs => if q = p then true else mem p qs
+  addTo (q : Amorph.Maze.Pos) (w : Nat) : List (Amorph.Maze.Pos × Nat) → List (Amorph.Maze.Pos × Nat)
+    | [] => [(q, w)]
+    | (r, v) :: rs => if r = q then (r, v + w) :: rs else (r, v) :: addTo q w rs
+  addDirs (p : Amorph.Maze.Pos) (w : Nat) (vis : List Amorph.Maze.Pos) : List Nat → List (Amorph.Maze.Pos × Nat) → List (Amorph.Maze.Pos × Nat)
+    | [], acc => acc
+    | d :: ds, acc => if mem (step p d) vis then addDirs p w vis ds acc else addDirs p w vis ds (addTo (step p d) w acc)
+  expand (see : Amorph.Maze.Pos → List Nat) : List (Amorph.Maze.Pos × Nat) → List Amorph.Maze.Pos → List (Amorph.Maze.Pos × Nat) → List (Amorph.Maze.Pos × Nat)
+    | [], _, acc => acc
+    | (p, w) :: rest, vis, acc => expand see rest vis (addDirs p w vis (see p) acc)
+  level (t : Amorph.Maze.Pos) (see : Amorph.Maze.Pos → List Nat) : Nat → List (Amorph.Maze.Pos × Nat) → List Amorph.Maze.Pos → Nat
+    | 0, _, _ => 0
+    | n + 1, fr, vis =>
+      let hit := fr.foldl (fun acc pw => if pw.1 = t then acc + pw.2 else acc) 0
+      if hit > 0 then hit
+      else if fr.isEmpty then 0
+      else level t see n (expand see fr vis []) (fr.map Prod.fst ++ vis)

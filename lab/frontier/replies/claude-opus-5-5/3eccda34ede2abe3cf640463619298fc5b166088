@@ -1,0 +1,21 @@
+fun s t see =>
+  let r := cutCellsBfs see s false 10000 [s] [s]
+  if !(r.contains t) then []
+  else
+    r.filter (fun c => c != s && c != t && !((cutCellsBfs see c true 10000 [s] [s]).contains t))
+where
+  cutCellsMv (p : Nat × Nat) (d : Nat) : Nat × Nat :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  cutCellsBfs (see : Nat × Nat → List Nat) (blk : Nat × Nat) (useBlk : Bool) :
+      Nat → List (Nat × Nat) → List (Nat × Nat) → List (Nat × Nat)
+    | 0, _, vis => vis
+    | _, [], vis => vis
+    | n+1, p :: rest, vis =>
+      let ns := ((see p).map (cutCellsMv p)).filter
+        (fun q => !(vis.contains q) && !(useBlk && q == blk))
+      let ns' := ns.foldl (fun acc q => if acc.contains q then acc else acc ++ [q]) []
+      cutCellsBfs see blk useBlk n (rest ++ ns') (vis ++ ns')

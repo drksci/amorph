@@ -1,0 +1,10 @@
+fun s t route see => loop t route see (37 * route.length + 1) 0 [s]
+where
+  loop (t : Pos) (route : List Pos) (see : Pos → List Nat) : Nat → Nat → List Pos → Option Nat
+  | 0, _, _ => none
+  | fuel + 1, k, S =>
+    if S.contains t then some k
+    else loop t route see fuel (k + 1) (next route see (k + 1) S)
+  next (route : List Pos) (see : Pos → List Nat) (k : Nat) (S : List Pos) : List Pos :=
+    let g := route.getD (k % route.length) (0, 0)
+    ((S.foldr (fun p acc => (p :: (see p).map (step p)) ++ acc) []).eraseDups).filter (fun q => decide (q ≠ g))

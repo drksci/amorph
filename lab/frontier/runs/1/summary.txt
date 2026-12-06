@@ -1,0 +1,15 @@
+frontier, 8 tasks (frontier.tsv)
+arm	solved	calls	in_tokens	out_tokens	seconds	reply_chars	est_cost_usd
+grown	8/8	9	66348	43684	305	9146	0.0285
+cold-haiku	7/8	9	7700	33878	308	7958	0.0177
+cold-opus	8/8	8	6774	16065	193	10508	0.3484
+prices, $ per million tokens: haiku in 0.10 out 0.50; opus in 4.00 out 20.00
+H1 (gap: cold-opus >= cold-haiku + 2): NOT supported, 8 against 7. The study is VOID: there is no gap to close; what follows is reported, not read.
+H2 (grown >= cold-haiku + 2): NOT supported, 8 against 7
+H3 (grown within 1 task of cold-opus, at under a fifth of its cost): supported; solved 8 against 8, est. cost $0.028477 against $0.348396, under a fifth: yes
+H4 (reported): reply characters where a grown reply mentions a grown word, grown against cold-haiku
+  cutCells	162	569	region,sealCells
+  nested	884	1031	distTo
+  total over 2 tasks	1046	1600
+
+Reading (written after the run): VOID by its own H1. Haiku 5.5 cold solved 7 of 8 and Opus 8 of 8, so these tasks are not past what the small model writes in one reply, and there was no gap to close. The grown arm (run 1's 26 words) solved 8 of 8 but called a grown word in only 2 replies (cutCells over region and sealCells in 162 characters against 569; nested over distTo), and paid for a prompt 9 times longer (about 7,300 input tokens a call against 800). The one task cold Haiku missed, breakWalls, grown Haiku solved without calling a grown word, so it cannot be credited to the library. Cost: Haiku arms about $0.02-0.03, Opus $0.35, 12 to 20 times dearer for one more task. Same lesson as study run 1, now at harder tasks and on a stronger small model: a library is not used when the task fits in one reply.

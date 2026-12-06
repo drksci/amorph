@@ -1,0 +1,23 @@
+fun s t route see => patrolGo see t route (36 * route.length + 1) 0 [s]
+where
+  mv (p : Pos) (d : Nat) : Pos :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  nbrs (see : Pos → List Nat) (p : Pos) : List Pos :=
+    p :: (see p).map (mv p)
+  addNew (b : Pos) (acc : List Pos) (q : Pos) : List Pos :=
+    if q == b || acc.contains q then acc else acc ++ [q]
+  expand (see : Pos → List Nat) (cur : List Pos) (b : Pos) : List Pos :=
+    cur.foldl (fun acc p => (nbrs see p).foldl (addNew b) acc) []
+  patrolGo (see : Pos → List Nat) (t : Pos) (route : List Pos) : Nat → Nat → List Pos → Option Nat
+    | 0, _, _ => none
+    | f + 1, m, cur =>
+      if cur.contains t then some m
+      else
+        let b := route.getD ((m + 1) % route.length) (0, 0)
+        let nxt := expand see cur b
+        if nxt.isEmpty then none
+        else patrolGo see t route f (m + 1) nxt

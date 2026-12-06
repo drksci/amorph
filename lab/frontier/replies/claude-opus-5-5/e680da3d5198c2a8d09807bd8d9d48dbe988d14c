@@ -1,0 +1,30 @@
+fun n s t see =>
+  let inf := n * n * 4 + 10
+  let init := (List.range (n * n)).map (fun i => if (i % n, i / n) == (s.1, s.2) then 0 else inf)
+  let final := go n see inf (n * n + 1) init
+  final.getD (t.2 * n + t.1) inf
+where
+  inb (n : Nat) (p : Nat × Nat) (d : Nat) : Bool :=
+    match d with
+    | 0 => decide (p.2 + 1 < n)
+    | 1 => decide (p.1 + 1 < n)
+    | 2 => decide (p.2 > 0)
+    | _ => decide (p.1 > 0)
+  mv (p : Nat × Nat) (d : Nat) : Nat × Nat :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  relax (n : Nat) (see : Nat × Nat → List Nat) (inf : Nat) (ds : List Nat) : List Nat :=
+    (List.range (n * n)).map fun i =>
+      let q : Nat × Nat := (i % n, i / n)
+      [0, 1, 2, 3].foldl (fun acc d =>
+        if inb n q d then
+          let p := mv q d
+          let c := if (see p).contains ((d + 2) % 4) then 0 else 1
+          min acc (ds.getD (p.2 * n + p.1) inf + c)
+        else acc) (ds.getD i inf)
+  go (n : Nat) (see : Nat × Nat → List Nat) (inf : Nat) : Nat → List Nat → List Nat
+    | 0, ds => ds
+    | k + 1, ds => go n see inf k (relax n see inf ds)

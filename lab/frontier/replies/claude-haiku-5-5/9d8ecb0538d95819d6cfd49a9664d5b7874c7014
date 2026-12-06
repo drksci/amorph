@@ -1,0 +1,30 @@
+fun s goals see => tour see goals.length s goals
+where
+  mv (p : Amorph.Maze.Pos) (d : Nat) : Amorph.Maze.Pos :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  bfs : Nat → (Amorph.Maze.Pos → List Nat) → Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat → Option Nat
+    | 0, _, _, _, _, _ => none
+    | k + 1, see, t, front, seen, d =>
+      if front.any (fun q => q == t) then some d
+      else
+        let nxt := ((front.flatMap (fun p => (see p).map (fun e => mv p e))).filter (fun q => !(seen.contains q))).eraseDups
+        if nxt.isEmpty then none
+        else bfs k see t nxt (seen ++ nxt) (d + 1)
+  distW (see : Amorph.Maze.Pos → List Nat) (s t : Amorph.Maze.Pos) : Option Nat :=
+    bfs 100 see t [s] [s] 0
+  minOpt : Option Nat → Option Nat → Option Nat
+    | none, y => y
+    | x, none => x
+    | some a, some b => some (min a b)
+  tour : (Amorph.Maze.Pos → List Nat) → Nat → Amorph.Maze.Pos → List Amorph.Maze.Pos → Option Nat
+    | _, _, _, [] => some 0
+    | _, 0, _, _ :: _ => none
+    | see, k + 1, cur, rem =>
+      rem.foldl (fun acc g =>
+        minOpt acc (match distW see cur g, tour see k g (rem.erase g) with
+          | some a, some b => some (a + b)
+          | _, _ => none)) none

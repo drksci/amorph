@@ -1,0 +1,8 @@
+let inf := 1000000
+let cand : (Amorph.Maze.Pos → Nat) → Amorph.Maze.Pos → Nat → Nat := fun d p k =>
+  let q := step p k
+  if q.1 < n ∧ q.2 < n then d q + (if (k + 2) % 4 ∈ see q then 0 else 1) else inf
+let relax : (Amorph.Maze.Pos → Nat) → Amorph.Maze.Pos → Nat := fun d p =>
+  min (d p) (min (cand d p 0) (min (cand d p 1) (min (cand d p 2) (cand d p 3))))
+let d0 : Amorph.Maze.Pos → Nat := fun p => if p = s then 0 else inf
+(Nat.iterate relax (n * n) d0) t

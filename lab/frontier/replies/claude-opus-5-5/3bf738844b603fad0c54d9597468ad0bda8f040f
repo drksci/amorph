@@ -1,0 +1,44 @@
+fun s plan t see =>
+  let errs := (plan.map (fun e => e.eraseDups)).filter (fun e => !e.isEmpty)
+  let n := errs.length
+  let maxk := errs.foldl (fun a e => max a e.length) 0
+  let fuel := 64 * (n + 1) * 2 ^ maxk + 64
+  let start := advance errs (s, 0, 0)
+  bfs errs t see fuel [start] [start] 0
+where
+  mv (p : Nat × Nat) (d : Nat) : Nat × Nat :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  idx (l : List (Nat × Nat)) (p : Nat × Nat) (i : Nat) : Option Nat :=
+    match l with
+    | [] => none
+    | q :: r => if q == p then some i else idx r p (i + 1)
+  advance (errs : List (List (Nat × Nat))) (st : (Nat × Nat) × Nat × Nat) : (Nat × Nat) × Nat × Nat :=
+    let p := st.1
+    let k := st.2.1
+    let m := st.2.2
+    match errs[k]? with
+    | none => st
+    | some e =>
+      match idx e p 0 with
+      | none => st
+      | some i =>
+        let m' := m ||| (1 <<< i)
+        if m' == 2 ^ e.length - 1 then (p, k + 1, 0) else (p, k, m')
+  bfs (errs : List (List (Nat × Nat))) (t : Nat × Nat) (see : Nat × Nat → List Nat)
+      (fuel : Nat) (frontier : List ((Nat × Nat) × Nat × Nat))
+      (visited : List ((Nat × Nat) × Nat × Nat)) (d : Nat) : Option Nat :=
+    match fuel with
+    | 0 => none
+    | f + 1 =>
+      if frontier.any (fun st => st.1 == t && st.2.1 == errs.length) then some d
+      else if frontier.isEmpty then none
+      else
+        let next := frontier.foldl (fun acc st =>
+          (see st.1).foldl (fun acc2 dir =>
+            let ns := advance errs (mv st.1 dir, st.2.1, st.2.2)
+            if acc2.contains ns || visited.contains ns then acc2 else ns :: acc2) acc) []
+        bfs errs t see f next (next ++ visited) (d + 1)

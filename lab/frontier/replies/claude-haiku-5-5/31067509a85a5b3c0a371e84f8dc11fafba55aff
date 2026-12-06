@@ -1,0 +1,21 @@
+let reach := walk see 64 0 [s] [(s, 0)]
+let best := reach.foldl (fun (acc : (Nat × Nat) × (Nat × Nat) × Nat) (a : (Nat × Nat) × Nat) =>
+    let far := (walk see 64 0 [a.1] [(a.1, 0)]).foldl
+      (fun (bb : (Nat × Nat) × Nat) (q : (Nat × Nat) × Nat) => if q.2 > bb.2 then q else bb)
+      (a.1, 0)
+    if far.2 > acc.2.2 then (a.1, far.1, far.2) else acc) (s, s, 0)
+best
+where
+  step (p : Nat × Nat) (d : Nat) : Nat × Nat :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  walk (see : Nat × Nat → List Nat) : Nat → Nat → List (Nat × Nat) → List ((Nat × Nat) × Nat) → List ((Nat × Nat) × Nat)
+    | 0, _, _, acc => acc
+    | k + 1, d, front, acc =>
+      if front.isEmpty then acc else
+      let cand := front.flatMap (fun p => (see p).map (fun w => step p w))
+      let nxt := cand.eraseDups.filter (fun c => !(acc.any (fun q => q.1 == c)))
+      walk see k (d + 1) nxt (acc ++ nxt.map (fun c => (c, d + 1)))

@@ -1,0 +1,4 @@
+fun s t see =>
+  if (region s see).contains t then
+    (region s see).filter (fun x => x != s && x != t && !((region s (sealCells [x] see)).contains t))
+  else []

@@ -1,0 +1,28 @@
+fun s t keys doors see =>
+  bfs t keys doors see (36 * (keys.length + 1)) [(s, [])] [(s, [])] 0
+where
+  succ (t : Amorph.Maze.Pos) (keys doors : List Amorph.Maze.Pos)
+      (see : Amorph.Maze.Pos → List Nat)
+      (st : Amorph.Maze.Pos × List Amorph.Maze.Pos) :
+      List (Amorph.Maze.Pos × List Amorph.Maze.Pos) :=
+    let p := st.1
+    let held := st.2
+    (see p).filterMap fun d =>
+      let q := step p d
+      if (doors.zip keys).any (fun dk => dk.1 == q && !(held.contains dk.2)) then
+        none
+      else
+        some (q, if keys.contains q && !(held.contains q) then q :: held else held)
+  bfs (t : Amorph.Maze.Pos) (keys doors : List Amorph.Maze.Pos)
+      (see : Amorph.Maze.Pos → List Nat) :
+      Nat → List (Amorph.Maze.Pos × List Amorph.Maze.Pos) →
+        List (Amorph.Maze.Pos × List Amorph.Maze.Pos) → Nat → Option Nat
+    | 0, _, _, _ => none
+    | fuel + 1, frontier, visited, d =>
+      if frontier.any (fun st => st.1 == t) then some d
+      else if frontier.isEmpty then none
+      else
+        let next := frontier.foldl (fun acc st => acc ++ succ t keys doors see st) []
+        let fresh := next.foldl
+          (fun acc st => if visited.contains st || acc.contains st then acc else acc ++ [st]) []
+        bfs t keys doors see fuel fresh (visited ++ fresh) (d + 1)

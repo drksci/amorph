@@ -1,0 +1,26 @@
+fun n s t see =>
+  let cells : List (Nat × Nat) := (List.range n).flatMap (fun x => (List.range n).map (fun y => (x, y)))
+  let inf : Nat := n * n + 1
+  let getD : List (Nat × Nat × Nat) → Nat × Nat → Nat := fun dist p => inf
+  let getD2 : List ((Nat × Nat) × Nat) → (Nat × Nat) → Nat := fun dist p =>
+    match dist.find? (fun e => e.1 == p) with
+    | some e => e.2
+    | none => inf
+  let nb : Nat × Nat → Nat → Nat × Nat := fun p d =>
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  let cost : Nat × Nat → Nat → Nat := fun q d =>
+    if (see q).contains ((d + 2) % 4) then 0 else 1
+  let relax : List ((Nat × Nat) × Nat) → List ((Nat × Nat) × Nat) := fun dist =>
+    cells.map (fun p =>
+      let best := (List.range 4).foldl (fun acc d =>
+          let q := nb p d
+          if q.1 < n && q.2 < n then
+            min acc (getD2 dist q + cost q d)
+          else acc) (getD2 dist p)
+      (p, best))
+  let final := Nat.repeat relax (n * n) (cells.map (fun p => (p, if p == s then 0 else inf)))
+  getD2 final t

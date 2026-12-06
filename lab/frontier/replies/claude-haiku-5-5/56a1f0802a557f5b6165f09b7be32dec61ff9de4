@@ -1,0 +1,28 @@
+fun s goals see =>
+  if goals.all (fun g => (bfs see 40 [s] [s] g 0).isSome) then
+    some (tsp see goals.length s goals)
+  else none
+where
+  step2 (p : Nat × Nat) (d : Nat) : Nat × Nat := step p d
+  elemP (q : Nat × Nat) (l : List (Nat × Nat)) : Bool := l.any (fun r => decide (r = q))
+  grow (see : Nat × Nat → List Nat) (seen fr : List (Nat × Nat)) : List (Nat × Nat) :=
+    fr.foldl (fun acc p => (see p).foldl (fun acc2 d =>
+      let q := step p d
+      if elemP q seen || elemP q acc2 then acc2 else acc2 ++ [q]) acc) []
+  bfs (see : Nat × Nat → List Nat) : Nat → List (Nat × Nat) → List (Nat × Nat) → Nat × Nat → Nat → Option Nat
+    | 0, _, _, _, _ => none
+    | k+1, fr, seen, t, d =>
+      if elemP t fr then some d
+      else if fr.isEmpty then none
+      else
+        let nx := grow see seen fr
+        bfs see k nx (seen ++ nx) t (d+1)
+  dn (see : Nat × Nat → List Nat) (a b : Nat × Nat) : Nat :=
+    (bfs see 40 [a] [a] b 0).getD 0
+  picks : List (Nat × Nat) → List ((Nat × Nat) × List (Nat × Nat))
+    | [] => []
+    | x :: xs => (x, xs) :: (picks xs).map (fun (q : (Nat × Nat) × List (Nat × Nat)) => (q.1, x :: q.2))
+  tsp (see : Nat × Nat → List Nat) : Nat → Nat × Nat → List (Nat × Nat) → Nat
+    | _, _, [] => 0
+    | 0, _, _ :: _ => 0
+    | k+1, cur, l => ((picks l).map (fun q => dn see cur q.1 + tsp see k q.1 q.2)).foldl min 100000

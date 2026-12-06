@@ -1,0 +1,21 @@
+fun s plan t see =>
+  let rec norm (rs : List (List Pos)) : List (List Pos) :=
+    match rs with
+    | [] => []
+    | [] :: rest => norm rest
+    | e :: rest => e :: rest
+  let advance (p : Pos) (rs : List (List Pos)) : List (List Pos) :=
+    match rs with
+    | [] => []
+    | h :: tl => norm ((h.filter (fun c => !(c == p))) :: tl)
+  let rec bfs (fuel : Nat) (frontier : List (Pos × List (List Pos))) (seen : List (Pos × List (List Pos))) (k : Nat) : Option Nat :=
+    match fuel with
+    | 0 => none
+    | f + 1 =>
+      if frontier.any (fun st => st.1 == t && st.2.isEmpty) then some k
+      else
+        let next := frontier.flatMap (fun st => (see st.1).map (fun d => (step st.1 d, advance (step st.1 d) st.2)))
+        let fresh := next.foldl (fun (acc : List (Pos × List (List Pos))) st => if acc.contains st || seen.contains st then acc else acc ++ [st]) []
+        if fresh.isEmpty then none else bfs f fresh (seen ++ fresh) (k + 1)
+  let start : Pos × List (List Pos) := (s, norm plan)
+  bfs 100000 [start] [start] 0

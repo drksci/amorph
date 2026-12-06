@@ -1,0 +1,15 @@
+fun s plan t see => go ((plan.map List.length).sum + plan.length + 2) s plan [] t see
+where
+  minO : Option Nat → Option Nat → Option Nat
+    | none, b => b
+    | some a, none => some a
+    | some a, some b => some (min a b)
+  picks : List Amorph.Maze.Pos → List (Amorph.Maze.Pos × List Amorph.Maze.Pos)
+    | [] => []
+    | x :: xs => (x, xs) :: (picks xs).map (fun p => (p.1, x :: p.2))
+  go : Nat → Amorph.Maze.Pos → List (List Amorph.Maze.Pos) → List Amorph.Maze.Pos → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → Option Nat
+    | 0, _, _, _, _, _ => none
+    | k+1, cur, gs, [], t, see => (match gs with
+      | [] => distTo cur t see
+      | g :: rest => go k cur rest g t see)
+    | k+1, cur, gs, c :: cs, t, see => (picks (c :: cs)).foldl (fun acc p => minO acc ((distTo cur p.1 see).bind (fun d => (go k p.1 gs p.2 t see).map (fun r => d + r)))) none

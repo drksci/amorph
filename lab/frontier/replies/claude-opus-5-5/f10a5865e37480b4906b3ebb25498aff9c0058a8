@@ -1,0 +1,32 @@
+fun s see =>
+  let cells := (bfs see 1000 [s] [(s, 0)] 0).map (fun e => e.1)
+  cells.foldl
+    (fun (best : Amorph.Maze.Pos × Amorph.Maze.Pos × Nat) (a : Amorph.Maze.Pos) =>
+      let r := bfs see 1000 [a] [(a, 0)] 0
+      r.foldl
+        (fun (best2 : Amorph.Maze.Pos × Amorph.Maze.Pos × Nat) (e : Amorph.Maze.Pos × Nat) =>
+          if e.2 > best2.2.2 then (a, e.1, e.2) else best2)
+        best)
+    (s, s, 0)
+where
+  mv (p : Amorph.Maze.Pos) (d : Nat) : Amorph.Maze.Pos :=
+    match d with
+    | 0 => (p.1, p.2 + 1)
+    | 1 => (p.1 + 1, p.2)
+    | 2 => (p.1, p.2 - 1)
+    | _ => (p.1 - 1, p.2)
+  bfs (see : Amorph.Maze.Pos → List Nat) (fuel : Nat) (frontier : List Amorph.Maze.Pos)
+      (visited : List (Amorph.Maze.Pos × Nat)) (d : Nat) : List (Amorph.Maze.Pos × Nat) :=
+    match fuel with
+    | 0 => visited
+    | f + 1 =>
+      if frontier.isEmpty then visited else
+      let next : List Amorph.Maze.Pos := frontier.foldl
+        (fun (acc : List Amorph.Maze.Pos) (p : Amorph.Maze.Pos) =>
+          (see p).foldl
+            (fun (acc2 : List Amorph.Maze.Pos) (dir : Nat) =>
+              let q := mv p dir
+              if visited.any (fun e => e.1 == q) || acc2.contains q then acc2 else acc2 ++ [q])
+            acc)
+        []
+      bfs see f next (visited ++ next.map (fun q => (q, d + 1))) (d + 1)
