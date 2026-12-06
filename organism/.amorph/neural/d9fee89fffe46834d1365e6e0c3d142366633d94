@@ -1,0 +1,1 @@
+fun p q see => (List.range 4).any fun d => decide (step p d = q) && (see p).contains d
