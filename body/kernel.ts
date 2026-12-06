@@ -58,7 +58,7 @@ const root = import.meta.dirname, local = join(root, '.amorph');
 const limits = {
   steps: 50000, deviceMs: 120000, neuralCalls: 8, toolCalls: 32, neuralPerDay: 100, replyBytes: 1000000,
   // body: the endowment, in micro-dollars, and when the live loop stops: think calls, calls with nothing eaten, Opus calls, micro-dollars spent on calls
-  energy: 15000, calls: 100, hungry: 15, opus: 4, spend: 50000,
+  energy: 15000, calls: 100, hungry: 15, opus: 4, spend: 50000, back: 5,
   ...JSON.parse(await readFile(join(local, 'limits.json'), 'utf8').catch(() => '{}')),
 };
 // Evaluation is cut off by a count of function applications, not a timer, so the same term fails
@@ -695,7 +695,10 @@ async function loop() {
     // what it came to, what it evaluated to (cut at 2000 characters), the units it swapped with their new addresses, the paths then in flight
     const swapped: string[] = why ? [] : [...new Set(tagged(value, 'swap').map(s => s[1] as string))];
     const came = why ? show([S('bounced'), why]) : show([S('landed'), ...swapped.map(S)]);
-    reset({ ...world, [`back/${r.path}.am`]: { mode: '100644', hash: await store(show([[S('said'), r.reply ?? ''], [S('took'), why ? [S('bounced'), why] : S('landed')],
+    // body: the record is a short history, the last limits.back records on this path, oldest first, one to a line: the most primitive memory,
+    // kept by the brain stem and not interpreted, so an intention can outlast one turn. With one record the body cycles (JOURNAL E9).
+    const before = world[`back/${r.path}.am`] ? (await blob(`back/${r.path}.am`)).split('\n').filter(l => l.startsWith('((said')) : [];
+    reset({ ...world, [`back/${r.path}.am`]: { mode: '100644', hash: await store(before.slice(-(limits.back - 1)).map(l => l + '\n').join('') + show([[S('said'), r.reply ?? ''], [S('took'), why ? [S('bounced'), why] : S('landed')],
       [S('value'), got === null ? [] : show(got).length <= 2000 ? got : [S('cut'), show(got).slice(0, 2000), show(got).length]],
       [S('effect'), ...swapped.map(n => [S(n), world[n + '.am'] ? { blob: world[n + '.am'].hash } : S('removed')])], [S('paths'), ...[...models].map(([p, m]) => [S(p), m])]]) + '\n') } });
     await mirrored();

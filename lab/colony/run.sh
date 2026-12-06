@@ -60,7 +60,7 @@ for arm in $arms; do
   fi
   # a seed call, in micro-dollars, from this arm's first prompt
   seed=$(( $(cd "$d" && ./amorph run view | wc -c) + $(wc -c < "$d/env/sys") ))
-  call=$(awk -v c="$seed" 'BEGIN { printf "%.2f", c / 4 * 0.1 + 300 * 0.5 }')
+  call=$(awk -v c="$seed" 'BEGIN { printf "%.2f", c / 4 * 2 + 300 * 10 }')
   energy=${COLONY_ENERGY:-$(awk -v c="$call" 'BEGIN { printf "%.0f", 30 * c }')}
   spend=$(awk -v c="$call" -v u="$left_usd" 'BEGIN { s = 100 * c; m = u * 1e6; printf "%.0f", (s < m ? s : m) }')
   printf '{"energy": %s, "calls": %s, "hungry": 15, "opus": %s, "spend": %s}\n' "$energy" "$calls" "$left_opus" "$spend" > "$d/.amorph/limits.json"

@@ -1,6 +1,6 @@
 #!/bin/sh
 # food: draws body/env/food.am and body/env/claims.am from the organism's maze claims (doc/colony.md, "Cost"). Run by hand, once; the output is committed.
-# Every .lean.claim in organism/maze is one food unit: 41 standard (Curriculum, Study, Tasks), 1500 energy each, and 8 frontier, 6000 each.
+# Every .lean.claim in organism/maze is one food unit: 41 standard (Curriculum, Study, Tasks), 30000 energy each, and 8 frontier, 120000 each (scaled 20 times when the seed moved from Haiku to Sonnet, JOURNAL E10).
 # What the body is shown is a type and two cases (decision 2: no description). Each case is computed here by a reference implementation
 # (organism/lean/Amorph/StudyRef.lean, FrontierRef.lean, and a few lines below for the Curriculum and Tasks claims), on open3, the open 3 by 3 grid,
 # or cut3, the same grid with cell (1,0) walled off. A case that has more than one right answer is shown through a projection (.length, .contains, ...).
@@ -79,7 +79,7 @@ i=0
 { printf "'(\n"; while IFS='|' read -r n a b r; do
     f=$(grep -l "^cognition $n : " "$here"/organism/maze/*.lean.claim)
     ty=$(sed -n "s/^cognition $n : //p" "$f" | sed 's/Amorph\.Maze\.//g; s/Amorph\.Tasks\.//g; s/(Pos → List Nat)/See/g')
-    price=1500; grep -q '^claim Amorph.Frontier\.' "$f" && price=6000
+    price=30000; grep -q '^claim Amorph.Frontier\.' "$f" && price=120000
     i=$((i + 1)); v1=$(sed -n "$((2 * i - 1))p" "$tmp/values"); v2=$(sed -n "$((2 * i))p" "$tmp/values")
     c1=$(printf '%s' "$a" | sed "s/\bF\b/$n/"); c2=$(printf '%s' "$b" | sed "s/\bF\b/$n/")
     printf ' (%s %s (lean "%s : %s" "%s = %s" "%s = %s"))\n' "$n" "$price" "$n" "$ty" "$c1" "$v1" "$c2" "$v2"
