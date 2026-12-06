@@ -1,0 +1,1 @@
+{"reply":"(swap \"food/inBounds\" #2141b4bfbcc9d922668f511cd7e3dbb6f4d19910 \"fun n p => decide (p.1 < n ∧ p.2 < n)\")","in":3277,"out":315}

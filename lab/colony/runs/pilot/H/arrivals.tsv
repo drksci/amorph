@@ -1,0 +1,30 @@
+1	main	claude-haiku-5-5	894	304	241.4	real	(bounced (error "unknown name: _"))	232438.6	2	2	0	5e6b77c5251186aa87cbe983fff9abb732fdd956
+2	main	claude-haiku-5-5	938	411	299.3	real	(landed)	232139.3	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+3	main	claude-haiku-5-5	2772	739	646.7	real	(landed)	231492.6	2	2	0	7cb06f036430a33d8f0b2b56a5060ddf7e364e6b
+4	main	claude-haiku-5-5	2885	492	534.5	real	(landed)	230958.09	2	2	0	89e44e1941bd37592f6802ff7deb2e0b92b03f5c
+5	main	claude-haiku-5-5	3003	279	439.8	real	(landed)	230518.29	2	2	0	fd92d107be134342410b0120d9cc2a158aa1251e
+6	main	claude-haiku-5-5	3124	249	436.9	real	(landed)	230081.39	2	2	0	c6d862dfa149281c4875879d446e91766fa6c14a
+7	main	claude-haiku-5-5	3188	281	459.3	real	(landed)	229622.09	2	2	0	5ef917076bd1b196a3c6f48e9220ee867cf203c6
+8	main	claude-haiku-5-5	1484	541	418.9	real	(landed)	229203.19	2	2	0	fd92d107be134342410b0120d9cc2a158aa1251e
+9	main	claude-haiku-5-5	1439	258	272.9	real	(landed)	228930.28	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+10	main	claude-haiku-5-5	1384	517	396.9	real	(bounced (error "unknown name: _"))	228533.38	2	2	0	97ca560ca608b4ff29ec883b8e8b9ac7d0c18b9f
+11	main	claude-haiku-5-5	1321	444	354.1	real	(landed)	228179.28	2	2	0	fd92d107be134342410b0120d9cc2a158aa1251e
+12	main	claude-haiku-5-5	1279	483	369.4	real	(landed)	227809.88	2	2	0	253b1edc0ac6c7170101187470e0c1bf0be50171
+13	main	claude-haiku-5-5	1291	662	460.1	real	(landed)	227349.77	2	2	0	87eec9eaafc9d898f13b548a157bb50af2299573
+14	main	claude-haiku-5-5	1408	438	359.8	real	(landed)	226989.97	2	2	0	d491f13e8678f0a65da7257214ccda4afea6bc3b
+15	main	claude-haiku-5-5	1488	430	363.8	real	(landed)	226626.17	2	2	0	fd92d107be134342410b0120d9cc2a158aa1251e
+16	food/shortest	claude-sonnet-5-5	970	1179	13730	real	(bounced (stale "food/shortest" #4047606ef248c5b4bd8c5cc5dccd71c596b688fb))	212896.17	2	2	0	451c4e06fc20d0c37856aaeb6f6f6eb21fa76c83
+17	main	claude-haiku-5-5	1510	482	392	real	(landed)	212504.16	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+18	main	claude-haiku-5-5	1505	455	378	real	(landed)	212126.16	2	2	0	95df216a731a3a10bde96e3634a2f16d4e57d939
+19	main	claude-haiku-5-5	3231	373	509.6	real	(landed)	211616.56	2	2	0	d5f501a547ce5040c6fafaea6fc9cf535f77134b
+20	main	claude-haiku-5-5	3136	263	445.1	real	(landed)	211171.46	2	2	0	7e73dd49414145850e229e3b5a6d303a8fee9c1b
+21	main	claude-haiku-5-5	3160	575	603.5	real	(bounced (error "unknown name: _"))	210567.96	2	2	0	5e6b77c5251186aa87cbe983fff9abb732fdd956
+22	main	claude-haiku-5-5	3126	421	523.1	real	(landed)	210044.85	2	2	0	fd92d107be134342410b0120d9cc2a158aa1251e
+23	main	claude-haiku-5-5	3131	551	588.6	real	(landed)	209456.25	2	2	0	3297faa6ee8908ff2ccb8f696af0a1ac156be054
+24	main	claude-haiku-5-5	1415	535	409	real	(bounced (error "unknown name: _"))	209047.25	2	2	0	97ca560ca608b4ff29ec883b8e8b9ac7d0c18b9f
+25	main	claude-haiku-5-5	1383	419	347.8	real	(landed)	208699.44	2	2	0	fd92d107be134342410b0120d9cc2a158aa1251e
+26	main	claude-haiku-5-5	1284	466	361.4	real	(landed)	208338.04	2	2	0	d491f13e8678f0a65da7257214ccda4afea6bc3b
+27	main	claude-haiku-5-5	1308	536	398.8	real	(landed)	207939.24	2	2	0	344727ce13688ec6fc481869b5f53062f441a568
+28	main	claude-haiku-5-5	1389	640	458.9	real	(landed)	207480.34	2	2	0	2aa8cd0ae801415196a8d0cc94a3f9bf6ea72ee1
+29	main	claude-haiku-5-5	1403	305	292.8	real	(landed)	207187.53	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+30	food/shortest	claude-sonnet-5-5	969	315	5088	real	(landed)	202099.53	2	2	0	fd92d107be134342410b0120d9cc2a158aa1251e

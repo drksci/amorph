@@ -1,0 +1,1 @@
+{"reply":"(swap \"food/isDeadEnd\" #407e45fdacb10e3df27f99b044ab2630efc2b732 \"fun p s => (neighbours p s).length == 1\")","in":3299,"out":417}

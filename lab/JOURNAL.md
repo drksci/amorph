@@ -195,3 +195,5 @@ Each a few cents, Sonnet 5.5 unless noted; `lab/colony/runs/pilot/3` to `9`. One
 **Conclusion.** Neither bandwidth nor hunger alone moved it; an innate act did. A newborn's feeding reflex is as primitive as anything in the seed, and it is code. With it the loop closed: act, feel the result, learn from the bounce, act again.
 
 **Next.** Generalise the felt signal past food: raw counters of thoughts, changes and bounces, and the cost of each thought, in every record. Rename turns to thoughts (`turn` → `mind`).
+
+**Addendum (pilots I2, H).** I2 (Sonnet, 30 thoughts): ate inBounds at thought 14, then tried `isDeadEnd` over `neighbours`, a word it had not grown ("Unknown identifier"), twice; 1 food, ended at 6% energy. H (Haiku with the instinct, 30 thoughts, $0.03): ate nothing, but twice opened its own sub-path to Sonnet on the food it could not do, `(think "food/shortest" "sonnet" ...)`; the sub-path ran on Sonnet (one stale bounce, one landing). Model choice as economics emerged unseeded. The record's cost and tally counters were tried and removed: energy per thought already lets the body reflect on both.

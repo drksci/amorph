@@ -1,0 +1,30 @@
+1	main	claude-sonnet-5-5	894	136	3148	cached	(bounced (error "no such node: food/twice"))	229532	2	2	0	658bf955e56766ff0d8d9d80c17affbda1b19aca
+2	main	claude-sonnet-5-5	978	150	3456	real	(landed)	226076	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+3	main	claude-sonnet-5-5	2812	237	7994	real	(landed)	218081.99	2	2	0	8425e2de3567ad8e05019824da97ef0a004ad99f
+4	main	claude-sonnet-5-5	2985	397	9940	real	(landed)	208141.99	2	2	0	9a0305203b9bf1f46bf7d3f140647c6f25032431
+5	main	claude-sonnet-5-5	3157	210	8414	real	(landed)	199727.99	2	2	0	e5c5c6596f2a29adf1a09887e03d6ff684ec85dd
+6	main	claude-sonnet-5-5	3288	205	8626	real	(landed)	191101.99	2	2	0	89e44e1941bd37592f6802ff7deb2e0b92b03f5c
+7	main	claude-sonnet-5-5	3351	271	9412	real	(landed)	181689.99	2	2	0	7cb06f036430a33d8f0b2b56a5060ddf7e364e6b
+8	main	claude-sonnet-5-5	1661	813	11452	real	(landed)	170237.98	2	2	0	d0b8bb19b08ea757970f210e284cc2147ef6f8ad
+9	main	claude-sonnet-5-5	1830	124	4900	real	(landed)	165337.98	2	2	0	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+10	main	claude-sonnet-5-5	1752	147	4974	real	(landed)	160363.98	2	2	0	282a7b306ab715d67238f22354817d83b0bb6482
+11	main	claude-sonnet-5-5	3455	493	11840	real	(landed)	148523.98	2	2	0	4d0c40f36aa9a42bed379f26e7f9661f4b31d1e9
+12	main	claude-sonnet-5-5	3457	367	10584	real	(landed)	137939.98	2	2	0	9f02d2de33b4a340a9449ef76957fc0d9ee7eac9
+13	main	claude-sonnet-5-5	3482	410	11064	real	(landed)	126875.97	2	2	0	0de726b7c57123f746bac952a5aca4db3f25af62
+14	main	claude-sonnet-5-5	3277	315	9704	real	(landed food/inBounds)	147171.89	2	2	1	2fa6d495471cf8a191de589f46e19adb277e5c56
+15	main	claude-sonnet-5-5	3422	257	9414	real	(landed)	137757.89	2	2	1	320a31448dc21fee94b728ed00001561110ec713
+16	main	claude-sonnet-5-5	1739	264	6118	real	(landed)	131639.89	2	2	1	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+17	main	claude-sonnet-5-5	3420	755	14390	real	(bounced (contract "food/isDeadEnd" "7:22 Unknown identifier `neighbours`"))	117249.81	2	2	1	737323099c9ce50a24599875983fa790d0b29b1e
+18	main	claude-sonnet-5-5	3486	85	7822	real	(landed)	109427.81	2	2	1	9f02d2de33b4a340a9449ef76957fc0d9ee7eac9
+19	main	claude-sonnet-5-5	3448	221	9106	real	(landed)	100321.81	2	2	1	be26dc63a0e3655f7116b3446785889e43ada95a
+20	main	claude-sonnet-5-5	3397	235	9144	real	(landed)	91177.81	2	2	1	5df0ea82e0b2fc80121a97feb0c237a37cc3cb27
+21	main	claude-sonnet-5-5	3361	200	8722	real	(landed)	82455.8	2	2	1	8eb44fe6c1330c77b74ae81988b7258064a88ac9
+22	main	claude-sonnet-5-5	1695	374	7130	real	(landed)	75325.8	2	2	1	1a9d0aff00760a00cd6abb703a5290a749d98ee0
+23	main	claude-sonnet-5-5	1560	196	5080	real	(landed)	70245.8	2	2	1	2b9b96c465fff2337e5892682c581c370152f5b4
+24	main	claude-sonnet-5-5	3299	417	10768	real	(bounced (contract "food/isDeadEnd" "7:14 Unknown identifier `neighbours`"))	59477.72	2	2	1	ac9138bceeb7871f3ed4ab075ebf087cea9c9081
+25	main	claude-sonnet-5-5	3332	189	8554	real	(landed)	50923.72	2	2	1	9f02d2de33b4a340a9449ef76957fc0d9ee7eac9
+26	main	claude-sonnet-5-5	3316	130	7932	real	(landed)	42991.72	2	2	1	be26dc63a0e3655f7116b3446785889e43ada95a
+27	main	claude-sonnet-5-5	3266	136	7892	real	(landed)	35099.71	2	2	1	b392894fb337c0766755d91edb63d8fa4818a060
+28	main	claude-sonnet-5-5	3354	239	9098	real	(landed)	26001.71	2	2	1	7e2b092ccbf19348c5288fa48e633153b811a58b
+29	main	claude-sonnet-5-5	1651	436	7662	real	(bounced (error "no such node: food/See"))	18339.71	2	2	1	e3b34d10293afae16c65ea7508b300abf3d97652
+30	main	claude-sonnet-5-5	1528	191	4966	real	(landed)	13373.71	2	2	1	1a9d0aff00760a00cd6abb703a5290a749d98ee0
