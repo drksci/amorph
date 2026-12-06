@@ -1,0 +1,8 @@
+fun s see => (g see 100 [s] [s]).filter fun p => (see p).length == 1
+where
+  g (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | 0, _, v => v
+  | _+1, [], v => v
+  | f+1, p :: st, v =>
+    let n := ((see p).map (fun d => match d with | 0 => (p.1, p.2+1) | 1 => (p.1+1, p.2) | 2 => (p.1, p.2-1) | _ => (p.1-1, p.2))).filter (fun q => !v.contains q)
+    g see f (n ++ st) (v ++ n)

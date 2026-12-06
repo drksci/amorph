@@ -1,0 +1,12 @@
+fun s c t see =>
+  (bfs see s c 100 [[s]] [s]).bind fun p => (bfs see c t 100 [[c]] [c]).map fun q => p ++ q.tail
+where
+  bfs (see : Pos → List Nat) (b : Pos) : Nat → List (List Pos) → List Pos → Option (List Pos)
+    | 0, _, _ => none
+    | _, [], _ => none
+    | n+1, p :: ps, vis =>
+      let x := p.headD (0, 0)
+      if x == b then some p.reverse
+      else
+        let nb := ((see x).map (fun d => step x d)).filter (fun q => !vis.contains q)
+        bfs see b n (ps ++ nb.map (fun q => q :: p)) (vis ++ nb)

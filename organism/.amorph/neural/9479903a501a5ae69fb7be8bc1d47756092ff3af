@@ -1,0 +1,8 @@
+fun s see => g 99 [(s, 0)] [s] (s, 0) where
+g : Nat → List (Pos × Nat) → List Pos → Pos × Nat → Pos × Nat
+| 0, _, _, b => b
+| _, [], _, b => b
+| f+1, (p, d) :: q, vis, b =>
+  let nw := ((see p).map fun k => step p k).filter fun r => !vis.contains r
+  let b' := nw.foldl (fun a r => if d+1 > a.2 then (r, d+1) else a) b
+  g f (q ++ nw.map fun r => (r, d+1)) (vis ++ nw) b'

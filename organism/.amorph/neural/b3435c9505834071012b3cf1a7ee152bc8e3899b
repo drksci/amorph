@@ -1,0 +1,8 @@
+fun s see => go 64 0 [(s, 0)] [s] see
+where
+  go : Nat → Nat → List (Amorph.Maze.Pos × Nat) → List Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → List (Amorph.Maze.Pos × Nat)
+  | 0, _, done, _, _ => done
+  | _, _, done, [], _ => done
+  | n+1, d, done, fr, see =>
+    let new := fr.foldl (fun acc p => (see p).foldl (fun acc2 k => let q := step p k; if (done.map Prod.fst ++ acc2.map Prod.fst).contains q then acc2 else acc2 ++ [(q, d+1)]) acc) []
+    go n (d+1) (done ++ new) (new.map Prod.fst) see
