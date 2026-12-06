@@ -97,3 +97,17 @@ All 26 study tasks are open at once. Selection is only what already exists: Lean
 **Conclusion.** The mechanisms the user expects an organism to have exist as code but have been dormant since the Lean turn. The organism design reimplemented forgetting outside the tree instead of using it. That is a design fault to correct, not a finding about the mechanisms: they have never been ablated or used on Lean tasks.
 
 **Next.** After run 1: route Lean landings through the tree's own reflexes (push into the buffer, strengthen the words a landed body calls, let `forget` remove claimless words by strength, let `attend` set how many signatures the prompt shows), so pruning and attention are the tree's, not the harness's. Then ablate them.
+
+---
+
+## 2026-12-06 · E6 · Frontier: tasks and harness built, no real call made
+
+**Question.** Does a small model with its own grown library close the gap to a large model on tasks past what the study's six held-out tasks asked?
+
+**Hypothesis.** Pre-registered in the header of `lab/frontier/run.sh`: H1 the gap exists (cold Opus solves at least 2 more of 8 than cold Haiku, else the study is void), H2 the grown arm beats cold Haiku by 2, H3 grown is within 1 of Opus at under a fifth of its cost, H4 (reported) grown replies are shorter where they call grown words.
+
+**Method.** Eight new Lean claims (`lean/Amorph/Frontier.lean`, `maze/<name>.lean.claim`): keyDoors, tourAny, countShortest, breakWalls, cutCells, patrol, farthestPair, nested. Each claim computes its truth by a search over a state space or a relaxation to a fixed point; each has two references (`FrontierRef.lean`), from scratch and over the study's grow words, and wrong answers it must reject (`sh lab/frontier/lengths.sh` for the sizes). Harness `lab/frontier/run.sh`, three arms, at most 48 real calls. `lab/lib.sh` gained two opt-in variables, MAZE_CACHE (a reply cache per model, so Haiku and Opus do not read each other's replies) and MAZE_USAGE (the token counts the kernel otherwise drops); `lab/neural-api.mjs` gained AMORPH_MAX_TOKENS (default unchanged) and prints the stop reason.
+
+**Observation.** golden: 183 ok, 0 FAIL, with Lean. Every claim accepts both references and rejects its wrong answers (checked also on five other addresses). A stand-in run of the harness finishes and calls no model.
+
+**Next.** `FRONTIER_GO=1 sh lab/frontier/run.sh <scratch dir>` with the key available to the wiring.

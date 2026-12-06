@@ -1,0 +1,3 @@
+; maze/countShortest.lean.claim: a word countShortest that counts the shortest ways. (countShortest s t see) is how many different shortest paths there are from s to t, each a different list of cells: 0 when t cannot be reached from s, and 1 when s is t. (see pos) is the open ways out of pos, 0 north, 1 east, 2 south, 3 west. The mazes, 4 to 6 cells on a side, with or without loops, are drawn from the address of the reply itself, so no reply can know them in advance; the reply sees a maze only through see. A cell is a Pos, (x, y), and a path lists the cells passed through, its first cell first.
+cognition countShortest : Amorph.Maze.Pos → Amorph.Maze.Pos → (Amorph.Maze.Pos → List Nat) → Nat
+claim Amorph.Frontier.countShortestClaim countShortest
