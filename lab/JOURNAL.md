@@ -74,3 +74,17 @@ All 26 study tasks are open at once. Selection is only what already exists: Lean
 **Method.** `ORGANISM_GO=1 sh lab/organism/run.sh`, cap 400 characters, at most 60 bound and 40 unbound calls. The model is Haiku 5.5 (`claude-haiku-5-5`) through the Messages API (`lab/neural-api.mjs`). Earlier runs used Haiku through the Claude CLI, so model and wiring both differ from them; within this run both arms share them.
 
 **Observation.** _running_
+
+---
+
+## 2026-12-06 · E5 · Which of the tree's own memory and drives do the Lean-era experiments use?
+
+**Question.** The tree already holds working memory, strength, forgetting and drives as files it writes and reads with the same terms (everything is code). Do the experiments since the move to Lean use them?
+
+**Method.** Read the source; written up in `doc/concepts.md`. Checked by hand: `act.am` line 3 hands every reply to `leanact` while a Lean task is open, and `leanact.am` names none of feel, push, strengthen, forget or attend.
+
+**Observation.** maze, study and organism go through `turn` → `act` → `leanact`; session skips `turn` entirely. On that path the buffer and window, strength (`use.am`), the procedural gate, `feel` (decay), `attend` and `mood`, the Lisp `forget`, `expect` and `solve`'s bonus never run. `leanact` still writes frustration, satisfaction and energy; only energy has any effect (it is the loop clock). The organism run's removal of claimless words is a shell function in the harness, not the tree's `forget`.
+
+**Conclusion.** The mechanisms the user expects an organism to have exist as code but have been dormant since the Lean turn. The organism design reimplemented forgetting outside the tree instead of using it. That is a design fault to correct, not a finding about the mechanisms: they have never been ablated or used on Lean tasks.
+
+**Next.** After run 1: route Lean landings through the tree's own reflexes (push into the buffer, strengthen the words a landed body calls, let `forget` remove claimless words by strength, let `attend` set how many signatures the prompt shows), so pruning and attention are the tree's, not the harness's. Then ablate them.
