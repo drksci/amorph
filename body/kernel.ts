@@ -655,7 +655,7 @@ async function loop() {
   await mirrored(); await commit(['env/ledger.am'], '');
   const order = process.env['AMORPH_REPLAY'] ? (await readFile(process.env['AMORPH_REPLAY'], 'utf8')).split('\n').filter(Boolean).map(l => l.split('\t')[1]) : null;
   const flying = new Map<string, Promise<any>>(), models = new Map<string, string>();
-  let seq = 0, stop = '';
+  let seq = 0, stop = '', failing = 0;
   const launch = async (steps: any[]) => {
     for (const [, path, model, prompt] of steps) {
       if (typeof path !== 'string' || !/^[\w-]+(\/[\w-]+)*$/.test(path) || flying.has(path)) continue;
@@ -675,7 +675,9 @@ async function loop() {
     flying.delete(r.path); models.delete(r.path); seq++;
     const base = { ...world }, n0 = nodes;
     let why: Value | null = r.error ? [S('error'), r.error] : null, thinks: any[] = [], value: Value = [], got: Value | null = null;
-    if (!r.error) await record('think', -r.cost, r.id);
+    // body: a call that failed still counts against the call and hunger limits (at no cost), and three failures in a row stop the run, so a broken wiring cannot spin
+    await record('think', -r.cost, r.id); failing = r.error ? failing + 1 : 0;
+    if (failing >= 3) stop ||= `dev/think failed 3 times in a row: ${r.error}`;
     if (!why) { try { readAll(r.reply); } catch (e: any) { why = [S('read'), e.message]; } }
     if (!why) {
       const f = await flight(`(list ${r.reply}\n)`);
