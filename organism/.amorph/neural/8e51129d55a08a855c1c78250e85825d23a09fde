@@ -1,0 +1,8 @@
+fun s see =>
+  let rec go : Nat → Nat → List Pos → List (Pos × Nat) → List (Pos × Nat)
+    | 0, _, _, seen => seen
+    | _, _, [], seen => seen
+    | f+1, d, fr, seen =>
+      let nx := ((fr.flatMap fun p => (see p).map (step p)).filter fun q => !(seen.any fun e => e.1 == q)).eraseDups
+      go f (d+1) nx (seen ++ nx.map fun q => (q, d+1))
+  go 100 0 [s] [(s, 0)]

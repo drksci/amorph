@@ -1,0 +1,7 @@
+organism: REAL calls (ORGANISM_GO=1), at most 100
+pass 1: 14 of 26 tasks landed, 14 words landed, 14 in the library, 26 calls
+pass 2: 18 of 26 tasks landed, 4 words landed, 18 in the library, 38 calls
+pass 3: 20 of 26 tasks landed, 2 words landed, 20 in the library, 46 calls
+pass 4: 25 of 26 tasks landed, 5 words landed, 25 in the library, 52 calls
+pass 5: 26 of 26 tasks landed, 1 words landed, 26 in the library, 53 calls
+== organism.tsv, population.tsv: landed bound 26, unbound 14, frontier 12; claimless made 0, removed 0; calls bound 53, unbound 40 of at most 100

@@ -1,0 +1,8 @@
+fun s see => go see 100 [s] [s]
+where
+go : (Amorph.Maze.Pos → List Nat) → Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | _, 0, _, vis => vis
+  | _, _, [], vis => vis
+  | sv, n+1, p :: st, vis =>
+    let nb := ((sv p).map (step p)).filter (fun q => !vis.contains q)
+    go sv n (nb ++ st) (vis ++ nb)

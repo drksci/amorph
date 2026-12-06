@@ -1,0 +1,11 @@
+fun s t xs see => g t xs see 100 [[s]] [s]
+where g (t : Pos) (xs : List Pos) (see : Pos → List Nat) : Nat → List (List Pos) → List Pos → Option (List Pos)
+| 0, _, _ => none
+| k+1, f, v =>
+  match f.find? (fun p => p.head? == some t) with
+  | some p => some p.reverse
+  | none =>
+    let r := f.foldl (fun (a : List (List Pos) × List Pos) p => match p with
+      | [] => a
+      | c :: _ => (see c).foldl (fun a d => let q := step c d; if q ∈ xs ∨ q ∈ a.2 then a else ((q :: p) :: a.1, q :: a.2)) a) ([], v)
+    g t xs see k r.1 r.2

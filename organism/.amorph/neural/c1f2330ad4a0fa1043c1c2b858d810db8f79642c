@@ -1,0 +1,8 @@
+fun s t xs see => if s == t then some [s] else B 64 t xs see [[s]] [s]
+where B : Nat → Pos → List Pos → (Pos → List Nat) → List (List Pos) → List Pos → Option (List Pos)
+| 0, _, _, _, _, _ => none
+| n+1, t, xs, see, fr, vis =>
+let c := (fr.flatMap fun q => (see (q.headD (0,0))).filterMap fun d => let p := step (q.headD (0,0)) d; if xs.elem p || vis.elem p then none else some (p :: q))
+match c.find? (fun q => q.headD (0,0) == t) with
+| some q => some q.reverse
+| none => B n t xs see

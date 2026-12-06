@@ -1,0 +1,9 @@
+fun s t see => go 100 [s] [s] 0
+where
+  go : Nat → List Pos → List Pos → Nat → Option Nat
+    | 0, _, _, _ => none
+    | f + 1, fr, vis, n =>
+      if fr.contains t then some n
+      else
+        let nxt := ((fr.bind fun p => (see p).map (step p)).filter fun q => !vis.contains q).eraseDups
+        if nxt.isEmpty then none else go f nxt (vis ++ nxt) (n + 1)

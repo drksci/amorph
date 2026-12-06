@@ -1,0 +1,12 @@
+fun s gs see => legs see s gs 100
+where
+  bfs (see : Pos → List Nat) : Nat → List Pos → List Pos → Pos → Nat → Option Nat
+  | 0, _, _, _, _ => none
+  | f+1, fr, vis, b, d => if fr.contains b then some d else
+    let nx := (fr.flatMap fun p => (see p).map (step p)).eraseDups.filter (fun q => !vis.contains q)
+    if nx.isEmpty then none else bfs see f nx (vis ++ nx) b (d+1)
+  legs (see : Pos → List Nat) : Pos → List Pos → Nat → Option Nat
+  | _, [], _ => some 0
+  | a, g :: gs, f => match bfs see f [a] [a] g 0, legs see g gs f with
+    | some k, some r => some (k + r)
+    | _, _ => none

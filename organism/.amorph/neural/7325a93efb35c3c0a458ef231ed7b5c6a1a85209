@@ -1,0 +1,9 @@
+fun s x see =>
+  let a := fill see (1000, 1000) 400 [] [s]
+  let b := fill see x 400 [] [s]
+  (a.filter fun c => c != x && !b.contains c).length
+where
+  fill (see : Amorph.Maze.Pos → List Nat) (k : Amorph.Maze.Pos) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | 0, v, _ => v
+  | _ + 1, v, [] => v
+  | n + 1, v, p :: r => if p == k || v.contains p then fill see k n v r else fill see k n (p :: v) (r ++ (see p).map (step p))

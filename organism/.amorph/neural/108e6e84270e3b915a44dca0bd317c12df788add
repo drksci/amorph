@@ -1,0 +1,1 @@
+fun s goals see => let rec go : Nat → List (Amorph.Maze.Pos × List Amorph.Maze

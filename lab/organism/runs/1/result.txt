@@ -1,0 +1,14 @@
+organism run 1 (lab/organism/run.sh, pre-registration in its header). Haiku 5.5 through the Messages API (lab/neural-api.mjs), reply cap 400 characters, 26 study tasks open at once, at most 60 bound and 40 unbound calls. 93 real calls.
+
+bound (library on, landed words shown to later prompts): 26 of 26 landed in 53 calls over 5 passes (14, 18, 20, 25, 26).
+unbound (AMORPH_LEAN_LIBRARY=off, same prompt and cap, error-carrying retries): 14 landed of the 21 tasks it reached before its 40-call cap; 5 tasks never tried.
+On the 21 tasks both arms tried: bound 21, unbound 14.
+
+H1 bound lands more at equal calls per task: SUPPORTED. 26 against 14 (21 against 14 on the tasks both tried). Caveat: the unbound arm ran out of calls before 5 tasks, so the 26-vs-14 headline overstates; the like-for-like figure is 21 vs 14.
+H2 every word landed after pass 1 calls an earlier word, some chain at depth >= 3: SUPPORTED. All 12 words landed in passes 2-5 have depth 2 to 4; depth 4 reached by components, distMap, sweep (population.tsv).
+H3 a claimless (unasked) word becomes a stepping stone: NOT SUPPORTED, as registered. Haiku proposed no claimless word at all (made 0, removed 0); the binding happened entirely through words asked for by tasks.
+
+Held-out tasks of the study (errand, avoidSet, farthestCell, withinSteps, checkpoint, sweep), which study run 1 solved in 1,000+ character replies, all landed here under 400 characters by calling grown words (e.g. sweep over pathToNearest over pathBetween; errand over pathBetween and joinPaths).
+Unbound failures were mostly replies too long for the cap (avoidSet 1,046 chars over 5 tries, lostIfSealed 999) or wrong.
+
+Confound: the cap is hand-set. Without it the study showed no difference; with it, reuse is forced, so this shows the tree can grow a reusable hierarchy under pressure, not that it chooses to. The cap is the one forced element; doc/colony.md replaces it with metabolism.

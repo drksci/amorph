@@ -1,0 +1,8 @@
+fun s t see => go t see 400 [[s]] [s]
+where go (t : Pos) (see : Pos → List Nat) : Nat → List (List Pos) → List Pos → Option (List Pos)
+| 0, _, _ => none
+| _, [], _ => none
+| _, [] :: _, _ => none
+| n+1, (c :: r) :: ps, vis => if c = t then some (c :: r).reverse else
+  let nw := ((see c).map (step c)).filter (fun q => !vis.contains q)
+  go t see n (ps ++ nw.map (fun q => q :: c :: r)) (vis ++ nw)

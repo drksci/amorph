@@ -1,0 +1,4 @@
+fun n s=>let nb:Pos→List Pos:=fun p=>(s p).filterMap fun d=>let q:=step p d;if q.1<n∧q.2<n then some q else none
+let rec f:Nat→List Pos→List Pos→List Pos|0,_,v=>v|k+1,r,v=>let w:=((r.flatMap nb).filter fun q=>!v.contains q).eraseDups;f k w (v++w)
+let rec g:Nat→List Pos→List (List Pos)|0,_=>[]|_,[]=>[]|k+1,c::r=>let m:=f (n*n) [c] [c];m::g k (r.filter fun q=>!m.contains q)
+g (n*n) ((List.range (n*n)).map fun i=>(i%n,i/n))

@@ -1,0 +1,4 @@
+fun n see =>
+let g := fun (S : List Pos) => ((S ++ S.flatMap fun q => (see q).map (step q)).filter fun q => decide (q.1 < n ∧ q.2 < n)).eraseDups
+let r := fun p : Pos => Nat.repeat g (n * n) [p]
+(List.range (n * n)).foldl (fun acc i => let p : Pos := (i % n, i / n); if acc.any (·.contains p) then acc else acc ++ [(r p).filter fun q => (r q).contains p]) []

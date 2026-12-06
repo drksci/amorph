@@ -1,0 +1,4 @@
+fun s gs see => g gs see s 64 [[s]] [s]
+where g (gs : List Pos) (see : Pos → List Nat) (s : Pos) : Nat → List (List Pos) → List Pos → Option (List Pos)
+  | 0, _, _ => none
+  | n+1, f, v => match (f.find? fun q => gs.cont

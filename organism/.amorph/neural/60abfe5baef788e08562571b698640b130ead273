@@ -1,0 +1,11 @@
+fun s x see =>
+  let a := fill see none 200 [s] [s]
+  let b := fill see (some x) 200 [s] [s]
+  (a.filter fun q => q != x && !b.contains q).length
+where
+  fill (see : Amorph.Maze.Pos → List Nat) (blk : Option Amorph.Maze.Pos) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+  | 0, vis, _ => vis
+  | _+1, vis, [] => vis
+  | n+1, vis, p :: st =>
+    let nb := (see p).filterMap fun d => let q := step p d; if blk == some q || vis.contains q then none else some q
+    fill see blk n (vis ++ nb) (st ++ nb)

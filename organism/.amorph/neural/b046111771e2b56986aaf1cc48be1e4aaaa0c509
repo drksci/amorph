@@ -1,0 +1,11 @@
+fun n see => cc n see (n*n) ((List.range n).flatMap fun x => (List.range n).map fun y => (x, y))
+where
+ nb (n : Nat) (see : Pos → List Nat) (p : Pos) : List Pos := (List.range 4).filterMap fun d => let q := step p d; if (see p).contains d = true ∧ q.1 < n ∧ q.2 < n then some q else none
+ fl (n : Nat) (see : Pos → List Nat) : Nat → List Pos → List Pos → List Pos
+  | 0, _, acc => acc
+  | _+1, [], acc => acc
+  | k+1, p::st, acc => if acc.contains p then fl n see k st acc else fl n see k (nb n see p ++ st) (p::acc)
+ cc (n : Nat) (see : Pos → List Nat) : Nat → List Pos → List (List Pos)
+  | 0, _ => []
+  | _+1, [] => []
+  | k+1, c::cs => let f := fl n see (4*n*n+4) [c] []; f :: cc n see k (cs.filter fun q => !f.contains q)

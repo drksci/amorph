@@ -1,0 +1,8 @@
+fun s w => g 100 0 [(s, 0)] w
+where
+  p (v : List (Pos × Nat)) (c : Pos × Nat) : List (Pos × Nat) := if v.any (·.1 == c.1) then v else v ++ [c]
+  g : Nat → Nat → List (Pos × Nat) → (Pos → List Nat) → List (Pos × Nat)
+  | 0, _, v, _ => v
+  | f + 1, d, v, w =>
+    let c := (v.filter (·.2 == d)).foldl (fun a x => (w x.1).foldl (fun a k => p a (step x.1 k, d + 1)) a) v
+    if c.length == v.length then v else g f (d + 1) c w

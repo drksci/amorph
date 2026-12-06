@@ -1,0 +1,1 @@
+fun a b => match b with | [] => a | _ :: t => a ++ t

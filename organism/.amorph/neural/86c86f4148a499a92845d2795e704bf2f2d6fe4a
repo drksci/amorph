@@ -1,0 +1,6 @@
+fun s see => (go see 500 [s] []).filter (fun p => (see p).length == 1)
+where
+go (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → List Amorph.Maze.Pos
+| 0, _, v => v
+| _, [], v => v
+| n+1, p::q, v => if v.contains p then go see n q v else go see n (q ++ (see p).map (step p)) (p::v)

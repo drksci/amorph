@@ -1,0 +1,1 @@
+fun s see => ((Nat.rec (motive := fun _ => List (Pos × Nat) × List Pos) ([(s, 0)], [s]) (fun k a => let n := ((a.2.flatMap (fun p => (see p).map (step p))).eraseDups).filter (fun q => !(a.1.any (fun x => x.1 == q))); (a.1 ++ n.map (fun q => (q, k + 1)), n)) 40).1).foldl (fun b x => if b.2 < x.2 then x else b) (s, 0)

@@ -1,0 +1,9 @@
+fun s see => go 40 0 [s] [s] (s, 0)
+where
+  go : Nat → Nat → List Pos → List Pos → Pos × Nat → Pos × Nat
+  | 0, _, _, _, b => b
+  | f+1, d, fr, vis, b =>
+    let nx := ((fr.flatMap fun p => (see p).map (step p)).filter (fun q => !(vis.contains q))).eraseDups
+    match nx with
+    | [] => b
+    | q :: _ => go f (d+1) nx (vis ++ nx) (q, d+1)
