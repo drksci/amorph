@@ -1,0 +1,1 @@
+{"reply":"(verify \"twice\" \"twice 3 = 6\" \"def twice (n : Nat) : Nat := n + n\")","in":848,"out":571}

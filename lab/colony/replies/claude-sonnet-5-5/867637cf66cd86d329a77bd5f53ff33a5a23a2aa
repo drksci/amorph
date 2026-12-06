@@ -1,0 +1,1 @@
+{"reply":"(swap \"twice\" (hash \"twice\") '(lean \"twice : Nat → Nat\" \"twice 3 = 6\" \"twice 0 = 0\") \"fun n => n + n\")","in":1245,"out":397}
