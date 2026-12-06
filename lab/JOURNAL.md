@@ -141,3 +141,20 @@ All 26 study tasks are open at once. Selection is only what already exists: Lean
 **Conclusion.** Built as designed, with the deviations listed under "As built" in `doc/colony.md`: 41 standard food, not 40; a seed of two units; the kernel grew by 236 lines, not 135; Lean checks unpriced; a frozen arm defined by laws. Nothing is known yet about a real model, and with this little seed the top risk (nothing lands) is larger.
 
 **Next.** The pilot: `COLONY_GO=1 COLONY_PILOT=1 sh lab/colony/run.sh <scratch dir>` with the key available to `lab/neural-api.mjs`; then, if the gate passes, the three arms.
+
+---
+
+## 2026-12-06 · E9 · Colony pilot: does a minimal body, told only code, start to feed and change itself?
+
+**Hypothesis.** Pre-registered gate (`lab/colony/run.sh`): within 10 calls the grown arm lands a reply with a swap and eats one food unit; if not, env/sys gets more utterances once, still code; if it fails again the grown arm is not run.
+
+**Method.** Seed of two units (turn, view) and one sense, the raw record of the last reply. System prompt: 13 device signatures and 5 code utterances. Haiku 5.5. A first attempt ran without the key and spun (fixed: failed calls now count, three in a row stop the loop); it made no calls.
+
+**Observation.** `lab/colony/runs/pilot/`. Under a cent each.
+- Pilot 1: all 10 replies were prose ("`(_)` is still undefined here… I can't execute code… paste the rules"). Every one bounced as `unknown name: I`; the bounce was shown, and the model did not adapt.
+- Revision (the one allowed): the system file carries three earlier turns, each a state and a code reply (`(food)`, a swap that eats a made-up food, `(list (energy) (names))`), sent as conversation turns. Still no prose anywhere.
+- Pilot 2: from call 2 every reply was code and landed: `(names)` seven times, `(energy)` once, a bare `(_)` once. No swap, no `(food)`, nothing eaten.
+
+**Conclusion.** Gate failed twice; as registered, the grown arm is not run. Two findings. First, a model given no prose does not take itself to be the body; shown replies in the language as earlier turns, it speaks only code at once. Second, the seed is amnesic: each turn sees only its last outcome, so the body perceives `(names)`'s answer, says `(names)` again, and cycles. A body with no memory at all cannot begin to grow one: nothing carries an intention from one turn to the next.
+
+**Next.** Decision for the user: (a) give the seed the most primitive memory, the last few raw records instead of one (still no workspace, no kinds, nothing interpreted), and rerun the pilot; or (b) run the pre-registered fallback, the seed with today's words as an unwired library.

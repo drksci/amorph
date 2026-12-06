@@ -10,11 +10,14 @@ import { appendFileSync, readFileSync } from 'node:fs';
 const key = process.env.ANTHROPIC_API_KEY || (process.env.AMORPH_KEY_FILE && readFileSync(process.env.AMORPH_KEY_FILE, 'utf8').trim());
 if (!key) { console.error('neural-api: no key (ANTHROPIC_API_KEY or AMORPH_KEY_FILE)'); process.exit(1); }
 const prompt = readFileSync(0, 'utf8');
+const sys = process.env.AMORPH_SYSTEM_FILE ? readFileSync(process.env.AMORPH_SYSTEM_FILE, 'utf8') : 'Reply with the code the prompt asks for and nothing else: no prose, no Markdown fences.';
 const body = {
   model: process.env.AMORPH_MODEL || 'claude-haiku-5-5',
   max_tokens: Number(process.env.AMORPH_MAX_TOKENS) || 4096,
-  system: process.env.AMORPH_SYSTEM_FILE ? readFileSync(process.env.AMORPH_SYSTEM_FILE, 'utf8') : 'Reply with the code the prompt asks for and nothing else: no prose, no Markdown fences.',
-  messages: [{ role: 'user', content: prompt }],
+  system: sys.split('\n;; <\n')[0],
+  // A system file may carry earlier turns after its system text: each turn is ';; <' (what was shown) then ';; >' (what was said back), on lines of their own.
+  // They go ahead of the prompt as turns of the conversation, so a model sees replies in the language before it gives one.
+  messages: [...sys.split('\n;; <\n').slice(1).flatMap(t => { const [u, a] = t.split('\n;; >\n'); return [{ role: 'user', content: u }, { role: 'assistant', content: a.trimEnd() }]; }), { role: 'user', content: prompt }],
 };
 for (let attempt = 0; ; attempt++) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {

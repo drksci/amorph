@@ -1,0 +1,10 @@
+1	main	claude-haiku-5-5	558	276	193.8	real	(bounced (error "unknown name: That"))	5168.2	2	2	0	3907423b58c04b12bb85398939a158b05f3a6823
+2	main	claude-haiku-5-5	733	201	173.8	real	(bounced (error "unknown name: `"))	4994.4	2	2	0	e49f8b9d2443d6e27a7b533323f4153967ee8973
+3	main	claude-haiku-5-5	675	399	267	real	(bounced (error "unknown name: I"))	4727.4	2	2	0	9968adf4edde93a253b19b82a2533359f28e1a54
+4	main	claude-haiku-5-5	813	533	347.8	real	(bounced (error "unknown name: `"))	4379.6	2	2	0	a1c367fc27ce25ad74891388935bf773c964b8d9
+5	main	claude-haiku-5-5	916	325	254.1	real	(bounced (error "unknown name: I"))	4125.5	2	2	0	9915c0d1bb1bb74bf9d12000380c22e0ecafd80f
+6	main	claude-haiku-5-5	804	506	333.4	real	(bounced (error "unknown name: I"))	3792.1	2	2	0	c189f5b855d33985a5be367882fad8028edf0c27
+7	main	claude-haiku-5-5	859	331	251.4	real	(bounced (error "unknown name: I"))	3540.7	2	2	0	d6a94ebe831f1a4b9cb83ded4b17a51a69a91404
+8	main	claude-haiku-5-5	723	537	340.8	real	(bounced (error "unknown name: `"))	3199.9	2	2	0	5debd4decfeb7e02e6cca5ca358ac8328bbc4f1c
+9	main	claude-haiku-5-5	880	429	302.5	real	(bounced (error "unknown name: I"))	2897.4	2	2	0	d24d8fcb40c8b3a1a33c2047b7f00e9adfc1391f
+10	main	claude-haiku-5-5	763	330	241.3	real	(bounced (error "unknown name: `"))	2656.1	2	2	0	993cdfab51b94516080dff901debe4507de2c244

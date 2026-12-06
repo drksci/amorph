@@ -1,0 +1,10 @@
+1	main	claude-haiku-5-5	759	291	221.4	real	(bounced (error "unknown name: _"))	5447.6	2	2	0	5e6b77c5251186aa87cbe983fff9abb732fdd956
+2	main	claude-haiku-5-5	796	586	372.6	real	(landed)	5075	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+3	main	claude-haiku-5-5	849	382	275.9	real	(landed)	4799.1	2	2	0	59228e79086f41ebd96b71add739a608599d08f9
+4	main	claude-haiku-5-5	786	512	334.6	real	(landed)	4464.49	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+5	main	claude-haiku-5-5	849	382	275.9	cached	(landed)	4188.59	2	2	0	59228e79086f41ebd96b71add739a608599d08f9
+6	main	claude-haiku-5-5	788	330	243.8	real	(landed)	3944.79	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+7	main	claude-haiku-5-5	849	382	275.9	cached	(landed)	3668.89	2	2	0	59228e79086f41ebd96b71add739a608599d08f9
+8	main	claude-haiku-5-5	788	290	223.8	real	(landed)	3445.09	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5
+9	main	claude-haiku-5-5	849	382	275.9	cached	(landed)	3169.18	2	2	0	59228e79086f41ebd96b71add739a608599d08f9
+10	main	claude-haiku-5-5	788	270	213.8	real	(landed)	2955.38	2	2	0	43ff9e749e71b7a1bf1650cca0a31c028665d4b5

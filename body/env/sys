@@ -16,3 +16,19 @@
 ((fn (go) (go go (names))) (fn (self ns) (if (= (len ns) 0) (list) (cons (if (= (slice (head ns) 0 3) "sq/") (swap (head ns) (hash (head ns)) '(fn (x) (* x x))) (list)) (self self (slice ns 1))))))
 (think "sub" "haiku" (str (text "double") "(swap \"double\" " (hash "double") " (_))"))
 (list (swap "code/clock" false 'true '(list 'clock (clock))) (swap "sense/clock" false 'true (read (str "#" (address "(u code/clock true (list (quote clock) (clock)))\n")))))
+
+;; <
+()
+(_)
+;; >
+(food)
+;; <
+((said "(food)") (took landed) (value ((twice 900 (lean "twice : Nat → Nat" "twice 3 = 6" "twice 0 = 0")))) (effect) (paths (main haiku)))
+(_)
+;; >
+(swap "twice" false 'true "fun n => n + n")
+;; <
+((said "(swap \"twice\" false 'true \"fun n => n + n\")") (took (landed twice)) (value (step)) (effect (twice #3f9a2c41d07e)) (paths (main haiku)))
+(_)
+;; >
+(list (energy) (names))
