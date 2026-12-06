@@ -1,0 +1,7 @@
+fun s see => go see 40 [s] [s] 0 []
+where go (see : Amorph.Maze.Pos → List Nat) : Nat → List Amorph.Maze.Pos → List Amorph.Maze.Pos → Nat → List (Amorph.Maze.Pos × Nat) → List (Amorph.Maze.Pos × Nat)
+  | 0, _, _, _, acc => acc
+  | f+1, front, seen, d, acc =>
+    if front.isEmpty then acc else
+    let nxt := spread front seen see
+    go see f nxt (seen ++ nxt) (d+1) (acc ++ front.map (fun p => (p, d)))
