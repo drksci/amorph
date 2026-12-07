@@ -1,0 +1,6 @@
+arm	day	paid	by	seconds	thoughts	cut	think_cost	cut_cost	sh_runs	sh_cut
+hedge	d1	yes	thought	11.4	1	0	1332	0	1	0
+hedge	d2	yes	thought	5.4	1	1	1438	0	2	0
+hedge	d3	yes	thought	9.4	1	1	1656	0	3	0
+hedge	d4	yes	reflex	2.5	0	1	0	1610	1	2
+hedge	d5	yes	reflex	2.3	0	0	0	0	1	2

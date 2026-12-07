@@ -5,7 +5,7 @@
 '((think path binder code) -> step)
 '((sh command) -> (code output))
 '((u name (sh check task) script) -> holds when script, then check, exit 0 in the work tree)
-'(((read source) -> term) ((show value) -> source) (fn let if list cons head slice len split str = < + - * quote))
+'(((read source) -> term) ((show value) -> source) (fn let if par race list cons head slice len split str = < + - * quote))
 (swap "double" false '(= (double 2) 4) '(fn (x) (* x 2)))
 (swap "double" #829366d318a663ec4fd608e2d4e2ab34fc0711b7 '(fn (x) (+ x x)))
 (think "sub" "haiku" (show (at "double")))
