@@ -368,3 +368,26 @@ The other 17 mornings were bound at $0.
 - one seed;
 - the XML bounce (amorph could transform tool-call tags as the loop arm does);
 - `race` (E18) would cut the day-5 timeout wait.
+
+## E20: fairness control, time and tokens (December 2026)
+
+**Question.** Is the Rosa/courier saving amorph's, or the idea's: keep the method as memory with its own check, replay it, and keep it only if the check passes?
+
+**Arm W.** Claude Code (`claude -p`, same model and effort) plus the same reflex as a shell wrapper in `lab/bench/run.sh`. Before calling Claude Code, it replays the two latest saved `solve.sh` (newest first, 120 s each) against the day's `check.py`. Claude Code is asked to leave its method as `solve.sh`; nothing else differs from arm V.
+
+**Rosa N1-N20, seed 1:**
+
+| arm | valid | calls | cost | wall | tokens in / out |
+|---|---|---|---|---|---|
+| W, Claude Code + reflex | 20/20 | 11 | $0.106 | 196 s | 28.7k / 3.5k |
+| R, amorph + reflex | 20/20 | 17 | $0.327 | 262 s | 77.6k / 17.2k |
+| V, Claude Code | 20/20 | 74 | $0.691 | 419 s | 179.1k / 25.3k |
+| A, amorph | 20/20 | 44 | $0.911 | 428 s | 248.5k / 41.4k |
+
+W paid on days 1, 5 and 11, the same three mornings as R. It is cheaper than R because Claude Code's day-1 learning cost less than amorph's (amorph's included a bounced reply in tool-call tags).
+
+**Reading.** The idea is portable, and it carries the order of magnitude. amorph's contribution is that the reflex is a unit of its own body (`bind/again`), not a wrapper. That is a weaker claim than "amorph beats Claude Code"; it is the true one.
+
+**Tokens.** Every arm is counted the same way: uncached in + 1.25 × cache writes + 0.1 × cache reads; out as reported. amorph's counts come from `arrivals.tsv` (real rows), Claude Code's from the result event's usage. Tool: `lab/bench/tokens.mjs`. Figures: `doc/fig/tokens.svg`, `rosa-time.svg`, `courier-time.svg`.
+
+**Courier replication (seed 2), partial at commit time:** R-2 10/10 valid so far, 4 model calls (day 1 learn, then a paid relearn on day 7: the day-1 planner was too slow), V-2 9/9 valid, every day paid. Data in `lab/bench/runs/courier/{R-2,V-2}` once complete.

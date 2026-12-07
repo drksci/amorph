@@ -2,7 +2,7 @@
 
 **A code organism: the body is code, the kernel is its brain stem, the model is a device it calls. What it learns becomes body code that answers the next stimulus without thinking.**
 
-**Given a florist's daily delivery route across Manhattan, it learned the job on day 1, relearned it when it outgrew its first method, adapted when a new rule arrived on day 11, and planned the other 17 mornings with no model call: 20/20 valid routes for $0.33, against $0.69 for Claude Code on the same tasks with the same model (4.1× cheaper once the job was learned). On a plainer courier job it was 10× cheaper. On coding and planning tasks it costs about half as much as Claude Code at an equal or better pass rate, and under scarcity a body with reflexes thrives while one without starves.**
+**Given a florist's daily delivery route across Manhattan, it learned the job on day 1, relearned it when it outgrew its first method, adapted when a new rule arrived on day 11, and planned the other 17 mornings with no model call: 20/20 valid routes for $0.33, against $0.69 for Claude Code on the same tasks with the same model (4.1× cheaper once the job was learned). On a plainer courier job it was 10× cheaper. The same reflex bolted onto Claude Code as a wrapper did as well ($0.11), so the saving is the idea, method-as-checked-memory, which amorph has built in. On coding and planning tasks it costs about half as much as Claude Code at an equal or better pass rate, and under scarcity a body with reflexes thrives while one without starves.**
 
 An experiment, measured in small runs and reported as they came out, the negative ones included.
 
@@ -26,11 +26,12 @@ The job is the van's route. It must reach every customer inside their window and
 
 ![Rosa's Flowers: cumulative API cost over 20 mornings. Amorph steps up on day 1 (learns), day 5 (relearns) and day 11 (adapts to the new rule) and is flat in between; Claude Code and amorph without the reflex climb every day](doc/fig/rosa.svg)
 
-| arm | routes valid | model calls | 20 mornings | mornings 2-20 | wall time |
-|---|---|---|---|---|---|
-| **amorph + reuse reflex** | **20 / 20** | **17** | **$0.327** | **$0.161** | 262 s |
-| Claude Code (`claude -p`) | 20 / 20 | 74 turns | $0.691 | $0.665 | 419 s |
-| amorph, no reflex | 20 / 20 | 44 | $0.911 | $0.878 | 428 s |
+| arm | routes valid | model calls | 20 mornings | mornings 2-20 | wall time | tokens in / out |
+|---|---|---|---|---|---|---|
+| **amorph + reuse reflex** | **20 / 20** | **17** | **$0.327** | **$0.161** | 262 s | 77.6k / 17.2k |
+| Claude Code (`claude -p`) | 20 / 20 | 74 turns | $0.691 | $0.665 | 419 s | 179.1k / 25.3k |
+| amorph, no reflex | 20 / 20 | 44 | $0.911 | $0.878 | 428 s | 248.5k / 41.4k |
+| *control:* Claude Code + the same reflex | 20 / 20 | 11 turns | $0.106 | — | 196 s | 28.7k / 3.5k |
 
 The reflex arm's whole cost fell on three mornings:
 - **Day 1, $0.166: it learns.** Amorph read the manifest and the checker, then wrote a general route planner as its fill. One reply came back in tool-call tags instead of amorph's own code and bounced.
@@ -38,6 +39,14 @@ The reflex arm's whole cost fell on three mornings:
 - **Day 11, $0.053: it adapts.** The reflex replayed yesterday's planner, and the new checker refused it ("exactly one lunch break is needed"). Two thoughts added the break, and the reflex resumed.
 
 On the other 17 mornings the reflex planned the route with no model call. Claude Code paid every morning, about $0.035 a day. Once the job was learned, amorph was 4.1× cheaper; over all twenty mornings, 2.1×.
+
+**Is it amorph, or the idea? (the fairness control).** The saving comes from one idea: keep each method that worked as memory that carries its own check, replay it on the next stimulus, and keep the answer only if the check passes. To test whether that idea needs amorph, the same reflex was bolted onto Claude Code as a shell wrapper (arm W in `lab/bench/run.sh`). Each morning it first replays the two latest `solve.sh` scripts Claude Code left behind against the new `check.py`, and only calls Claude Code if both fail. Same tasks, same model, same effort, same token formula.
+
+It paid on the same three mornings as amorph (day 1 learn, day 5 too slow, day 11 new rule) and was free on the other 17: **$0.106 for all twenty mornings, 6.5× cheaper than plain Claude Code** and cheaper than amorph's $0.327, because Claude Code's day-1 learning was cheaper than amorph's. So the honest reading is: the idea is portable, and it is the idea that buys the order of magnitude. amorph's part is that the reflex is built in, a ten-line unit of its own body code that it can read, test and rewrite, rather than a wrapper someone has to think of. Tokens are counted the same way for every arm: uncached input + 1.25 × cache writes + 0.1 × cache reads, from the API usage each arm reported.
+
+![Rosa's Flowers: cumulative wall time over 20 mornings](doc/fig/rosa-time.svg)
+
+![Tokens in and out per arm, Rosa's Flowers and the courier](doc/fig/tokens.svg)
 
 One seed. The trace is [`lab/bench/traces/rosa.html`](lab/bench/traces/rosa.html), and the data is in `lab/bench/runs/rosa/`.
 
@@ -54,6 +63,10 @@ Every morning a courier gets a new manifest: 12 to 63 stops, each with a deliver
 | **amorph + reuse reflex** | **20 / 20** | **4** | **$0.060** | **77 s** |
 | amorph, no reflex | 20 / 20 | 30 | $0.622 | 389 s |
 | Claude Code (`claude -p`) | 20 / 20 | 67 turns | $0.626 | 521 s |
+
+Tokens: amorph + reflex 14.6k (10.7k in, 3.9k out); amorph, no reflex 206k; Claude Code 179k. A second seed is running and is reported in `lab/JOURNAL.md` (E20).
+
+![Courier: cumulative wall time over 20 mornings](doc/fig/courier-time.svg)
 
 What happened:
 - **Day 1:** amorph read the manifest and the checker, and wrote a general route planner as its fill (3 thoughts, $0.039): a depth-first search over stops, tightest window first, with pruning, the lunch break, and the km cap.

@@ -1,0 +1,59 @@
+diff --git a/route.txt b/route.txt
+new file mode 100644
+index 0000000..faac81a
+--- /dev/null
++++ b/route.txt
+@@ -0,0 +1,12 @@
++S01
++S12
++S02
++S11
++S04
++S06
++S05
++S08
++S03
++S07
++S09
++S10
+diff --git a/solve.py b/solve.py
+new file mode 100644
+index 0000000..a229ea4
+--- /dev/null
++++ b/solve.py
+@@ -0,0 +1,27 @@
++import json,sys
++m=json.load(open('manifest.json'));S=m['stops'];n=len(S)
++t=lambda s:int(s[:2])*60+int(s[3:])
++d=lambda a,b:abs(a[0]-b[0])+abs(a[1]-b[1])
++P=[(s['x_km'],s['y_km']) for s in S];O=(0,0)
++best=[None]
++sys.setrecursionlimit(10000)
++seen={}
++def go(pos,time,km,vis,path):
++    if best[0]:return
++    if vis==(1<<n)-1:
++        if km+d(P[pos],O)<=m['max_km']+1e-9:best[0]=path
++        return
++    k=(pos,vis)
++    if seen.get(k,1e9)<=time:return
++    seen[k]=time
++    for i in range(n):
++        if vis>>i&1:continue
++        dk=d(P[pos],P[i]);a=time+4*dk
++        a=max(a,t(S[i]['open']))
++        if a>t(S[i]['close'])+1e-9:continue
++        if km+dk+d(P[i],O)>m['max_km']:continue
++        go(i,a+5,km+dk,vis|1<<i,path+[i])
++# start: pos index n = origin
++P.append(O)
++go(n,480,0,0,[])
++open('route.txt','w').write('\n'.join(S[i]['id'] for i in best[0])+'\n') if best[0] else print('none')
+diff --git a/solve.sh b/solve.sh
+new file mode 100644
+index 0000000..39f1d9a
+--- /dev/null
++++ b/solve.sh
+@@ -0,0 +1,2 @@
++#!/bin/sh
++python3 solve.py && python3 check.py 2>&1

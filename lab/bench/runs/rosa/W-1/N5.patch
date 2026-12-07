@@ -1,0 +1,100 @@
+diff --git a/route.txt b/route.txt
+index 093f90e..827c001 100644
+--- a/route.txt
++++ b/route.txt
+@@ -1,21 +1,24 @@
+-S04
+-S05
+ S11
+-S20
+-S12
+-S14
+-S21
+ S15
+ S03
+-S08
+-S09
+ S16
+-S02
++S10
++S23
+ S19
++S04
++S05
++S06
++S22
++S24
++S01
+ S07
+ S13
++S14
++S09
+ S17
+ S18
+-S10
+-S01
+-S06
++S21
++S08
++S20
++S02
++S12
+diff --git a/solve.py b/solve.py
+index a229ea4..1066d10 100644
+--- a/solve.py
++++ b/solve.py
+@@ -1,27 +1,31 @@
+ import json,sys
+-m=json.load(open('manifest.json'));S=m['stops'];n=len(S)
+-t=lambda s:int(s[:2])*60+int(s[3:])
+-d=lambda a,b:abs(a[0]-b[0])+abs(a[1]-b[1])
+-P=[(s['x_km'],s['y_km']) for s in S];O=(0,0)
+-best=[None]
+ sys.setrecursionlimit(10000)
+-seen={}
+-def go(pos,time,km,vis,path):
++m=json.load(open('manifest.json'));S=m['stops'];n=len(S)
++hm=lambda t:int(t[:2])*60+int(t[3:]);t10=lambda v:round(v*10)
++X=[t10(s['x_km']) for s in S];Y=[t10(s['y_km']) for s in S]
++op=[hm(s['open']) for s in S];cl=[hm(s['close']) for s in S]
++cap=t10(m['max_km']);D=lambda i,j:abs(X[i]-X[j])+abs(Y[i]-Y[j])
++X.append(0);Y.append(0);O=n
++seen=set();best=[None];cnt=[0]
++def go(p,t,km,vis,path):
+     if best[0]:return
+     if vis==(1<<n)-1:
+-        if km+d(P[pos],O)<=m['max_km']+1e-9:best[0]=path
++        if km+D(p,O)<=cap:best[0]=path
+         return
+-    k=(pos,vis)
+-    if seen.get(k,1e9)<=time:return
+-    seen[k]=time
++    key=(p,vis,t//5,km//10)
++    if key in seen:return
++    seen.add(key)
++    c=[]
+     for i in range(n):
+         if vis>>i&1:continue
+-        dk=d(P[pos],P[i]);a=time+4*dk
+-        a=max(a,t(S[i]['open']))
+-        if a>t(S[i]['close'])+1e-9:continue
+-        if km+dk+d(P[i],O)>m['max_km']:continue
+-        go(i,a+5,km+dk,vis|1<<i,path+[i])
+-# start: pos index n = origin
+-P.append(O)
+-go(n,480,0,0,[])
+-open('route.txt','w').write('\n'.join(S[i]['id'] for i in best[0])+'\n') if best[0] else print('none')
++        l=D(p,i);a=max(t+(l*4+5)//10,op[i])
++        if a>cl[i] or km+l+D(i,O)>cap:continue
++        c.append((cl[i],i,l,a))
++    # any unvisited stop already unreachable -> prune
++    for i in range(n):
++        if not vis>>i&1 and max(t+(D(p,i)*4+5)//10,op[i])>cl[i]:return
++    c.sort()
++    for _,i,l,a in c:go(i,a+5,km+l,vis|1<<i,path+[i])
++go(O,480,0,0,[])
++if best[0]:open('route.txt','w').write('\n'.join(S[i]['id'] for i in best[0])+'\n')
++else:print('none')
+diff --git a/solve.sh b/solve.sh
+old mode 100644
+new mode 100755
