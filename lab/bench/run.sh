@@ -43,7 +43,8 @@ for id in $ids; do
   A|S|H)
     priced="$priced ($id 30000)"; [ "$arm" != H ] || case "$priced" in *habit*) ;; *) priced="(habit 120000)$priced";; esac; node "$here/want.mjs" "$id" "$tasks/$id/check" "$tasks/$id/task.txt" > "$w/want/$id.am"
     printf "(u proc/price/want true '(%s))\n" "$priced" > "$w/proc/price/want.am"
-    printf '{"energy": %s, "calls": 25, "hungry": 25, "opus": 0, "spend": %s}\n' "${BENCH_ENERGY:-1000000}" $((300000 * n)) > "$w/.amorph/limits.json"
+    hg=25; [ "$arm" != H ] || hg=5   # H: a habit that cannot be filled stops after 5 thoughts with nothing paid
+    printf '{"energy": %s, "calls": 25, "hungry": %s, "opus": 0, "spend": %s}\n' "${BENCH_ENERGY:-1000000}" "$hg" $((300000 * n)) > "$w/.amorph/limits.json"
     a0=$(wc -l < "$w/.amorph/arrivals.tsv" 2> /dev/null || echo 0); l0=$(wc -l < "$w/.amorph/ledger.tsv" 2> /dev/null || echo 0)
     (cd "$w" && BENCH_WANT=want/$id BENCH_REF=$tasks/$id/ref.sh timeout 600 ./amorph live) 2>> "$w/live.err" || echo "bench: $id ended with an error" >&2
     th=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '($7 == "real" || $7 == "cached") && $2 != "dream" {t++} END {print t + 0}')   # waking thoughts; sleeps and binders are counted apart
