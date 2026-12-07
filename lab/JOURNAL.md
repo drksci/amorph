@@ -251,3 +251,26 @@ Each a few cents, Sonnet 5.5 unless noted; `lab/life/runs/pilot/3` to `9`. One c
 **Emergence test (v3,** `lab/life/runs/seasons/v3`**).** Hypothesis: when thought is dear and the world is mostly repeats, a body without a binder starves unless it writes one (rewrites tick); a body with one thrives. 8 rounds (5-8 repeats only), thought priced at 20 times its cost in energy (`SEASON_PRICE=20`), endowment 1,000,000. A first attempt (v3a, not kept) was confounded: the spend cap counted scaled energy and a 400,000 endowment let three runs starve before round 1 paid.
 Observation. A: all three emptied the field (47 of 47), 4-6 thoughts, none in rounds 5-8, energy grew to 1.58-1.88M; real $0.031-0.046. B: one thought a round throughout; B1 starved in round 5 (23 paid), B3 in round 8 (41), B2 finished with 36k energy left (47); real $0.10-0.12. No B body wrote a binder or touched tick.
 Conclusion. Under pressure the binder is the difference between thriving and starving, at a third of the real cost. Binding is not discovered unaided at this scale: a thought that re-solves the repeats is always within reach, and nothing in view suggests that tick is the body's to rewrite. Emergence would need tick (and the binder slot) to be perceived; open question whether showing it is an instinct or a hint.
+
+## E14: tools (doc/tools.md, spec by Fable) and the first benchmark against Claude Code
+
+**Change.** One hand: `dev/sh`, the prim `(sh cmd) -> (code output)` in a throwaway copy of the work tree, and the contract `(sh check task)`: it holds when the fill script and then the check exit 0. A bounce carries the check's output. `etc/sys` names both (26 terms). `lab/bench/`: 12 small Python tasks, each with a visible check, a hidden check and a reference: S1-S4 unrelated, and F1-F8 one family (add a unit converter), where F6 needs another file. Three arms:
+- A is amorph: one body per family, the seed tick, `sense/hunger`, no binder.
+- L is a plain loop, the same model with one fenced-sh tool.
+- V is `claude -p` with its tools and a NOTES.md option.
+
+All three use Sonnet, the same task text and the same cap. C0 ($0, stand-ins) checks the plumbing.
+
+**Observation C1** (S2, F1; `lab/bench/results/*-1.tsv`): all passed. $: A 0.015 and 0.017, L 0.026 and 0.037, V 0.022 and 0.019.
+
+**Observation C2** (12 tasks, seed 2; `lab/bench/results/*-2.tsv`, about $0.73):
+
+| arm | hidden pass | $ total | thoughts or turns | F3-F8 $ |
+|---|---|---|---|---|
+| A | 11 | 0.126 | 20 | 0.055 |
+| L | 12 | 0.356 | 62 | 0.199 |
+| V | 11 | 0.244 | 67 | 0.141 |
+
+A paid F2-F8 in one thought each ($0.005-0.008), except F6 (3 thoughts: the check caught the copied layout). L and V stayed flat at 5-8 turns ($0.022-0.045) a task. S3 failed the hidden check in A and in V: both read PAGE_SIZE at import, and the hidden test changes it at run time.
+
+**Conclusion.** On this set amorph is cheaper than vanilla Claude Code (by about half overall, and 2.6 times on F3-F8), at equal success, with a falling family curve. The saving is in-context reuse: the body's log holds how F1 was done, and one thought writes the next. It is not binding: no family task was paid without a thought, since a verbatim impl cannot fit a new converter. That needs a parameterised binder (a skill that reads the name and factor from the task), which no body wrote. n = 1: replicate before claiming. Next: C3 (3 seeds), and sleep, to see whether a body writes that binder.
