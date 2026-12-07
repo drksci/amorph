@@ -1,0 +1,6 @@
+think	-21070	claude-sonnet-5-5	main
+sh	-5.1499999999999995	python3 - <<'E'
+nodes	-0.256	main	main
+land	0	main	main
+pay	30000	D12	main
+touch	0	want/D12

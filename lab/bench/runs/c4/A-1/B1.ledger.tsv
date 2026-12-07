@@ -1,0 +1,7 @@
+endow	1000000	seed
+think	-3904	claude-sonnet-5-5	main
+sh	-1.7999999999999998	printf 'move A C\n' > plan.txt
+nodes	-0.079	main	main
+land	0	main	main
+pay	30000	B1	main
+touch	0	want/B1

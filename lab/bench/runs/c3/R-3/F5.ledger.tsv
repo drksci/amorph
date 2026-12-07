@@ -1,0 +1,11 @@
+sh	-3.9	{
+sh	-4.65	{
+bind	0	bind/again	bind/again/want/F5
+nodes	-0.001	bind/again/want/F5	bind/again/want/F5
+land	0	bind/again/want/F5	bind/again/want/F5
+think	-5582	claude-sonnet-5-5	main
+sh	-3.3000000000000003	cat >> convert/converters.py <<'EOF'
+nodes	-0.259	main	main
+land	0	main	main
+pay	30000	F5	main
+touch	0	want/F5

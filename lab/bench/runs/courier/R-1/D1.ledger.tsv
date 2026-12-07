@@ -1,0 +1,17 @@
+endow	1000000	seed
+bind	0	bind/again	bind/again/want/D1
+nodes	-0.001	bind/again/want/D1	bind/again/want/D1
+land	0	bind/again/want/D1	bind/again/want/D1
+think	-1190	claude-sonnet-5-5	main
+sh	-1	ls; cat manifest.json; cat check.py
+nodes	-0.002	main	main
+land	0	main	main
+think	-22462	claude-sonnet-5-5	main
+nodes	0	main	main
+touch	0	want/D1
+think	-15044	claude-sonnet-5-5	main
+sh	-3.9	python3 - <<'EOF'
+nodes	-0.124	main	main
+land	0	main	main
+pay	30000	D1	main
+touch	0	want/D1

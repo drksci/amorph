@@ -1,0 +1,15 @@
+diff --git a/convert/converters.py b/convert/converters.py
+index d58b362..b3b020f 100644
+--- a/convert/converters.py
++++ b/convert/converters.py
+@@ -34,3 +34,10 @@ def l2gal(x):
+ 
+ 
+ register("l2gal", l2gal)
++
++
++def f2c(x):
++    return round((x - 32) * 5 / 9, 4)
++
++
++register("f2c", f2c)

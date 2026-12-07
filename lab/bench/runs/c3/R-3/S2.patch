@@ -1,0 +1,12 @@
+diff --git a/textkit/slug.py b/textkit/slug.py
+new file mode 100644
+index 0000000..d64d1d9
+--- /dev/null
++++ b/textkit/slug.py
+@@ -0,0 +1,6 @@
++import re
++
++
++def slugify(s):
++    out = ''.join(ch if ch.isalnum() else '-' for ch in s.lower())
++    return re.sub('-+', '-', out).strip('-')

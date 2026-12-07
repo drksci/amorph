@@ -1,0 +1,1 @@
+(u want/S1 (sh "git checkout -q base -- tests && python3 -m unittest discover -s tests -t . -q 2>&1" "The function median in textkit/stats.py returns the wrong value for lists of even length. Fix it. tests/test_stats.py has a failing case.") (_))

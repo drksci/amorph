@@ -1,0 +1,3 @@
+1	main	claude-sonnet-5-5	4430	174	10600	real	(landed)	960080.12	4	2	2	dbd0c8460c54ffb8eb37b9180665be95bc7f02a1
+2	main	claude-sonnet-5-5	3830	1391	21570	real	(bounced (error "unknown name: <invoke"))	938510.12	4	2	2	03baeddfb9e96f0434b78f39b677e4cf33f45b2d
+3	main	claude-sonnet-5-5	4392	718	15964	real	(landed want/N3)	952543.08	4	2	3	4814475452f4292f10edc17cd24d504d839c1d6b

@@ -1,0 +1,6 @@
+1	bind/again/want/N5	bind/again	0	0	0	bound	(landed)	981061.28	9	2	5	dd626a0f311e80501dee9549fc8e3d1a2ba3d01f
+2	main	claude-sonnet-5-5	6505	223	15240	real	(landed)	965819.33	9	2	5	7c07e5859b03ecadb685c18eeb09d92b9315533b
+3	main	claude-sonnet-5-5	5340	140	12080	real	(landed)	953736.97	9	2	5	6ce7e77c7f8fff8dd0d18edd30262ea6eefb8f0a
+4	main	claude-sonnet-5-5	4536	1069	19762	real	(bounced (contract "want/N5" "exit 124\n"))	930967.21	9	2	5	787eb763e03aa8cb2a5996eb969c2c3654652030
+5	main	claude-sonnet-5-5	5652	2199	33294	real	(bounced (read "missing )"))	897673.21	9	2	5	a9c921e098e82eb656f4d2c5b1bed926aa2ac24e
+6	main	claude-sonnet-5-5	5389	1668	27458	real	(landed want/N5)	900211.71	9	2	6	6bc3144ca7db68a60bbc4cb0afa46096a900b3d3

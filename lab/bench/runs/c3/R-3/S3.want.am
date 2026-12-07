@@ -1,0 +1,1 @@
+(u want/S3 (sh "git checkout -q base -- tests && python3 -m unittest discover -s tests -t . -q 2>&1" "Pages hold 50 items, and the page size belongs in shop/config.py. Set PAGE_SIZE there to 50 and make paginate in shop/paging.py use it.") (_))

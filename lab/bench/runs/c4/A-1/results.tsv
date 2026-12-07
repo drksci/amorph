@@ -1,0 +1,6 @@
+arm	seed	id	hidden	paid	thoughts	cost	sh_cost	wall	sleep	bound
+A	1	B1	PASS	yes	1	3904	1.8	5	0	0
+A	1	B2	PASS	yes	1	4904	2.45	6	0	0
+A	1	B3	PASS	yes	1	6120	2.95	7	0	0
+A	1	B4	PASS	yes	1	7310	2.7	8	0	0
+A	1	B5	PASS	yes	1	10638	2.75	9	0	0

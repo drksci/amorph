@@ -1,0 +1,6 @@
+think	-13080	claude-sonnet-5-5	main
+sh	-2.9499999999999997	printf 'move E table\nmove N table\nmove L table\nmove F C\n
+nodes	-0.343	main	main
+land	0	main	main
+pay	30000	B7	main
+touch	0	want/B7

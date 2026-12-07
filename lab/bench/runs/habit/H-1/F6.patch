@@ -1,0 +1,15 @@
+diff --git a/convert/speed.py b/convert/speed.py
+index dde0328..b56d1ac 100644
+--- a/convert/speed.py
++++ b/convert/speed.py
+@@ -6,3 +6,10 @@ def mph2kph(x):
+ 
+ 
+ register("mph2kph", mph2kph)
++
++
++def kph2mps(x):
++    return round(x / 3.6, 4)
++
++
++register("kph2mps", kph2mps)

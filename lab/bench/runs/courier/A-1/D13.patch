@@ -1,0 +1,81 @@
+diff --git a/route.txt b/route.txt
+index b20ef7d..00e7474 100644
+--- a/route.txt
++++ b/route.txt
+@@ -1,40 +1,43 @@
+-S20
+ S30
+-S09
+-S22
+-S04
+-S12
+-S38
+-S31
+-S06
++S23
++S02
++S08
++S34
+ S11
+-S26
++S33
++S21
++S38
++S10
++S17
++S01
++S39
++S09
+ S37
+-S08
+-S27
+-S24
+-S32
+-S25
+-S05
++S13
+ S35
++S05
++S24
++S42
+ S18
+-S01
++S32
+ S07
+-S03
+-S36
+-S10
+-BREAK
+-S17
+-S29
++S22
++S06
++S31
+ S14
+-S39
+-S19
+-S16
++BREAK
++S03
+ S28
++S26
++S40
+ S15
+-S34
+-S21
+-S23
+-S33
+-S13
+-S02
+\ No newline at end of file
++S16
++S36
++S41
++S19
++S12
++S27
++S29
++S04
++S20
++S25
+\ No newline at end of file

@@ -1,0 +1,15 @@
+diff --git a/convert/converters.py b/convert/converters.py
+index c14c0af..7ce8bb6 100644
+--- a/convert/converters.py
++++ b/convert/converters.py
+@@ -13,3 +13,10 @@ def c2f(x):
+ 
+ 
+ register("c2f", c2f)
++
++
++def km2mi(x):
++    return round(x * 0.621371, 4)
++
++
++register("km2mi", km2mi)

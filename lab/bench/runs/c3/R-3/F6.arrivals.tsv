@@ -1,0 +1,6 @@
+1	bind/again/want/F6	bind/again	0	0	0	bound	(landed)	1107583.19	9	2	5	dd626a0f311e80501dee9549fc8e3d1a2ba3d01f
+2	main	claude-sonnet-5-5	1815	119	4820	real	(bounced (contract "want/F6" "exit 1\n======================================================================\nFAIL: test_speed_converters_live_in_speed (tests.test_layout.T.test_speed_converters_live_in_speed)\n----------------------------------------------------------------------\nTraceback (most r	1102758.46	9	2	5	6b8f4881c9c5cb7a10d2de4b01897caa0247b0d3
+3	main	claude-sonnet-5-5	2244	216	6648	real	(bounced (error "unknown name: <invoke"))	1096110.46	9	2	5	548fc603750ab9a5c06284840ba23c64c774541a
+4	main	claude-sonnet-5-5	2091	158	5762	real	(landed)	1090347.5	9	2	5	48f52ca61eda6b0d20f7db0eeaa23f9b814204e6
+5	main	claude-sonnet-5-5	2493	238	7366	real	(bounced (error "unknown name: <invoke"))	1082981.5	9	2	5	745458b644eca0b2514bbb8e709e54ac897d6073
+6	main	claude-sonnet-5-5	2392	119	5974	real	(landed want/F6)	1107003.47	9	2	6	3395ac9f1aa8fa4daeef59d68ca815aca0f4f34d

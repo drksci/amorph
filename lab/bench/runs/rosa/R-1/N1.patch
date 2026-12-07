@@ -1,0 +1,43 @@
+diff --git a/route.txt b/route.txt
+new file mode 100644
+index 0000000..f8a42b1
+--- /dev/null
++++ b/route.txt
+@@ -0,0 +1,12 @@
++S12
++S02
++S01
++S11
++S04
++S06
++S05
++S08
++S03
++S07
++S09
++S10
+diff --git a/solve.py b/solve.py
+new file mode 100644
+index 0000000..3bf3795
+--- /dev/null
++++ b/solve.py
+@@ -0,0 +1,19 @@
++import json
++m=json.load(open('manifest.json'));S=m['stops']
++hm=lambda t:int(t[:2])*60+int(t[3:])
++r=lambda v:round(v*10)
++P=[(r(s['x_km']),r(s['y_km']),hm(s['open']),hm(s['close']),s['id']) for s in S]
++cap=r(m['max_km']);n=len(P)
++def go(t,x,y,d,used,path):
++    if len(path)==n:
++        return path if d+abs(x)+abs(y)<=cap else None
++    for i,p in enumerate(P):
++        if used>>i&1: continue
++        l=abs(p[0]-x)+abs(p[1]-y)
++        nt=max(t+(l*4+5)//10,p[2])
++        if nt>p[3] or d+l+abs(p[0])+abs(p[1])>cap: continue
++        q=go(nt+5,p[0],p[1],d+l,used|1<<i,path+[p[4]])
++        if q: return q
++    return None
++res=go(480,0,0,0,0,[])
++open('route.txt','w').write(chr(10).join(res or [])+chr(10))

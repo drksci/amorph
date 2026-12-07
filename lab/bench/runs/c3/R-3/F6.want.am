@@ -1,0 +1,1 @@
+(u want/F6 (sh "git checkout -q base -- tests && python3 -m unittest discover -s tests -t . -q 2>&1" "Add the converter \"kph2mps\" (kilometres per hour to metres per second) to the convert registry, like the existing ones. Results are rounded to 4 decimal places. Cases: convert(\"kph2mps\", 36) == 10.0, convert(\"kph2mps\", 18) == 5.0.") (_))

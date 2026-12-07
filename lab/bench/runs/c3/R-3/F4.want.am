@@ -1,0 +1,1 @@
+(u want/F4 (sh "git checkout -q base -- tests && python3 -m unittest discover -s tests -t . -q 2>&1" "Add the converter \"f2c\" (degrees Fahrenheit to degrees Celsius) to the convert registry, like the existing ones. Results are rounded to 4 decimal places. Cases: convert(\"f2c\", 212) == 100.0, convert(\"f2c\", 32) == 0.0.") (_))

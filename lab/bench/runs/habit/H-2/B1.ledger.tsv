@@ -1,0 +1,7 @@
+endow	1000000	seed
+think	-6406	claude-sonnet-5-5	main
+sh	-1.7999999999999998	echo 'move A C' > plan.txt
+nodes	-0.14100000000000001	main	main
+land	0	main	main
+pay	30000	B1	main
+touch	0	want/B1

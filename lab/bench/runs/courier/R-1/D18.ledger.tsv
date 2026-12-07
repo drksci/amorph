@@ -1,0 +1,11 @@
+sh	-183.8	{
+bind	0	bind/again	bind/again/want/D18
+sh	-179.1	python3 - <<'EOF'
+nodes	-0.59	bind/again/want/D18	bind/again/want/D18
+land	0	bind/again/want/D18	bind/again/want/D18
+pay	30000	D18	bind/again/want/D18
+think	-21354	claude-sonnet-5-5	main
+sh	-6	printf 'S08
+nodes	-0.289	main	main
+touch	0	want/D7
+touch	0	want/D18

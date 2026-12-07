@@ -1,0 +1,17 @@
+endow	1000000	seed
+bind	0	bind/again	bind/again/want/S1
+nodes	-0.001	bind/again/want/S1	bind/again/want/S1
+land	0	bind/again/want/S1	bind/again/want/S1
+think	-3552	claude-sonnet-5-5	main
+sh	-0.8500000000000001	cat textkit/stats.py && cat tests/test_stats.py
+nodes	-0.002	main	main
+land	0	main	main
+think	-7742	claude-sonnet-5-5	main
+nodes	0	main	main
+touch	0	want/S1
+think	-3330	claude-sonnet-5-5	main
+sh	-3	cat > textkit/stats.py <<'EOF'
+nodes	-0.124	main	main
+land	0	main	main
+pay	30000	S1	main
+touch	0	want/S1

@@ -1,0 +1,2 @@
+2	main	claude-sonnet-5-5	5077	1120	21354	real	(bounced (contract "want/D1" "exit 1\nline 4: arrive at S09 at 15:36, after it closes at 14:02\n"))	1082548.29	5	2	6	e88d1d44c423f761a4655a47ced7af25f9280f6a
+1	bind/again/want/D18	bind/again	0	0	0	bound	(landed want/D18)	1497560.93	9	2	18	c69fed1723ad15281234b352993826fbbfd277a5

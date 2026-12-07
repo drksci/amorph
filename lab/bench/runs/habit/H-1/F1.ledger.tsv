@@ -1,0 +1,34 @@
+endow	1000000	seed
+think	-4770	claude-sonnet-5-5	main
+sh	-1.4000000000000001	git status | head -5; ls; grep -rn "mi\|registry" --include=
+nodes	-0.002	main	main
+land	0	main	main
+think	-2974	claude-sonnet-5-5	main
+nodes	-0.001	main	main
+land	0	main	main
+think	-2824	claude-sonnet-5-5	main
+nodes	-0.001	main	main
+land	0	main	main
+think	-3064	claude-sonnet-5-5	main
+nodes	-0.001	main	main
+land	0	main	main
+think	-2004	claude-sonnet-5-5	main
+nodes	-0.001	main	main
+land	0	main	main
+think	-2064	claude-sonnet-5-5	main
+nodes	-0.001	main	main
+land	0	main	main
+think	-3376	claude-sonnet-5-5	main
+sh	-1.6	git ls-files && grep -rn 'convert' --include=*.py . | head -
+nodes	-0.002	main	main
+land	0	main	main
+think	-5192	claude-sonnet-5-5	main
+sh	-1.3	cat convert/registry.py convert/converters.py convert/speed.
+nodes	-0.002	main	main
+land	0	main	main
+think	-9954	claude-sonnet-5-5	main
+sh	-3.5000000000000004	cat >> convert/converters.py <<'EOF'
+nodes	-0.17500000000000002	main	main
+land	0	main	main
+pay	30000	F1	main
+touch	0	want/F1

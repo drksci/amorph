@@ -1,0 +1,24 @@
+think	-19736	claude-sonnet-5-5	main
+nodes	0	main	main
+touch	0	want/N15
+think	-14130	claude-sonnet-5-5	main
+nodes	-0.001	main	main
+land	0	main	main
+think	-27618	claude-sonnet-5-5	main
+sh	-3.5999999999999996	python3 - <<'E'
+nodes	-0.295	main	main
+touch	0	want/N15
+think	-31390	claude-sonnet-5-5	main
+sh	-3.3000000000000003	python3 - <<'E'
+nodes	-0.295	main	main
+touch	0	want/N15
+think	-23210	claude-sonnet-5-5	main
+sh	-1.5	sed -n 1,200p check.py
+nodes	-0.002	main	main
+land	0	main	main
+think	-35016	claude-sonnet-5-5	main
+sh	-3.5999999999999996	python3 - <<'E'
+nodes	-0.295	main	main
+land	0	main	main
+pay	30000	N15	main
+touch	0	want/N15

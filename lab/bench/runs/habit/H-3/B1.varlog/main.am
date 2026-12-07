@@ -1,0 +1,1 @@
+((said "(swap \"want/B1\" #863a1ef39f34e1a782b8c9e3d15187df7440d8a1 \"printf 'move A C\\\\n' > plan.txt\")") (took landed) (value ((swap "want/B1" #863a1ef39f34e1a782b8c9e3d15187df7440d8a1 "printf 'move A C\\n' > plan.txt"))) (effect (want/B1 #d63ff2dad551d159986b56ed2a24c9cf7aa80aac)) (paths) (energy 1025466))

@@ -1,0 +1,15 @@
+diff --git a/convert/converters.py b/convert/converters.py
+index f481d3e..d58b362 100644
+--- a/convert/converters.py
++++ b/convert/converters.py
+@@ -27,3 +27,10 @@ def kg2lb(x):
+ 
+ 
+ register("kg2lb", kg2lb)
++
++
++def l2gal(x):
++    return round(x * 0.264172, 4)
++
++
++register("l2gal", l2gal)

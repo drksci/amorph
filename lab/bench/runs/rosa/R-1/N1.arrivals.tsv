@@ -1,0 +1,11 @@
+1	bind/again/want/N1	bind/again	0	0	0	bound	(landed)	1000000	9	2	0	dd626a0f311e80501dee9549fc8e3d1a2ba3d01f
+2	main	claude-sonnet-5-5	543	10	1186	real	(landed)	998814	9	2	0	968339d72bea599baa38f32508c2c2c39a9d2140
+3	main	claude-sonnet-5-5	929	71	2568	real	(landed)	996244.9	9	2	0	ee2e2c2a10fd3a57fcfadf6ab267387949226df9
+4	main	claude-sonnet-5-5	2765	123	6760	real	(landed)	989483.64	9	2	0	42748e3df1d042def8e4b1a38c21a1c932c2b885
+6	main	claude-sonnet-5-5	3743	1771	25196	real	(bounced (read "unexpected )"))	961783.34	10	2	0	6a150d09e73f7b90751922e610c1db49d15c7746
+7	main	claude-sonnet-5-5	4699	907	18468	real	(landed)	943310.99	10	2	0	98cb287d96c5bf719cb48537b614b4cec4d5bc43
+5	main	claude-sonnet-5-5	4082	1337	21534	real	(landed)	967947.49	9	2	0	d4aa6bb92dbe7ff4c8d2962a7acfbde5ad6cdd1d
+8	main	claude-sonnet-5-5	5258	955	20066	real	(bounced (error "unknown name: <invoke"))	923244.99	10	2	0	1d8c9a3a16aa6f656cc1b3b1e42c60785100aa91
+9	main	claude-sonnet-5-5	5476	752	18472	real	(landed want/N1)	934768.49	10	2	1	cd33e5126fb4ade87873d88b1482c4fe130ce32a
+6	main	claude-sonnet-5-5	4241	2302	31502	real	(bounced (error "unknown name: <invoke"))	936445.49	9	2	0	0694e7760901215c1b4385fe7a20e6eb0e191c6b
+7	main	claude-sonnet-5-5	5590	891	20090	real	(landed want/N1)	946352.1	9	2	1	7b13125de4fcbe2b13385d5ba3adbd9369fcafe3

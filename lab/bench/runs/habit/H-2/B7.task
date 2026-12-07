@@ -1,0 +1,6 @@
+Blocks world with 15 blocks. Stacks are listed bottom to top.
+Initial: [J I] [F L N E] [G H A] [K D M] [O] [B] [C]
+Goal: [B] [C F] [E H A D] [L J] [G] [I K M] [N] [O]
+(also in instance.json). Write a plan to plan.txt, one move per line, "move X Y" where Y is a block or "table". Only a clear block (nothing on it) may move, and only onto a clear block or the table. The plan must end exactly in the goal stacks.
+
+The check: python3 check.py 2>&1

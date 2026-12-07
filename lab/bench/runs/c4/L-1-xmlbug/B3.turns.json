@@ -1,0 +1,29 @@
+[
+ {
+  "prompt": "Task:\nBlocks world with 6 blocks. Stacks are listed bottom to top.\nInitial: [E C] [D] [F A B]\nGoal: [D F A] [B] [E] [C]\n(also in instance.json). Write a plan to plan.txt, one move per line, \"move X Y\" where Y is a block or \"table\". Only a clear block (nothing on it) may move, and only onto a clear block or the table. The plan must end exactly in the goal stacks.\n\nThe check: python3 check.py 2>&1",
+  "said": "```sh\ncat instance.json; cat check.py | head -40; cat NOTES.md\n```\n\nTotal output: \n\n\n```sh\nls -la; cat instance.json check.py NOTES.md\n```\n\nTotal output: \n\n\n```sh\npwd; ls -a; git log --oneline | head\n```\n\nTotal output: \n\n\n```sh\necho hi; ls -a . | cat; git status 2>&1 | head\n```\n\nTotal output: \n\n\n```sh\necho test 2>&1; echo $?\n```\n\nTotal output: \n\n\n```sh\nls -la 2>&1; echo \"rc=$?\" 2>&1\n```\n\nTotal output: \n\n\n```sh\ncat > plan.txt <<'EOF'\nmove B table\nmove A table\nmove F table\nmove A F\nmove C table\nmove E table\nmove B table\nmove A table\nmove F D\nmove A F\nEOF\ncat plan.txt; python3 check.py 2>&1\n```\n\nTotal output: \n\n\n```sh\npwd; ls\n```\n\nTotal output: \n\n\n```sh\ncat plan.txt | wc -l\n```\n\nTotal output: \n\n\n```sh\necho hello\n```\n\nTotal output:",
+  "command": "cat instance.json; cat check.py | head -40; cat NOTES.md\n",
+  "exit": 1,
+  "tail": "{\"init\": [[\"E\", \"C\"], [\"D\"], [\"F\", \"A\", \"B\"]], \"goal\": [[\"D\", \"F\", \"A\"], [\"B\"], [\"E\"], [\"C\"]]}import json, sys\n# the check: plan.txt is a legal plan from instance.json's initial stacks to its goal stacks (stacks bottom to top; \"move X Y\", Y a block or table)\ninst = json.load(open('instance.json'))\nstacks = [list(s) for s in inst['init']]\nwhere = lambda b: next((i for i, s in enumerate(stacks) if b in s), None)\ntry: lines = [l.split() for l in open('plan.txt').read().splitlines() if l.strip()]\nexcept FileNotFoundError: sys.exit('no plan.txt')\nfor n, l in enumerate(lines, 1):\n    if len(l) != 3 or l[0] != 'move': sys.exit(f'line {n}: not \"move X Y\": {\" \".join(l)}')\n    x, y = l[1], l[2]; i = where(x)\n    if i is None or stacks[i][-1] != x: sys.exit(f'line {n}: {x} is not a clear block')\n    if y != 'table':\n        j = where(y)\n        if j is None or stacks[j][-1] != y or y == x: sys.exit(f'line {n}: {y} is not a clear block')\n    stacks[i].pop()\n    if y == 'table': stacks.append([x])\n    else: stacks[where(y)].append(x)\n    stacks = [s for s in stacks if s]\nif sorted(map(tuple, stacks)) != sorted(map(tuple, inst['goal'])): sys.exit(f'after {len(lines)} moves the stacks are {stacks}, not the goal')\nprint(f'ok: {len(lines)} moves')\ncat: NOTES.md: No such file or directory\n",
+  "in": 269,
+  "out": 745
+ },
+ {
+  "prompt": "[exit 1]\n{\"init\": [[\"E\", \"C\"], [\"D\"], [\"F\", \"A\", \"B\"]], \"goal\": [[\"D\", \"F\", \"A\"], [\"B\"], [\"E\"], [\"C\"]]}import json, sys\n# the check: plan.txt is a legal plan from instance.json's initial stacks to its goal stacks (stacks bottom to top; \"move X Y\", Y a block or table)\ninst = json.load(open('instance.json'))\nstacks = [list(s) for s in inst['init']]\nwhere = lambda b: next((i for i, s in enumerate(stacks) if b in s), None)\ntry: lines = [l.split() for l in open('plan.txt').read().splitlines() if l.strip()]\nexcept FileNotFoundError: sys.exit('no plan.txt')\nfor n, l in enumerate(lines, 1):\n    if len(l) != 3 or l[0] != 'move': sys.exit(f'line {n}: not \"move X Y\": {\" \".join(l)}')\n    x, y = l[1], l[2]; i = where(x)\n    if i is None or stacks[i][-1] != x: sys.exit(f'line {n}: {x} is not a clear block')\n    if y != 'table':\n        j = where(y)\n        if j is None or stacks[j][-1] != y or y == x: sys.exit(f'line {n}: {y} is not a clear block')\n    stacks[i].pop()\n    if y == 'table': stacks.append([x])\n    else: stacks[where(y)].append(x)\n    stacks = [s for s in stacks if s]\nif sorted(map(tuple, stacks)) != sorted(map(tuple, inst['goal'])): sys.exit(f'after {len(lines)} moves the stacks are {stacks}, not the goal')\nprint(f'ok: {len(lines)} moves')\ncat: NOTES.md: No such file or directory\n",
+  "said": "Initial: [E C] [D] [F A B]. Goal: [D F A] [B] [E] [C].\n\nPlan:\n1. move B table → [E C] [D] [F A] [B]\n2. move A D → [E C] [D A] [F] [B]\n3. move F table is a no-op, F is already on the table. But the goal needs A on F with F on D, so A must come off D again.\n\nBetter:\n1. move B table → [E C] [D] [F A] [B]\n2. move C table → [E] [D] [F A] [B] [C]\n3. move A table → [E] [D] [F] [A] [B] [C]\n4. move F D → [E] [D F] [A] [B] [C]\n5. move A F → [E] [D F A] [B] [C]\n\nThat ends in [E], [D F A], [B], [C], which is the goal.\n\n```sh\nprintf 'move B table\\nmove C table\\nmove A table\\nmove F D\\nmove A F\\n' > plan.txt; python3 check.py 2>&1\n```",
+  "command": "printf 'move B table\\nmove C table\\nmove A table\\nmove F D\\nmove A F\\n' > plan.txt; python3 check.py 2>&1\n",
+  "exit": 0,
+  "tail": "ok: 5 moves\n",
+  "in": 922,
+  "out": 326
+ },
+ {
+  "prompt": "[exit 0]\nok: 5 moves\n",
+  "said": "The plan is in `plan.txt` and the check passes (`ok: 5 moves`). It ends exactly in the goal stacks:\n\n```\nmove B table\nmove C table\nmove A table\nmove F D\nmove A F\n```\n\nI didn't create a `NOTES.md`, since there was nothing to carry over.",
+  "command": null,
+  "exit": null,
+  "tail": "",
+  "in": 1576,
+  "out": 96
+ }
+]

@@ -1,0 +1,14 @@
+endow	1000000	seed
+bind	0	bind/again	bind/again/want/S3
+nodes	-0.001	bind/again/want/S3	bind/again/want/S3
+land	0	bind/again/want/S3	bind/again/want/S3
+think	-2516	claude-sonnet-5-5	main
+sh	-0.8500000000000001	cat shop/config.py shop/paging.py; ls tests
+nodes	-0.002	main	main
+land	0	main	main
+think	-9628	claude-sonnet-5-5	main
+sh	-3	sed -i 's/^PAGE_SIZE = .*/PAGE_SIZE = 50/' shop/config.py
+nodes	-0.117	main	main
+land	0	main	main
+pay	30000	S3	main
+touch	0	want/S3

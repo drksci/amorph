@@ -1,0 +1,24 @@
+sh	-4.75	{
+sh	-4.75	{
+bind	0	bind/again	bind/again/want/F6
+nodes	-0.001	bind/again/want/F6	bind/again/want/F6
+land	0	bind/again/want/F6	bind/again/want/F6
+think	-4820	claude-sonnet-5-5	main
+sh	-4.45	cat >> convert/converters.py <<'EOF'
+nodes	-0.28600000000000003	main	main
+touch	0	want/F6
+think	-6648	claude-sonnet-5-5	main
+nodes	0	main	main
+think	-5762	claude-sonnet-5-5	main
+sh	-0.95	ls convert tests; echo ---; cat convert/speed.py; echo ---; 
+nodes	-0.002	main	main
+land	0	main	main
+think	-7366	claude-sonnet-5-5	main
+nodes	0	main	main
+touch	0	want/F6
+think	-5974	claude-sonnet-5-5	main
+sh	-3.75	cat >> convert/speed.py <<'EOF'
+nodes	-0.28600000000000003	main	main
+land	0	main	main
+pay	30000	F6	main
+touch	0	want/F6

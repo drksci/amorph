@@ -1,0 +1,10 @@
+think	-15032	claude-sonnet-5-5	main
+sh	-1.25	ls; head -c 1500 manifest.json; cat check.py | head -60
+nodes	-0.002	main	main
+land	0	main	main
+think	-22976	claude-sonnet-5-5	main
+sh	-3.9	python3 - <<'E'
+nodes	-0.191	main	main
+land	0	main	main
+pay	30000	D7	main
+touch	0	want/D7

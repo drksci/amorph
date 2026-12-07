@@ -1,0 +1,13 @@
+endow	1000000	seed
+bind	0	bind/again	bind/again/want/S2
+nodes	-0.001	bind/again/want/S2	bind/again/want/S2
+land	0	bind/again/want/S2	bind/again/want/S2
+think	-7438	claude-sonnet-5-5	main
+nodes	0	main	main
+touch	0	want/S2
+think	-7954	claude-sonnet-5-5	main
+sh	-4.8	mkdir -p textkit
+nodes	-0.117	main	main
+land	0	main	main
+pay	30000	S2	main
+touch	0	want/S2

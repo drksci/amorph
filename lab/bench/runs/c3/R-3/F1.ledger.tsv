@@ -1,0 +1,20 @@
+endow	1000000	seed
+bind	0	bind/again	bind/again/want/F1
+nodes	-0.001	bind/again/want/F1	bind/again/want/F1
+land	0	bind/again/want/F1	bind/again/want/F1
+think	-1792	claude-sonnet-5-5	main
+nodes	0	main	main
+think	-1168	claude-sonnet-5-5	main
+sh	-0.7000000000000001	grep -rn "convert" --include=*.py . | head -30
+nodes	-0.002	main	main
+land	0	main	main
+think	-3120	claude-sonnet-5-5	main
+sh	-1.35	ls convert tests; cat convert/registry.py convert/converters
+nodes	-0.002	main	main
+land	0	main	main
+think	-8368	claude-sonnet-5-5	main
+sh	-5.55	cat >> convert/converters.py <<'EOF'
+nodes	-0.131	main	main
+land	0	main	main
+pay	30000	F1	main
+touch	0	want/F1

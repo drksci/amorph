@@ -1,0 +1,15 @@
+diff --git a/convert/converters.py b/convert/converters.py
+index 274eb69..85026a0 100644
+--- a/convert/converters.py
++++ b/convert/converters.py
+@@ -48,3 +48,10 @@ def cm2in(x):
+ 
+ 
+ register("cm2in", cm2in)
++
++
++def oz2g(x):
++    return round(x * 28.3495, 4)
++
++
++register("oz2g", oz2g)

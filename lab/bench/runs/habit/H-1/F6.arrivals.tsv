@@ -1,0 +1,3 @@
+1	main	claude-sonnet-5-5	2198	349	7886	real	(bounced (contract "want/F6" "exit 1\n======================================================================\nFAIL: test_speed_converters_live_in_speed (tests.test_layout.T.test_speed_converters_live_in_speed)\n----------------------------------------------------------------------\nTraceback (most r	1073723.82	4	2	5	6b8f4881c9c5cb7a10d2de4b01897caa0247b0d3
+2	main	claude-sonnet-5-5	2506	206	7072	real	(landed)	1066649.97	4	2	5	448fc8e2d6de509695b61bc70b4b29a5ec6068e2
+3	main	claude-sonnet-5-5	2627	288	8134	real	(landed want/F6)	1088512.1	4	2	6	3395ac9f1aa8fa4daeef59d68ca815aca0f4f34d

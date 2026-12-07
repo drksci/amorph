@@ -1,0 +1,19 @@
+endow	1000000	seed
+think	-2976	claude-sonnet-5-5	main
+nodes	-0.002	main	main
+land	0	main	main
+touch	0	want/N1
+think	-2614	claude-sonnet-5-5	main
+sh	-1.7500000000000002	ls -la; cat manifest.json; cat check.py
+nodes	-0.002	main	main
+land	0	main	main
+think	-7236	claude-sonnet-5-5	main
+sh	-2.15	python3 -c "import json;m=json.load(open('manifest.json'));p
+nodes	-0.002	main	main
+land	0	main	main
+think	-20058	claude-sonnet-5-5	main
+sh	-2	printf 'S12
+nodes	-0.093	main	main
+land	0	main	main
+pay	30000	N1	main
+touch	0	want/N1

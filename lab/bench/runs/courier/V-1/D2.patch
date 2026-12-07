@@ -1,0 +1,26 @@
+diff --git a/route.txt b/route.txt
+index 86aee19..4f78582 100644
+--- a/route.txt
++++ b/route.txt
+@@ -1,12 +1,15 @@
+-S08
+ S05
++S08
++S06
++S12
++S01
++S02
+ S03
+ S09
++S14
++S13
+ S11
+-S02
+-S12
++S10
++S15
+ S04
+ S07
+-S01
+-S06
+-S10

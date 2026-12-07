@@ -1,0 +1,13 @@
+diff --git a/textkit/stats.py b/textkit/stats.py
+index 153ad71..8995a9c 100644
+--- a/textkit/stats.py
++++ b/textkit/stats.py
+@@ -1,4 +1,7 @@
+ def median(xs):
+     """Median of a non-empty list of numbers."""
+     s = sorted(xs)
+-    return s[len(s) // 2]
++    n = len(s)
++    if n % 2:
++        return s[n // 2]
++    return (s[n // 2 - 1] + s[n // 2]) / 2

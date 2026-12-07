@@ -1,0 +1,10 @@
+think	-8010	claude-sonnet-5-5	main
+sh	-1.05	ls; cat manifest.json
+nodes	-0.002	main	main
+land	0	main	main
+think	-14596	claude-sonnet-5-5	main
+sh	-10.95	python3 - <<'E'
+nodes	-0.113	main	main
+land	0	main	main
+pay	30000	D2	main
+touch	0	want/D2

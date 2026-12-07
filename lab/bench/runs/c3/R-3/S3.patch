@@ -1,0 +1,21 @@
+diff --git a/shop/config.py b/shop/config.py
+index 194498a..03929cf 100644
+--- a/shop/config.py
++++ b/shop/config.py
+@@ -1 +1 @@
+-PAGE_SIZE = 20
++PAGE_SIZE = 50
+diff --git a/shop/paging.py b/shop/paging.py
+index 64c141d..4680be1 100644
+--- a/shop/paging.py
++++ b/shop/paging.py
+@@ -1,4 +1,7 @@
++from shop.config import PAGE_SIZE
++
++
+ def paginate(items, page):
+     """The items on a 1-based page."""
+-    start = (page - 1) * 20
+-    return list(items[start:start + 20])
++    start = (page - 1) * PAGE_SIZE
++    return list(items[start:start + PAGE_SIZE])

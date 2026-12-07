@@ -1,0 +1,6 @@
+think	-7952	claude-sonnet-5-5	main
+sh	-3.5000000000000004	cat >> convert/converters.py <<'EOF'
+nodes	-0.203	main	main
+land	0	main	main
+pay	30000	F2	main
+touch	0	want/F2

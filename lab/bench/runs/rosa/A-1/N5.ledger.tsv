@@ -1,0 +1,13 @@
+think	-13214	claude-sonnet-5-5	main
+sh	-3.05	python3 -c "import json;m=json.load(open('manifest.json'));p
+nodes	-0.002	main	main
+land	0	main	main
+think	-19840	claude-sonnet-5-5	main
+nodes	0	main	main
+touch	0	want/N5
+think	-20832	claude-sonnet-5-5	main
+sh	-3.3000000000000003	python3 - <<'E'
+nodes	-0.165	main	main
+land	0	main	main
+pay	30000	N5	main
+touch	0	want/N5

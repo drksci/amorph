@@ -1,0 +1,6 @@
+think	-6302	claude-sonnet-5-5	main
+sh	-4	printf 'move B table
+nodes	-0.20400000000000001	main	main
+land	0	main	main
+pay	30000	B3	main
+touch	0	want/B3

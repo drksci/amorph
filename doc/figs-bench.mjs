@@ -1,7 +1,8 @@
 // doc/figs-bench: draws doc/fig/bench.svg and doc/fig/seasons.svg from committed results. `node doc/figs-bench.mjs`. Reads, writes, calls nothing.
 // bench.svg: lab/bench/results/{A,V,L}-{3,4,5}.tsv (C3, converters + small tasks) and lab/bench/runs/c4/{A,V,L}-1/results.tsv (C4, blocksworld).
 // seasons.svg: lab/life/runs/seasons/v3/{A,B}{1,2,3}.tsv, energy at the end of each round, thought priced 20x.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { count } from '../lab/bench/tokens.mjs'
 const root = new URL('..', import.meta.url).pathname
 const tsv = p => { const [h, ...r] = readFileSync(root + p, 'utf8').trim().split('\n').map(l => l.split('\t')); return r.map(x => Object.fromEntries(h.map((k, i) => [k, x[i]]))) }
 const F = 'system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif'
@@ -59,15 +60,16 @@ o.push(`<text class="s" x="${x0 + w + 44}" y="182">one thought per round;</text>
 writeFileSync(root + 'doc/fig/seasons.svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${css}${o.join('')}</svg>\n`)
 
 // courier.svg: lab/bench/runs/courier/{R,A,V}-1/results.tsv, cumulative cost by day; days paid by the reflex (bound) marked; the rule change at day 11
-function daysFig(dir, out, title, sub, rule) {
-  const arms = [['R', 'amorph with its reuse reflex', '#257de0'], ['A', 'amorph without the reflex', '#7fb2ec'], ['V', 'Claude Code (claude -p)', '#e76624']]
+function daysFig(dir, out, title, sub, rule, metric = 'cost') {
+  const arms = [['R', 'amorph with its reuse reflex', '#257de0'], ['A', 'amorph without the reflex', '#7fb2ec'], ['V', 'Claude Code (claude -p)', '#e76624'], ['W', 'Claude Code + the same reflex', '#f2a679']]
   const runs = arms.map(([a]) => { try { return tsv(`${dir}/${a}-1/results.tsv`) } catch { return [] } })
   const W = 1040, H = 420, x0 = 80, y0 = 340, w = 560, h = 270, N = 20
-  const cum = runs.map(r => { let s = 0; return r.map(x => (s += +x.cost / 1e6)) })
+  const val = x => metric === 'wall' ? +x.wall : +x.cost / 1e6, unit = v => metric === 'wall' ? (max >= 180 ? (v / 60).toFixed(1) + ' min' : v.toFixed(0) + ' s') : '$' + v.toFixed(2)
+  const cum = runs.map(r => { let s = 0; return r.map(x => (s += val(x))) })
   const max = Math.max(0.01, ...cum.flat()) * 1.1, X = d => x0 + w * d / N, Y = v => y0 - h * v / max, o = []
   o.push(`<text class="t" x="20" y="26">${title}</text>`)
   o.push(`<text class="s" x="20" y="46">${sub}</text>`)
-  for (let k = 0; k <= 4; k++) { const v = max * k / 4; o.push(`<line class="gr" x1="${x0}" x2="${x0 + w}" y1="${Y(v)}" y2="${Y(v)}"/><text class="s" x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end">$${v.toFixed(2)}</text>`) }
+  for (let k = 0; k <= 4; k++) { const v = max * k / 4; o.push(`<line class="gr" x1="${x0}" x2="${x0 + w}" y1="${Y(v)}" y2="${Y(v)}"/><text class="s" x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end">${unit(v)}</text>`) }
   for (let d = 0; d <= N; d += 5) o.push(`<text class="s" x="${X(d)}" y="${y0 + 18}" text-anchor="middle">${d}</text>`)
   o.push(`<text class="s" x="${x0 + w / 2}" y="${y0 + 36}" text-anchor="middle">day</text><line class="ax" x1="${x0}" x2="${x0 + w}" y1="${y0}" y2="${y0}"/>`)
   o.push(`<line x1="${X(10)}" x2="${X(10)}" y1="${y0}" y2="${y0 - h}" stroke="#e5484d" stroke-dasharray="4 4"/><text class="s" x="${X(10) + 6}" y="${y0 - h + 12}">${rule}</text>`)
@@ -77,12 +79,36 @@ function daysFig(dir, out, title, sub, rule) {
     o.push(`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${pts.map(([d, v]) => `${X(d)},${Y(v)}`).join(' ')}"/>`)
     r.forEach((x, d) => { if (+x.bound > 0 && +x.thoughts === 0) o.push(`<circle cx="${X(d + 1)}" cy="${Y(cum[i][d])}" r="3.5" fill="${c}"/>`); if (x.hidden !== 'PASS') o.push(`<text x="${X(d + 1)}" y="${Y(cum[i][d]) - 6}" text-anchor="middle" font-size="12" fill="#e5484d">✕</text>`) })
     const pass = r.filter(x => x.hidden === 'PASS').length, free = r.filter(x => +x.bound > 0 && +x.thoughts === 0).length
-    const ly = 90 + i * 62
+    const ly = 90 + i * 58
     o.push(`<rect x="${x0 + w + 30}" y="${ly}" width="14" height="4" fill="${c}"/><text class="l" x="${x0 + w + 50}" y="${ly + 6}">${label}</text>`)
-    o.push(`<text class="s" x="${x0 + w + 50}" y="${ly + 22}">$${cum[i].at(-1).toFixed(3)} for ${r.length} days, ${pass} routes valid</text>`)
-    if (a === 'R') o.push(`<text class="s" x="${x0 + w + 50}" y="${ly + 36}">dots: ${free} days planned by the reflex, no model call</text>`)
+    o.push(`<text class="s" x="${x0 + w + 50}" y="${ly + 22}">${metric === 'wall' ? unit(cum[i].at(-1)) + ' wall time' : '$' + cum[i].at(-1).toFixed(3)} for ${r.length} days, ${pass} routes valid</text>`)
+    if (a === 'R' || a === 'W') o.push(`<text class="s" x="${x0 + w + 50}" y="${ly + 36}">dots: ${free} days by the reflex, no model call</text>`)
   })
   writeFileSync(root + out, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${css}${o.join('')}</svg>\n`)
 }
 daysFig('lab/bench/runs/courier', 'doc/fig/courier.svg', "A courier's day, 20 mornings: cumulative API cost of planning each day's route", '12 to 63 stops with delivery windows and a km cap; from day 11 a lunch break is required. Same model, same effort, same checker.', 'lunch break required from day 11')
 try { daysFig('lab/bench/runs/rosa', 'doc/fig/rosa.svg', "Rosa's Flowers, 20 mornings in Manhattan: cumulative API cost of planning the van's route", 'Real Manhattan places on the street grid, 12 to 63 deliveries a day with windows and a km cap. Day 11: a new rule, the checker changes. Same model, effort, checker.', 'day 11: Sam needs a lunch break (new rule)') } catch (e) { console.error('rosa: ' + e.message) }
+daysFig('lab/bench/runs/courier', 'doc/fig/courier-time.svg', "A courier's day, 20 mornings: cumulative wall time", 'Seconds from task posted to checked route, per arm: model time plus checks and replays.', 'lunch break required from day 11', 'wall')
+try { daysFig('lab/bench/runs/rosa', 'doc/fig/rosa-time.svg', "Rosa's Flowers, 20 mornings: cumulative wall time", 'Seconds from manifest posted to checked route, per arm: model time plus checks and replays.', 'day 11: new lunch-break rule', 'wall') } catch (e) { console.error('rosa-time: ' + e.message) }
+
+// tokens.svg: tokens per run (in as input-token equivalents, one formula for every arm; out), lab/bench/tokens.mjs over the day series
+{
+  const sets = [["Rosa's Flowers, 20 mornings", 'lab/bench/runs/rosa'], ["A courier's day, 20 mornings", 'lab/bench/runs/courier']]
+  const arms = [['R', 'amorph + reflex', '#257de0'], ['W', 'Claude Code + reflex', '#f2a679'], ['V', 'Claude Code', '#e76624'], ['A', 'amorph, no reflex', '#7fb2ec']]
+  const data = sets.map(([t, d]) => [t, arms.filter(([a]) => existsSync(root + `${d}/${a}-1/results.tsv`)).map(([a, l, c]) => [l, c, count(root + `${d}/${a}-1`)])])
+  const max = Math.max(...data.flatMap(([, r]) => r.map(x => x[2].total))) * 1.12
+  const W = 960, x0 = 190, w = 560, rowH = 26, o = []; let y = 64
+  o.push(`<text class="t" x="20" y="26">Tokens spent over twenty mornings: input (cache-weighted, same formula for every arm) and output</text>`)
+  for (const [t, r] of data) {
+    o.push(`<text class="b" x="20" y="${y + 4}">${t}</text>`); y += 14
+    for (const [l, c, k] of r) {
+      const wi = w * k.in / max, wo = w * k.out / max
+      o.push(`<text class="l" x="${x0 - 8}" y="${y + 15}" text-anchor="end">${l}</text><rect x="${x0}" y="${y + 3}" width="${wi}" height="16" fill="${c}"/><rect x="${x0 + wi}" y="${y + 3}" width="${wo}" height="16" fill="${c}" fill-opacity=".45"/>`)
+      o.push(`<text class="s" x="${x0 + wi + wo + 8}" y="${y + 15}">${(k.total / 1000).toFixed(1)}k  (in ${(k.in / 1000).toFixed(1)}k, out ${(k.out / 1000).toFixed(1)}k)</text>`)
+      y += rowH
+    }
+    y += 18
+  }
+  o.push(`<text class="s" x="${x0}" y="${y}">solid: input; pale: output</text>`)
+  writeFileSync(root + 'doc/fig/tokens.svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y + 16}" viewBox="0 0 ${W} ${y + 16}">${css}${o.join('')}</svg>\n`)
+}

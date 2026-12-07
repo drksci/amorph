@@ -1,0 +1,1 @@
+(u want/F8 (sh "git checkout -q base -- tests && python3 -m unittest discover -s tests -t . -q 2>&1" "Add the converter \"gal2l\" (US gallons to litres) to the convert registry, like the existing ones. Results are rounded to 4 decimal places. Cases: convert(\"gal2l\", 1) == 3.7854, convert(\"gal2l\", 2) == 7.5708.") (_))

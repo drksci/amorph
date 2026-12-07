@@ -1,0 +1,6 @@
+1	main	claude-sonnet-5-5	6893	595	19736	real	(bounced (read "unexpected )"))	778386.14	4	2	14	6a620164d9889e0b77173b71142236b18dc210f2
+2	main	claude-sonnet-5-5	7065	0	14130	real	(landed)	764256.13	4	2	14	-
+3	main	claude-sonnet-5-5	6014	1559	27618	real	(bounced (contract "want/N15" "exit 1\nline 22: arrive at S30 (Carl Schurz Park) at 11:27, after it closes at 11:26\n"))	736634.24	4	2	14	24fceb4508e0738e3977e2907edd5f8f0b78e47e
+4	main	claude-sonnet-5-5	6005	1938	31390	real	(bounced (contract "want/N15" "exit 1\nline 22: arrive at S30 (Carl Schurz Park) at 11:27, after it closes at 11:26\n"))	705240.64	4	2	14	3529a419012b1f0602486bacd099ad6d62858fed
+5	main	claude-sonnet-5-5	6020	1117	23210	real	(landed)	682029.14	4	2	14	db078808f2aeee15e8e442edfdffe8a2bca5c4b8
+6	main	claude-sonnet-5-5	5278	2446	35016	real	(landed want/N15)	677009.25	4	2	15	433f8addca095834217909df2770ca6e7674c18f

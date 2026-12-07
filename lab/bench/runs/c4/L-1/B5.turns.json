@@ -1,0 +1,29 @@
+[
+ {
+  "prompt": "Task:\nBlocks world with 10 blocks. Stacks are listed bottom to top.\nInitial: [F G A C] [H] [D] [J I B] [E]\nGoal: [B] [J E D] [C G A I] [H F]\n(also in instance.json). Write a plan to plan.txt, one move per line, \"move X Y\" where Y is a block or \"table\". Only a clear block (nothing on it) may move, and only onto a clear block or the table. The plan must end exactly in the goal stacks.\n\nThe check: python3 check.py 2>&1",
+  "said": "```sh\ncat instance.json; cat check.py | head -50; ls; cat NOTES.md\n```\n...",
+  "command": "cat instance.json; cat check.py | head -50; ls; cat NOTES.md\n",
+  "exit": 1,
+  "tail": "{\"init\": [[\"F\", \"G\", \"A\", \"C\"], [\"H\"], [\"D\"], [\"J\", \"I\", \"B\"], [\"E\"]], \"goal\": [[\"B\"], [\"J\", \"E\", \"D\"], [\"C\", \"G\", \"A\", \"I\"], [\"H\", \"F\"]]}import json, sys\n# the check: plan.txt is a legal plan from instance.json's initial stacks to its goal stacks (stacks bottom to top; \"move X Y\", Y a block or table)\ninst = json.load(open('instance.json'))\nstacks = [list(s) for s in inst['init']]\nwhere = lambda b: next((i for i, s in enumerate(stacks) if b in s), None)\ntry: lines = [l.split() for l in open('plan.txt').read().splitlines() if l.strip()]\nexcept FileNotFoundError: sys.exit('no plan.txt')\nfor n, l in enumerate(lines, 1):\n    if len(l) != 3 or l[0] != 'move': sys.exit(f'line {n}: not \"move X Y\": {\" \".join(l)}')\n    x, y = l[1], l[2]; i = where(x)\n    if i is None or stacks[i][-1] != x: sys.exit(f'line {n}: {x} is not a clear block')\n    if y != 'table':\n        j = where(y)\n        if j is None or stacks[j][-1] != y or y == x: sys.exit(f'line {n}: {y} is not a clear block')\n    stacks[i].pop()\n    if y == 'table': stacks.append([x])\n    else: stacks[where(y)].append(x)\n    stacks = [s for s in stacks if s]\nif sorted(map(tuple, stacks)) != sorted(map(tuple, inst['goal'])): sys.exit(f'after {len(lines)} moves the stacks are {stacks}, not the goal')\nprint(f'ok: {len(lines)} moves')\ncheck.py\ninstance.json\nplan.txt\ncat: NOTES.md: No such file or directory\n",
+  "in": 281,
+  "out": 76
+ },
+ {
+  "prompt": "[exit 1]\n{\"init\": [[\"F\", \"G\", \"A\", \"C\"], [\"H\"], [\"D\"], [\"J\", \"I\", \"B\"], [\"E\"]], \"goal\": [[\"B\"], [\"J\", \"E\", \"D\"], [\"C\", \"G\", \"A\", \"I\"], [\"H\", \"F\"]]}import json, sys\n# the check: plan.txt is a legal plan from instance.json's initial stacks to its goal stacks (stacks bottom to top; \"move X Y\", Y a block or table)\ninst = json.load(open('instance.json'))\nstacks = [list(s) for s in inst['init']]\nwhere = lambda b: next((i for i, s in enumerate(stacks) if b in s), None)\ntry: lines = [l.split() for l in open('plan.txt').read().splitlines() if l.strip()]\nexcept FileNotFoundError: sys.exit('no plan.txt')\nfor n, l in enumerate(lines, 1):\n    if len(l) != 3 or l[0] != 'move': sys.exit(f'line {n}: not \"move X Y\": {\" \".join(l)}')\n    x, y = l[1], l[2]; i = where(x)\n    if i is None or stacks[i][-1] != x: sys.exit(f'line {n}: {x} is not a clear block')\n    if y != 'table':\n        j = where(y)\n        if j is None or stacks[j][-1] != y or y == x: sys.exit(f'line {n}: {y} is not a clear block')\n    stacks[i].pop()\n    if y == 'table': stacks.append([x])\n    else: stacks[where(y)].append(x)\n    stacks = [s for s in stacks if s]\nif sorted(map(tuple, stacks)) != sorted(map(tuple, inst['goal'])): sys.exit(f'after {len(lines)} moves the stacks are {stacks}, not the goal')\nprint(f'ok: {len(lines)} moves')\ncheck.py\ninstance.json\nplan.txt\ncat: NOTES.md: No such file or directory\n",
+  "said": "```sh\nprintf '%s\\n' \"move B table\" \"move C table\" \"move A table\" \"move G C\" \"move A G\" \"move I A\" \"move F H\" \"move E J\" \"move D E\" > plan.txt; python3 check.py 2>&1\n```",
+  "command": "printf '%s\\n' \"move B table\" \"move C table\" \"move A table\" \"move G C\" \"move A G\" \"move I A\" \"move F H\" \"move E J\" \"move D E\" > plan.txt; python3 check.py 2>&1\n",
+  "exit": 0,
+  "tail": "ok: 9 moves\n",
+  "in": 980,
+  "out": 574
+ },
+ {
+  "prompt": "[exit 0]\nok: 9 moves\n",
+  "said": "I wrote a 9-move plan to `plan.txt`, and `python3 check.py` reports `ok: 9 moves`. I did not read the existing `plan.txt` before overwriting it.\n\nThe moves, in order:\n1. `move B table`\n2. `move C table`\n3. `move A table`\n4. `move G C`\n5. `move A G`\n6. `move I A`\n7. `move F H`\n8. `move E J`\n9. `move D E`\n\nI traced the final stacks by hand and they match the goal: `[B]`, `[J E D]`, `[C G A I]`, `[H F]`.",
+  "command": null,
+  "exit": null,
+  "tail": "",
+  "in": 1340,
+  "out": 346
+ }
+]

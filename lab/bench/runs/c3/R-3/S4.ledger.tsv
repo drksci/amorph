@@ -1,0 +1,20 @@
+endow	1000000	seed
+bind	0	bind/again	bind/again/want/S4
+nodes	-0.001	bind/again/want/S4	bind/again/want/S4
+land	0	bind/again/want/S4	bind/again/want/S4
+think	-720	claude-sonnet-5-5	main
+nodes	-0.002	main	main
+land	0	main	main
+touch	0	want/S4
+think	-2338	claude-sonnet-5-5	main
+nodes	0	main	main
+think	-1308	claude-sonnet-5-5	main
+sh	-0.8500000000000001	cat shop/orders.py; ls
+nodes	-0.002	main	main
+land	0	main	main
+think	-11060	claude-sonnet-5-5	main
+sh	-3.25	sed -i 's/tax = 0.2 if.*/tax = rate(kind)/' shop/orders.py &
+nodes	-0.131	main	main
+land	0	main	main
+pay	30000	S4	main
+touch	0	want/S4

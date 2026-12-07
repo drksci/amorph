@@ -1,0 +1,22 @@
+diff --git a/plan.txt b/plan.txt
+index dea3dd9..ab47a0e 100644
+--- a/plan.txt
++++ b/plan.txt
+@@ -1,9 +1,9 @@
+-move G table
+ move B table
+-move H table
+-move F table
+-move B F
+-move G B
+-move E H
+-move C E
+-move A C
++move C table
++move A table
++move G C
++move A G
++move I A
++move F H
++move E J
++move D E

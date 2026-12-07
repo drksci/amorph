@@ -1,0 +1,4 @@
+1	bind/again/want/D1	bind/again	0	0	0	bound	(landed)	1000000	9	2	0	dd626a0f311e80501dee9549fc8e3d1a2ba3d01f
+2	main	claude-sonnet-5-5	480	23	1190	real	(landed)	998809	9	2	0	bae4f62dc34d276beb2094e755d0738fa9b236e6
+3	main	claude-sonnet-5-5	2221	1802	22462	real	(bounced (error "unknown name: <invoke>"))	976347	9	2	0	4953d0492e922b0580f6677172d0dabc2212f23d
+4	main	claude-sonnet-5-5	2962	912	15044	real	(landed want/D1)	991298.97	9	2	1	9351345288ac1f93a23cdc7833fd09ef13051082

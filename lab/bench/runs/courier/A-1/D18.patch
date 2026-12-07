@@ -1,0 +1,107 @@
+diff --git a/route.txt b/route.txt
+index 497acac..9ed4258 100644
+--- a/route.txt
++++ b/route.txt
+@@ -1,55 +1,58 @@
+-S44
+-S50
++S55
++S48
++S07
++S40
+ S01
+ S28
+-S32
+-S51
+-S31
+-S03
+-S33
+-S53
++S54
++S47
++S37
++S24
+ S20
+-S39
+-S10
+-S35
++S26
+ S23
+-S29
+-S14
++S43
++S31
+ S13
+-S18
+-S26
+-S40
+-S19
+-S36
+-S06
+-S52
+-S45
+ S02
+-S16
+-BREAK
+-S07
++S38
++S41
++S18
++S29
++S57
+ S04
+-S15
+-S24
+-S05
+-S09
+ S25
+-S11
+-S27
+-S37
+-S30
+ S08
+-S46
+-S54
+-S38
++BREAK
++S33
++S15
++S51
+ S12
+-S42
+-S21
+-S47
+-S43
++S05
++S53
++S49
+ S34
++S09
++S10
++S35
++S14
+ S17
+-S41
+-S48
++S27
+ S22
+-S49
+\ No newline at end of file
++S45
++S39
++S16
++S19
++S03
++S06
++S11
++S36
++S50
++S21
++S42
++S52
++S46
++S32
++S44
++S56
++S30
+\ No newline at end of file

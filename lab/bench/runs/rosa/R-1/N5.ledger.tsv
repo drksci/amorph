@@ -1,0 +1,25 @@
+sh	-3009.2	{
+bind	0	bind/again	bind/again/want/N5
+nodes	-0.001	bind/again/want/N5	bind/again/want/N5
+land	0	bind/again/want/N5	bind/again/want/N5
+think	-15240	claude-sonnet-5-5	main
+sh	-1.95	cat manifest.json | python3 -c "import json,sys; m=json.load
+nodes	-0.002	main	main
+land	0	main	main
+think	-12080	claude-sonnet-5-5	main
+sh	-2.35	cat solve.py | head -50; python3 check.py 2>&1
+nodes	-0.002	main	main
+land	0	main	main
+think	-19762	claude-sonnet-5-5	main
+sh	-3007.5	python3 - <<'E'
+nodes	-0.259	main	main
+touch	0	want/N5
+think	-33294	claude-sonnet-5-5	main
+nodes	0	main	main
+touch	0	want/N5
+think	-27458	claude-sonnet-5-5	main
+sh	-3.25	python3 - <<'E'
+nodes	-0.259	main	main
+land	0	main	main
+pay	30000	N5	main
+touch	0	want/N5

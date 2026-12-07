@@ -1,0 +1,1 @@
+(u want/F1 (sh "git checkout -q base -- tests && python3 -m unittest discover -s tests -t . -q 2>&1" "Add the converter \"km2mi\" (kilometres to miles) to the convert registry, like the existing ones. Results are rounded to 4 decimal places. Cases: convert(\"km2mi\", 10) == 6.2137, convert(\"km2mi\", 0) == 0.0.") (_))

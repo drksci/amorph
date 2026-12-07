@@ -1,0 +1,1 @@
+((said "(swap \"want/B1\" #863a1ef39f34e1a782b8c9e3d15187df7440d8a1 \"echo 'move A C' > plan.txt\")") (took landed) (value ((swap "want/B1" #863a1ef39f34e1a782b8c9e3d15187df7440d8a1 "echo 'move A C' > plan.txt"))) (effect (want/B1 #7c1560f23a105641bc91e406d679c478af964743)) (paths) (energy 1023592))

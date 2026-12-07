@@ -1,0 +1,14 @@
+sh	-7.449999999999999	{
+bind	0	bind/again	bind/again/want/N11
+nodes	-0.001	bind/again/want/N11	bind/again/want/N11
+land	0	bind/again/want/N11	bind/again/want/N11
+think	-13672	claude-sonnet-5-5	main
+sh	-2.65	ls; cat check.py; head -c 600 manifest.json; cat solve.py | 
+nodes	-0.002	main	main
+land	0	main	main
+think	-39566	claude-sonnet-5-5	main
+sh	-5.1	python3 - <<'E'
+nodes	-0.421	main	main
+land	0	main	main
+pay	30000	N11	main
+touch	0	want/N11

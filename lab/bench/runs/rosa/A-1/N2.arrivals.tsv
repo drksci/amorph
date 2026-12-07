@@ -1,0 +1,3 @@
+1	main	claude-sonnet-5-5	4061	209	10212	real	(landed)	986895.4	4	2	1	dbd0c8460c54ffb8eb37b9180665be95bc7f02a1
+2	main	claude-sonnet-5-5	4521	1829	27332	real	(bounced (error "unknown name: #37d8"))	959563.4	4	2	1	b55163e182d7f45951508fb4fc1267b089f3600f
+3	main	claude-sonnet-5-5	4869	914	18878	real	(landed want/N2)	970682.27	4	2	2	ec4a7451adcd62748c25b1701db9711773e6165a
