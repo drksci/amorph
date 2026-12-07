@@ -18,14 +18,15 @@ export AMORPH_LEAN_DIR=${AMORPH_LEAN_DIR:-$org/lean}
 if [ -n "${MAZE_NEURAL:-}" ]; then echo "$MAZE_NEURAL" > "$d/.amorph/dev/think"
 else echo "node $lab/neural-api.mjs" > "$d/.amorph/dev/think"; c=${COLONY_CACHE:-$d.replies}; mkdir -p "$c"; ln -s "$(cd "$c" && pwd)" "$d/.amorph/think"; fi
 printf '{"energy": %s, "calls": %s, "hungry": 20, "opus": 0, "spend": %s}\n' "${COLONY_ENERGY:-200000}" "${COLONY_CALLS:-15}" "${COLONY_SPEND:-1000000}" > "$d/.amorph/limits.json"
+[ -z "${RECUR_PRICE:-}" ] || awk -v k="$RECUR_PRICE" '{ $(NF-1) = $(NF-1) * k; sub(/\)\)$/, "", $NF); $NF = $NF * k "))"; print }' "$d/proc/price/sonnet.am" > "$d/p.tmp" && mv "$d/p.tmp" "$d/proc/price/sonnet.am"   # RECUR_PRICE: thought (Sonnet) costs k times its price in energy
 printf 'round\tseq\tpath\tmodel\tin\tout\tcost\tcached\toutcome\tenergy\tpaid\n' > "$d/recur.tsv"
-for r in 1 2 3 4; do
+for r in $(seq 1 ${RECUR_ROUNDS:-4}); do
   cp "$here/recur/r$r/want/"*.am "$d/want/"
-  { echo "(u proc/price/want true '("; cat "$here"/recur/r[1-$r]/price; echo "))"; } > "$d/proc/price/want.am"
+  { echo "(u proc/price/want true '("; for k in $(seq 1 $r); do cat "$here/recur/r$k/price"; done; echo "))"; } > "$d/proc/price/want.am"
   n=$(cat "$d/.amorph/arrivals.tsv" 2>/dev/null | wc -l)
   (cd "$d" && ./amorph live) 2>> "$d/live.err" || echo "recur: round $r ended with an error" >&2
   tail -n +$((n + 1)) "$d/.amorph/arrivals.tsv" | awk -F'\t' -v r=$r 'BEGIN{OFS="\t"} {print r,$1,$2,$3,$4,$5,$6,$7,substr($8,1,60),$9,$12}' >> "$d/recur.tsv"
   echo "recur $arm round $r: $(tail -1 "$d/live.err")"
 done
 awk -F'\t' 'NR>1 {t[$1]++; if ($8=="real"||$8=="cached") {th[$1]++; c[$1]+=$7}; if ($8=="bound") b[$1]++; p[$1]=$11}
-  END {for (r=1;r<=4;r++) printf "round %d: %d arrivals, %d thoughts, %d binds, paid to %d, $%.4f\n", r, t[r], th[r], b[r], p[r], c[r]/1e6}' "$d/recur.tsv"
+  END {for (r=1;r<=8;r++) if (t[r]) printf "round %d: %d arrivals, %d thoughts, %d binds, paid to %d, $%.4f\n", r, t[r], th[r], b[r], p[r], c[r]/1e6}' "$d/recur.tsv"

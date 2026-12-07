@@ -1,0 +1,1 @@
+(u want/sumTo_8 (lean "sumTo_8 : Nat → Nat" "sumTo_8 11 = 66" "sumTo_8 6 = 21" "sumTo_8 16 = 136") (_))

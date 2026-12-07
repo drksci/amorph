@@ -1,0 +1,1 @@
+(u want/lcmOf_8 (lean "lcmOf_8 : Nat → Nat → Nat" "lcmOf_8 30 45 = 90" "lcmOf_8 16 24 = 48" "lcmOf_8 5 1 = 5") (_))

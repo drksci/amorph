@@ -1,0 +1,1 @@
+(u want/square_8 (lean "square_8 : Nat → Nat" "square_8 11 = 121" "square_8 6 = 36" "square_8 16 = 256") (_))

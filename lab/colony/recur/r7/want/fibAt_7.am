@@ -1,0 +1,1 @@
+(u want/fibAt_7 (lean "fibAt_7 : Nat → Nat" "fibAt_7 9 = 34" "fibAt_7 12 = 144" "fibAt_7 5 = 5") (_))
