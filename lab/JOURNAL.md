@@ -274,3 +274,13 @@ All three use Sonnet, the same task text and the same cap. C0 ($0, stand-ins) ch
 A paid F2-F8 in one thought each ($0.005-0.008), except F6 (3 thoughts: the check caught the copied layout). L and V stayed flat at 5-8 turns ($0.022-0.045) a task. S3 failed the hidden check in A and in V: both read PAGE_SIZE at import, and the hidden test changes it at run time.
 
 **Conclusion.** On this set amorph is cheaper than vanilla Claude Code (by about half overall, and 2.6 times on F3-F8), at equal success, with a falling family curve. The saving is in-context reuse: the body's log holds how F1 was done, and one thought writes the next. It is not binding: no family task was paid without a thought, since a verbatim impl cannot fit a new converter. That needs a parameterised binder (a skill that reads the name and factor from the task), which no body wrote. n = 1: replicate before claiming. Next: C3 (3 seeds), and sleep, to see whether a body writes that binder.
+
+## E15: sleep (the owner's framing; lab/bench arm S)
+
+**Hypothesis.** What does not emerge from cognition may be elicited by the biology. When the field is empty the body gets a phase with no stimulus, only a replay (its recent log, the ledger, its tick and its bind/ units), and nothing said about what to do with it. If the body consolidates, a swap it lands then stands, and a parameterised binder written asleep pays the next family tasks at zero inference.
+
+**Change.** Kernel, one rule in `launch`: an empty field ends the run unless the launch is the path `sleep`, and that path runs once since the last pay (a pay re-arms it); its replies land like any other. Body (`lab/bench/arm-s/`): `tick` (open wants go to the first `bind/` unit that has not tried them, else to a thought on `main` with the seed view; an empty field launches `(think "sleep" "sonnet" dream)`) and `dream` (last three records of `var/log/main`, the ledger, `tick`, each `bind/` unit). No binder is seeded. `run.sh S` is A plus these; `results.tsv` gains `sleep` and `bound` columns, and `thoughts` counts waking thoughts only.
+
+**C0 ($0).** The stand-in answers a sleep with `bind/conv` (`lab/bench/standin-conv.am`: name from the task text, the factor after "Multiply by" or else a line through the first two cases, speed.py for names ending ph or ps) and `()` once it holds one. F1 is paid by a thought; F2-F8 are each paid by `bind/conv` (arrival kind `bound`), 0 waking thoughts, all 8 hidden checks pass. Each task still ends in one sleep thought; that is the price of the phase, reported apart.
+
+**Not yet.** Whether a real model writes a binder when it sleeps, from the replay alone. Run: `BENCH_GO=1 sh lab/bench/run.sh S <seed>`.
