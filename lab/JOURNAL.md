@@ -390,4 +390,9 @@ W paid on days 1, 5 and 11, the same three mornings as R. It is cheaper than R b
 
 **Tokens.** Every arm is counted the same way: uncached in + 1.25 × cache writes + 0.1 × cache reads; out as reported. amorph's counts come from `arrivals.tsv` (real rows), Claude Code's from the result event's usage. Tool: `lab/bench/tokens.mjs`. Figures: `doc/fig/tokens.svg`, `rosa-time.svg`, `courier-time.svg`.
 
-**Courier replication (seed 2), partial at commit time:** R-2 10/10 valid so far, 4 model calls (day 1 learn, then a paid relearn on day 7: the day-1 planner was too slow), V-2 9/9 valid, every day paid. Data in `lab/bench/runs/courier/{R-2,V-2}` once complete.
+**Courier replication (seed 2).** R-2 20/20 valid, 15 model calls, $0.218, 346 s. It paid on day 1 (learn, $0.045), day 7 (the day-1 planner timed out at 23 stops; relearned, $0.121) and day 11 (the new break rule, $0.052), and was free on the other 17 days. V-2 (Claude Code): still running at this commit. Day 15 of V-2 failed on an API safeguard error (`reasoning_extraction`, a false positive, 2 turns, 4 s, $0.008), not on a wrong route; it is counted as a failure in results.tsv, and a rerun of that day alone is reported beside it. Data: `lab/bench/runs/courier/{R-2,V-2}`.
+
+**Housekeeping.**
+- Run data is scrubbed before it is committed (`lab/bench/scrub.py`). A Claude Code `system/init` event is cut to type, subtype, model, tools and version, because the rest listed the host's plugins, skills and paths. Absolute scratch paths become `$RUN`. Earlier commits of the same files still hold the unscrubbed init events in history; they hold no keys.
+- The figures are drawn in light and dark (`node doc/figs-all.mjs`, which splits each themed SVG into `X.svg` and `X.dark.svg` for GitHub's `<picture>`). The architecture diagrams are `doc/figs-arch.mjs`.
+- `tests/golden.sh` (GOLDEN=body) failed once on the dream check while two benchmark runs loaded the machine, and passed on the rerun: that check races a dream against waking and is timing-sensitive.

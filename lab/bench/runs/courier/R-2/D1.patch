@@ -1,0 +1,18 @@
+diff --git a/route.txt b/route.txt
+new file mode 100644
+index 0000000..d92b91a
+--- /dev/null
++++ b/route.txt
+@@ -0,0 +1,12 @@
++S08
++S05
++S03
++S09
++S02
++S12
++S11
++S04
++S07
++S01
++S06
++S10

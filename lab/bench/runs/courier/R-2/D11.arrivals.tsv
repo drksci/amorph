@@ -1,0 +1,4 @@
+1	bind/again/want/D11	bind/again	0	0	0	bound	(landed)	1123940.48	9	2	10	dd626a0f311e80501dee9549fc8e3d1a2ba3d01f
+2	main	claude-sonnet-5-5	5139	112	11398	real	(landed)	1112542.48	9	2	10	0f69466b1d1084828f97a236b4d6ceecd6d64595
+3	main	claude-sonnet-5-5	4054	284	10948	real	(landed)	1101592.78	9	2	10	74ff38e8fbe5cd726dc98ea9d528e588f2e7457b
+4	main	claude-sonnet-5-5	4864	2040	30128	real	(landed want/D11)	1101461.21	9	2	11	9cf42bcfefb9c31f9578433bc338481e69d57685

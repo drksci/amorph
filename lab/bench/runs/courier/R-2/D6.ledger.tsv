@@ -1,0 +1,7 @@
+sh	-3.8	{
+bind	0	bind/again	bind/again/want/D6
+sh	-4.8500000000000005	python3 - <<'EOF'
+nodes	-0.273	bind/again/want/D6	bind/again/want/D6
+land	0	bind/again/want/D6	bind/again/want/D6
+pay	30000	D6	bind/again/want/D6
+touch	0	want/D6

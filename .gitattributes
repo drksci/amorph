@@ -1,0 +1,7 @@
+# Run data and rendered traces are generated: GitHub collapses their diffs and leaves them out of language stats.
+lab/bench/runs/** linguist-generated=true
+lab/bench/traces/** linguist-generated=true
+lab/life/runs/** linguist-generated=true
+lab/session/runs/** linguist-generated=true
+doc/fig/*.svg linguist-generated=true
+organism/.amorph/** linguist-generated=true

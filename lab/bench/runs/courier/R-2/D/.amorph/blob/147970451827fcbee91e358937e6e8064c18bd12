@@ -1,0 +1,1 @@
+(u proc/ledger true '((energy 1000000) (spent 0) (clock 1) (calls 0) (paid ()) (touched ()) (net ((bind/again/want/D1 0)))))

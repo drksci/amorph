@@ -1,0 +1,35 @@
+1	bind/again/want/D1	bind/again	0	0	0	bound	(landed)	1000000	9	2	0	dd626a0f311e80501dee9549fc8e3d1a2ba3d01f
+2	main	claude-sonnet-5-5	1485	10	3070	real	(landed)	996930	9	2	0	bae0a420f9c4d9d05693f2d2fb7d96afec3ce8b9
+3	main	claude-sonnet-5-5	805	103	2640	real	(landed)	994289.15	9	2	0	bae4f62dc34d276beb2094e755d0738fa9b236e6
+4	main	claude-sonnet-5-5	2548	1983	24926	real	(bounced (error "unknown name: <invoke"))	969363.15	9	2	0	cc237dd5c758af6b697408abfd64726de762faba
+5	main	claude-sonnet-5-5	3456	706	13972	real	(landed want/D1)	985387.31	9	2	1	5812caf9099c0c00e8f0067c6bbd89d62a702752
+1	bind/again/want/D2	bind/again	0	0	0	bound	(landed want/D2)	1015371.55	9	2	2	931666aad0c358ff9688f15bf8cb9b8b772e32b3
+1	bind/again/want/D3	bind/again	0	0	0	bound	(landed want/D3)	1045364.46	9	2	3	9c4fab1ce9caeb0c5c0a8e50698bd7a2302b1ae1
+1	bind/again/want/D4	bind/again	0	0	0	bound	(landed want/D4)	1075029.79	9	2	4	71c52dfbcc925c0affc7ae2d455e2c666340ea9a
+1	bind/again/want/D5	bind/again	0	0	0	bound	(landed want/D5)	1101337.24	9	2	5	94d23600f546d17b28c8ef9ead6d177c05ce81cd
+1	bind/again/want/D6	bind/again	0	0	0	bound	(landed want/D6)	1131328.32	9	2	6	9cf307b89b61b35a75b8adcc3b0d652b7203a180
+1	bind/again/want/D7	bind/again	0	0	0	bound	(landed)	1128321.32	9	2	6	dd626a0f311e80501dee9549fc8e3d1a2ba3d01f
+2	main	claude-sonnet-5-5	4969	287	12808	real	(landed)	1115510.72	9	2	6	006667385779d0708c97b7a9d2399c24d6ad690d
+3	main	claude-sonnet-5-5	5537	207	13144	real	(bounced (error "unknown name: <invoke"))	1102366.72	9	2	6	063059c1cbb5647f37175ebe1b81bc68e23bce87
+4	main	claude-sonnet-5-5	5328	14	10796	real	(landed)	1091570.71	9	2	6	97e53333d7b5258e08d182683998f4deba2edfc2
+5	main	claude-sonnet-5-5	3913	1256	20386	real	(bounced (contract "want/D7" "exit 124\n"))	1068176.95	9	2	6	ca7604f76adfaa0287fc8f82e1bb99b56bdd5895
+6	main	claude-sonnet-5-5	4506	306	12072	real	(bounced (error "unknown name: <invoke"))	1056104.95	9	2	6	0345a34c8716d11a10bdd256b39e3c75a0790de6
+7	main	claude-sonnet-5-5	3176	200	8352	real	(landed)	1047751.1	9	2	6	e97e3afeed49e2d11d1e6e0b86b29c934867e043
+8	main	claude-sonnet-5-5	3284	1653	23098	real	(bounced (error "unknown name: <invoke"))	1024653.1	9	2	6	634d7c0d358dcdc557abdf8e977fddb4f26734a6
+9	main	claude-sonnet-5-5	3956	1277	20682	real	(landed want/D7)	1033966.64	9	2	7	37834fc5cf1e899e925b7634f5e6ccbaf74f0a1b
+1	bind/again/want/D8	bind/again	0	0	0	bound	(landed want/D8)	1063959.45	9	2	8	f8bbd386cb1ee1c20050e2978f8625fb0619e293
+1	bind/again/want/D9	bind/again	0	0	0	bound	(landed want/D9)	1093952.03	9	2	9	135fab6c44b777c6b01ec357e97d2b13443edece
+1	bind/again/want/D10	bind/again	0	0	0	bound	(landed want/D10)	1123944.98	9	2	10	f2e83c35651b316b1fc31270e41eb6942ced6c9d
+1	bind/again/want/D11	bind/again	0	0	0	bound	(landed)	1123940.48	9	2	10	dd626a0f311e80501dee9549fc8e3d1a2ba3d01f
+2	main	claude-sonnet-5-5	5139	112	11398	real	(landed)	1112542.48	9	2	10	0f69466b1d1084828f97a236b4d6ceecd6d64595
+3	main	claude-sonnet-5-5	4054	284	10948	real	(landed)	1101592.78	9	2	10	74ff38e8fbe5cd726dc98ea9d528e588f2e7457b
+4	main	claude-sonnet-5-5	4864	2040	30128	real	(landed want/D11)	1101461.21	9	2	11	9cf42bcfefb9c31f9578433bc338481e69d57685
+1	bind/again/want/D12	bind/again	0	0	0	bound	(landed want/D12)	1131455.01	9	2	12	d34841c545dfee053bdc36eed463fa8fb570b291
+1	bind/again/want/D13	bind/again	0	0	0	bound	(landed want/D13)	1161448.59	9	2	13	8291e09014b085fc96186680653251610121a082
+1	bind/again/want/D14	bind/again	0	0	0	bound	(landed want/D14)	1191442.28	9	2	14	e0f2497a4430455e53c9468dde210613823be62a
+1	bind/again/want/D15	bind/again	0	0	0	bound	(landed want/D15)	1221433.7	9	2	15	a9ed263004a479f00307022c530a8d9b155cb909
+1	bind/again/want/D16	bind/again	0	0	0	bound	(landed want/D16)	1251420.2	9	2	16	51a250ba1b7bebd400704dc2aec0dcc9bb1e8310
+1	bind/again/want/D17	bind/again	0	0	0	bound	(landed want/D17)	1281407.47	9	2	17	bee3420c84ba57c41fe29a135038f14f181d47b0
+1	bind/again/want/D18	bind/again	0	0	0	bound	(landed want/D18)	1311387.21	9	2	18	72fd51006d82703abdddac7aadfa3524029a1cdd
+1	bind/again/want/D19	bind/again	0	0	0	bound	(landed want/D19)	1341377.22	9	2	19	e62d13a8d83a6f38c53b81db2b53a297a4a51128
+1	bind/again/want/D20	bind/again	0	0	0	bound	(landed want/D20)	1371361.2	9	2	20	9f2e544cc40c86681c2b01c71c747c214c3bd8b9

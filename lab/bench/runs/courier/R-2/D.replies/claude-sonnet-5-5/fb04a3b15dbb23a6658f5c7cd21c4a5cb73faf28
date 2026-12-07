@@ -1,0 +1,1 @@
+{"reply":"(sh \"ls; python3 -c \\\"import json;m=json.load(open('manifest.json'));print({k:v for k,v in m.items() if k!='stops'})\\\"; cat check.py\")","in":4054,"out":284}

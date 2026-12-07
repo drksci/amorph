@@ -1,0 +1,33 @@
+sh	-3007	{
+bind	0	bind/again	bind/again/want/D7
+nodes	-0.001	bind/again/want/D7	bind/again/want/D7
+land	0	bind/again/want/D7	bind/again/want/D7
+think	-12808	claude-sonnet-5-5	main
+sh	-2.6	ls; python3 -c "import json;m=json.load(open('manifest.json'
+nodes	-0.002	main	main
+land	0	main	main
+think	-13144	claude-sonnet-5-5	main
+nodes	0	main	main
+think	-10796	claude-sonnet-5-5	main
+nodes	-0.002	main	main
+land	0	main	main
+touch	0	want/D7
+think	-20386	claude-sonnet-5-5	main
+sh	-3007.45	python3 - <<'EOF'
+nodes	-0.313	main	main
+touch	0	want/D7
+think	-12072	claude-sonnet-5-5	main
+nodes	0	main	main
+think	-8352	claude-sonnet-5-5	main
+sh	-1.8499999999999999	python3 -c "import json;m=json.load(open('manifest.json'));p
+nodes	-0.002	main	main
+land	0	main	main
+think	-23098	claude-sonnet-5-5	main
+nodes	0	main	main
+touch	0	want/D7
+think	-20682	claude-sonnet-5-5	main
+sh	-4.15	python3 - <<'EOF'
+nodes	-0.313	main	main
+land	0	main	main
+pay	30000	D7	main
+touch	0	want/D7

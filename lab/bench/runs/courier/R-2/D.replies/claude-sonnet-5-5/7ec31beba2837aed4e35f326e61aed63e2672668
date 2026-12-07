@@ -1,0 +1,1 @@
+{"reply":"<invoke name=\"sh\">\n<parameter name=\"command\">python3 -c \"\nimport json;m=json.load(open('manifest.json'))\nprint({k:v for k,v in m.items() if k!='stops'})\nfor s in m['stops']:print(s['id'],s['x'],s['y'],s['open'],s['close'])\"</parameter>\n</invoke>\n</invoke>","in":4506,"out":306}

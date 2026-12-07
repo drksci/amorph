@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+// seed: starts the kernel that sits beside it.
+process.removeAllListeners('warning');
+// body: Lean wants are checked in the organism's Lean project unless AMORPH_LEAN_DIR names another; nothing of it is copied here.
+process.env.AMORPH_LEAN_DIR ??= require('node:path').join(__dirname, '../organism/lean');
+import(require('node:url').pathToFileURL(require('node:path').join(__dirname, 'kernel.ts')).href);

@@ -1,0 +1,1 @@
+{"reply":"<invoke name=\"sh\">\n<parameter name=\"command\">python3 check.py 2>&1 | tail -3</parameter>\n</invoke>","in":5537,"out":207}
