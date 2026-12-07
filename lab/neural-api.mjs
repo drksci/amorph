@@ -4,6 +4,8 @@
 // The key comes from ANTHROPIC_API_KEY, or from the file named by AMORPH_KEY_FILE. The model is AMORPH_MODEL (default claude-haiku-5-5), the reply cap AMORPH_MAX_TOKENS (default 4096; a model that thinks first needs room for that too).
 // AMORPH_SYSTEM_FILE, if set, names a file whose text is sent as the system prompt in place of the line below (body/kernel.ts sends env/sys);
 // AMORPH_USAGE_FILE, if set, is a file the usage line is also appended to, so the body's kernel can debit the real tokens. Unset, nothing changes.
+// AMORPH_TRACE_FILE, if set, is a file one JSON line {path, model, system_len, prompt, reply} is appended to per call (path is $AMORPH_PATH; bench/trace.mjs shows them).
+// The body's kernel clears it for its own calls, which it records itself, cache hits included; arm L (bench/loop.mjs) is the caller that keeps it.
 // The kernel caches every reply under the address of its prompt, so this runs only on a miss.
 import { appendFileSync, readFileSync } from 'node:fs';
 
@@ -39,7 +41,9 @@ for (let attempt = 0; ; attempt++) {
   });
   if (r.ok) {
     const j = await r.json();
-    process.stdout.write(j.content.filter(c => c.type === 'text').map(c => c.text).join(''));
+    const text = j.content.filter(c => c.type === 'text').map(c => c.text).join('');
+    process.stdout.write(text);
+    if (process.env.AMORPH_TRACE_FILE) appendFileSync(process.env.AMORPH_TRACE_FILE, JSON.stringify({ path: process.env.AMORPH_PATH || '', model: body.model, system_len: sys.length, prompt, reply: text }) + '\n');
     const u = j.usage, w = u.cache_creation_input_tokens || 0, rd = u.cache_read_input_tokens || 0;
     const usage = `neural-api: ${body.model} in ${Math.ceil(u.input_tokens + 1.25 * w + readRate * rd)} out ${u.output_tokens} stop ${j.stop_reason} raw ${u.input_tokens} write ${w} read ${rd}`;
     console.error(usage);

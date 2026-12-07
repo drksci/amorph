@@ -731,7 +731,9 @@ async function land(value: Value): Promise<Value | null> {
 const isBinder = (m: unknown) => typeof m === 'string' && !!world[m + '.am'] && !/^(proc|dev|var\/log)\//.test(m);
 async function think(path: string, model: string, prompt: string) {
   // a binder runs when its arrival is taken, one at a time with the landings, so its trials (verify) never meet another reply's
-  if (isBinder(model)) return { reply: '', prompt, in: 0, out: 0, id: model, hit: false, bound: true, cost: 0 };
+  // trace: with AMORPH_TRACE_FILE set, every thought or binder run is appended there as a JSON line {path, model, system_len, prompt, reply, hit} (lab/bench/trace.mjs reads them)
+  const tr = process.env['AMORPH_TRACE_FILE'], note = (o: object) => tr ? appendFile(tr, JSON.stringify({ path, model, ...o }) + '\n').catch(() => {}) : undefined;
+  if (isBinder(model)) { await note({ bound: true, system_len: 0, prompt }); return { reply: '', prompt, in: 0, out: 0, id: model, hit: false, bound: true, cost: 0 }; }
   const [, id, pin, pout] = await priceOf(model), sys = await blob('etc/sys'), key = blobHash(`${id}\n${sys}\n${prompt}`);
   let rec: any = JSON.parse(await kept('think/' + id, key) ?? 'null');
   const hit = !!rec;
@@ -739,7 +741,7 @@ async function think(path: string, model: string, prompt: string) {
     const wired = process.env['AMORPH_THINK'] || ((await kept('dev', 'think')) ?? '').trim(), f = join(tmpdir(), `amorph-${process.pid}-${key}`);
     if (!wired) fail('dev/think is not connected. Put the command that answers it in .amorph/dev/think');
     await writeFile(f + '.sys', sys);
-    const reply = (await exec('sh', ['-c', wired], prompt, { AMORPH_MODEL: id, AMORPH_SYSTEM_FILE: f + '.sys', AMORPH_USAGE_FILE: f + '.use', AMORPH_PATH: path,
+    const reply = (await exec('sh', ['-c', wired], prompt, { AMORPH_MODEL: id, AMORPH_SYSTEM_FILE: f + '.sys', AMORPH_USAGE_FILE: f + '.use', AMORPH_PATH: path, AMORPH_TRACE_FILE: '',
       // body: a thought cannot cost more than the energy left: the reply is bounded by the tokens energy can pay for, so a starving body thinks
       // shorter, and feels it only as replies that are cut off
       AMORPH_MAX_TOKENS: String(Math.max(16, Math.min(Number(process.env['AMORPH_MAX_TOKENS']) || 8000, Math.floor(book.energy / pout)))) }, undefined, limits.deviceMs)
@@ -748,6 +750,7 @@ async function think(path: string, model: string, prompt: string) {
     rec = { reply, in: use ? +use[1] : Math.ceil(Buffer.byteLength(sys + prompt) / 4), out: use ? +use[2] : Math.ceil(Buffer.byteLength(reply) / 4) };
     await keep('think/' + id, key, JSON.stringify(rec));
   }
+  await note({ system_len: sys.length, prompt, reply: rec.reply, hit });
   return { ...rec, id, hit, cost: rec.in * pin + rec.out * pout };
 }
 // The live loop. turn names the paths to keep in flight; each runs async. Replies are run one at a time, in the order they

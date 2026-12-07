@@ -46,7 +46,8 @@ for id in $ids; do
     hg=25; [ "$arm" != H ] || hg=5   # H: a habit that cannot be filled stops after 5 thoughts with nothing paid
     printf '{"energy": %s, "calls": 25, "hungry": %s, "opus": 0, "spend": %s}\n' "${BENCH_ENERGY:-1000000}" "$hg" $((300000 * n)) > "$w/.amorph/limits.json"
     a0=$(wc -l < "$w/.amorph/arrivals.tsv" 2> /dev/null || echo 0); l0=$(wc -l < "$w/.amorph/ledger.tsv" 2> /dev/null || echo 0)
-    (cd "$w" && BENCH_WANT=want/$id BENCH_REF=$tasks/$id/ref.sh timeout 600 ./amorph live) 2>> "$w/live.err" || echo "bench: $id ended with an error" >&2
+    cp "$w/want/$id.am" "$out/$id.want.am"   # trace: the want as first written, the old side of its fill
+    (cd "$w" && AMORPH_TRACE_FILE=$out/$id.io.jsonl BENCH_WANT=want/$id BENCH_REF=$tasks/$id/ref.sh timeout 600 ./amorph live) 2>> "$w/live.err" || echo "bench: $id ended with an error" >&2
     th=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '($7 == "real" || $7 == "cached") && $2 != "dream" {t++} END {print t + 0}')   # waking thoughts; sleeps and binders are counted apart
     sl=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '$2 == "dream" {t++} END {print t + 0}'); bd=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '$7 == "bound" {t++} END {print t + 0}')
     co=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '{c += $6} END {print c + 0}')
@@ -55,7 +56,7 @@ for id in $ids; do
     rm -rf "$out/$id.varlog"; [ ! -d "$w/var/log" ] || cp -R "$w/var/log" "$out/$id.varlog"; echo "$g" > "$out/$id.body"
     paid=no; sed 's/.*(paid (\([^)]*\))).*/\1/' "$w/proc/ledger.am" | tr ' ' '\n' | grep -qx "$id" && paid=yes;;
   L)
-    sl=0; bd=0; r=$(BENCH_REF=$tasks/$id/ref.sh BENCH_MODEL_CMD=${BENCH_STANDIN:+"node $here/standin-loop.mjs"} node "$here/loop.mjs" "$tree" "$tt" | tail -1)
+    sl=0; bd=0; r=$(AMORPH_TRACE_FILE=$out/$id.io.jsonl BENCH_REF=$tasks/$id/ref.sh BENCH_MODEL_CMD=${BENCH_STANDIN:+"node $here/standin-loop.mjs"} node "$here/loop.mjs" "$tree" "$tt" | tail -1)
     th=$(echo "$r" | cut -f1); co=$(echo "$r" | cut -f4); sc=0; paid=-;;
   V)
     sl=0; bd=0; cmd="cd $w/tree && claude -p \"\$(cat $tt)\" --model $model --effort $AMORPH_EFFORT --output-format stream-json --verbose --tools Bash,Read,Edit,Write,Grep,Glob --allowedTools Bash,Read,Edit,Write,Grep,Glob --max-budget-usd 0.30 --append-system-prompt 'You may keep notes for later tasks in NOTES.md.'"

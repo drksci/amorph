@@ -21,9 +21,9 @@ while (calls < 25 && Date.now() - t0 < 300000) {
   const said = r.stdout.replace(/<invoke name="\w+">\s*<parameter name="command">([\s\S]*?)<\/parameter>\s*<\/invoke>/g, (_, c) => '```sh\n' + c.trim() + '\n```');
   const block = /```sh\n([\s\S]*?)```/.exec(said);
   turns.push([user, (block ? said.slice(0, block.index + block[0].length) : said).trim() || '(empty)']);
-  if (!block) { trace.push({ said: said.trim(), command: null, exit: null, tail: '', in: ti, out: to }); break; }
+  if (!block) { trace.push({ prompt: user, said: said.trim(), command: null, exit: null, tail: '', in: ti, out: to }); break; }
   const o = spawnSync('bash', ['-c', block[1]], { cwd: tree, encoding: 'utf8', timeout: 60000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
-  trace.push({ said: said.trim(), command: block[1], exit: o.status ?? 124, tail: ((o.stdout ?? '') + (o.stderr ?? '')).slice(-1500), in: ti, out: to });
+  trace.push({ prompt: user, said: said.trim(), command: block[1], exit: o.status ?? 124, tail: ((o.stdout ?? '') + (o.stderr ?? '')).slice(-1500), in: ti, out: to });
   user = `[exit ${o.status ?? 124}]\n${((o.stdout ?? '') + (o.stderr ?? '')).slice(-4000)}`;
 }
 rmSync(sysFile, { force: true });
