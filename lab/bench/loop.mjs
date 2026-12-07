@@ -15,10 +15,11 @@ while (calls < 25 && Date.now() - t0 < 300000) {
   const r = spawnSync('sh', ['-c', cmd], { input: user, encoding: 'utf8', env: { ...process.env, AMORPH_SYSTEM_FILE: sysFile, AMORPH_USAGE_FILE: use, AMORPH_PATH: 'loop' }, maxBuffer: 1 << 26 });
   calls++;
   if (r.status) { console.error('loop: model failed: ' + r.stderr.slice(-300)); break; }
-  // one command a turn, in either form the model reaches for (a fenced sh block, or an invoke tag); anything after it, such as imagined output, is cut
-  const m = /```(?:sh|bash)\n([\s\S]*?)```|<parameter name="command">([\s\S]*?)<\/parameter>/.exec(r.stdout);
-  const block = m && [null, m[1] ?? m[2]];
-  turns.push([user, (m ? r.stdout.slice(0, m.index + m[0].length) : r.stdout).trim() || '(empty)']);
+  // the protocol stays one fenced sh block a turn; a reply in tool-call tags is first transformed into that form, and anything after the first block
+  // (such as imagined output) is cut
+  const said = r.stdout.replace(/<invoke name="\w+">\s*<parameter name="command">([\s\S]*?)<\/parameter>\s*<\/invoke>/g, (_, c) => '```sh\n' + c.trim() + '\n```');
+  const block = /```sh\n([\s\S]*?)```/.exec(said);
+  turns.push([user, (block ? said.slice(0, block.index + block[0].length) : said).trim() || '(empty)']);
   if (!block) break;
   const o = spawnSync('bash', ['-c', block[1]], { cwd: tree, encoding: 'utf8', timeout: 60000, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
   user = `[exit ${o.status ?? 124}]\n${((o.stdout ?? '') + (o.stderr ?? '')).slice(-4000)}`;
