@@ -2,7 +2,7 @@
 
 **A code organism: the body is code, the kernel is its brain stem, the model is a device it calls. What it learns becomes body code that answers the next stimulus without thinking.**
 
-**Given a daily route-planning job, it learned the job on day 1 and planned 19 of the next 19 mornings with no model call: all 20 routes valid for $0.06, against $0.63 for Claude Code on the same tasks with the same model. Across coding and planning tasks it costs about half as much as Claude Code at an equal or better pass rate, and under scarcity a body with reflexes thrives while one without starves.**
+**Given a florist's daily delivery route across Manhattan, it learned the job on day 1, relearned it when it outgrew its first method, adapted when a new rule arrived on day 11, and planned the other 17 mornings with no model call: 20/20 valid routes for $0.33, against $0.69 for Claude Code on the same tasks with the same model (4.1× cheaper once the job was learned). On a plainer courier job it was 10× cheaper. On coding and planning tasks it costs about half as much as Claude Code at an equal or better pass rate, and under scarcity a body with reflexes thrives while one without starves.**
 
 An experiment, measured in small runs and reported as they came out, the negative ones included.
 
@@ -18,7 +18,32 @@ A task arrives as a **want**: a unit with a contract and a hole for its impl, `(
 
 The specs are in `doc/binding.md` and `doc/tools.md` (both by Fable). The lab notebook, every run and every negative result included, is `lab/JOURNAL.md` (E13-E16).
 
-### 0. A courier's day: amorph learns the job once, then plans 19 of 20 mornings without asking the model. 10× cheaper than Claude Code
+### 0. Rosa's Flowers: a van, Manhattan, twenty mornings. Amorph learns the job, relearns it when the rules change, and otherwise plans for $0
+
+Rosa's Flowers is a flower shop on Bleecker Street. Every morning, a new manifest of orders comes in, for example "Omar, Hudson Yards, a wedding buttonhole set, 08:03 to 09:03". The stops are real Manhattan places, from Battery Park to 103rd Street, put on the street grid: the frame is turned 29°, so a leg is the blocks you drive. A km of street takes 4 minutes in traffic.
+
+The job is the van's route. It must reach every customer inside their window and stay under a mileage cap. The business grows from 12 orders on day 1 to 63 on day 20. On day 11 the rules change: Sam, the driver, now takes a 30-minute lunch break that must start between 12:00 and 13:00, and that morning `check.py` starts enforcing it. The tasks are made by `lab/bench/rosa.py`. Customers and orders are invented, and coordinates are approximate.
+
+![Rosa's Flowers: cumulative API cost over 20 mornings. Amorph steps up on day 1 (learns), day 5 (relearns) and day 11 (adapts to the new rule) and is flat in between; Claude Code and amorph without the reflex climb every day](doc/fig/rosa.svg)
+
+| arm | routes valid | model calls | 20 mornings | mornings 2-20 | wall time |
+|---|---|---|---|---|---|
+| **amorph + reuse reflex** | **20 / 20** | **17** | **$0.327** | **$0.161** | 262 s |
+| Claude Code (`claude -p`) | 20 / 20 | 74 turns | $0.691 | $0.665 | 419 s |
+| amorph, no reflex | 20 / 20 | 44 | $0.911 | $0.878 | 428 s |
+
+The reflex arm's whole cost fell on three mornings:
+- **Day 1, $0.166: it learns.** Amorph read the manifest and the checker, then wrote a general route planner as its fill. One reply came back in tool-call tags instead of amorph's own code and bounced.
+- **Day 5, $0.108: it relearns.** With 24 orders, the day-1 planner ran past the 120 s limit, so the reflex rejected it and thought wrote a faster one.
+- **Day 11, $0.053: it adapts.** The reflex replayed yesterday's planner, and the new checker refused it ("exactly one lunch break is needed"). Two thoughts added the break, and the reflex resumed.
+
+On the other 17 mornings the reflex planned the route with no model call. Claude Code paid every morning, about $0.035 a day. Once the job was learned, amorph was 4.1× cheaper; over all twenty mornings, 2.1×.
+
+One seed. The trace is [`lab/bench/traces/rosa.html`](lab/bench/traces/rosa.html), and the data is in `lab/bench/runs/rosa/`.
+
+![Trace of Rosa's Flowers: amorph's lane is mostly $0 'bound' steps, while Claude Code's lane pays three or four turns every morning](doc/fig/trace-rosa.png)
+
+### 0b. A courier's day: amorph learns the job once, then plans 19 of 20 mornings without asking the model. 10× cheaper than Claude Code
 
 Every morning a courier gets a new manifest: 12 to 63 stops, each with a delivery window. The van drives street distances at 1 km a minute from 08:00. The route must reach every stop before it closes, stay under a km cap, and from day 11 include a 30-minute lunch break between 12:00 and 13:00. A checker (`check.py`) accepts or rejects `route.txt`. Twenty mornings ran one after another (`lab/bench/courier.py`, tasks D1-D20). Every arm saw the same task text ("this is the daily job: a new manifest.json arrives every morning") and the same checker, and used the same model (Sonnet) at the same effort.
 

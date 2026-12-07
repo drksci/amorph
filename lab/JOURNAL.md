@@ -353,3 +353,18 @@ On F3-F8: A $0.045-0.057, V $0.106-0.122, L $0.181-0.254.
 **Observation** (`lab/pulse/run.sh`, `lab/pulse/results/`, no model: a 3 s stand-in thought, methods that sleep 1 to 4 s; one run per arm). Seconds over five mornings: `again` on the E17 kernel 45.2, `par` on the par kernel 45.1, `race` 39.0, `hedge` 31.0. The morning where the right method is the second of three (d4): 6.4, 5.4, 2.3 s. The mornings where no method fits (d2, d3): 9.5 and 14.5 s serial, 5.4 and 9.4 s hedged. The hedge cut one thought (1610 micro-dollars of input; the three landed thoughts cost 4408). The golden dream test changed: when the dream's binder appears while F2's thought is in flight, tick names the binder, the thought is cut and the binder pays F2.
 
 **Conclusion.** On this toy the race makes a reflex pay cost one trial of the fastest fitting method, and the hedge removes the reflex's wait when it cannot fit, for one cut thought per change of regime. Not shown: a real model, more than one run, parallel wants (on one work tree each landing voids the others' trials), replay of a race or a cut. What remains per pay is the fill run again to move the tree; see `doc/pulse.md`.
+
+## E19: Rosa's Flowers (lab/bench tasks N1-N20, arm R)
+
+**Change from E17.** The scenario is human and the rule change is real. A flower shop on Bleecker Street delivers to real Manhattan places (approximate coordinates) on the street grid, turned 29°, at 4 minutes a km. Customers and orders are invented. Day 11's `check.py` is the first to know the lunch break, so a method learned before it must fail and adapt. `again-par` was removed from arm R before the run, because it had been offered as a second binder.
+
+**Observation** (`lab/bench/runs/rosa/`, Sonnet, medium, seed 1). R 20/20, 17 calls, $0.327 (days 2-20 $0.161), 262 s. V 20/20, 74 turns, $0.691 ($0.665), 419 s. A 20/20, 44 calls, $0.911 ($0.878), 428 s. R paid on three mornings:
+- day 1, $0.166: learned the job; 10 thoughts, one an XML tool-call reply that bounced;
+- day 5, $0.108: the day-1 planner timed out at 120 s on 24 orders, the reflex refused it, and thought wrote a faster one;
+- day 11, $0.053: the reflex's replay failed the new check, and two thoughts added the break.
+The other 17 mornings were bound at $0.
+
+**Conclusion.** The cycle the design predicts: learn, bind, outgrow, relearn, bind, a rule changes, adapt, bind. 4.1× cheaper than Claude Code after day 1, 2.1× overall; less than E17's 10.4× because learning the Manhattan format cost more upfront and the planner had to be rewritten once. Open:
+- one seed;
+- the XML bounce (amorph could transform tool-call tags as the loop arm does);
+- `race` (E18) would cut the day-5 timeout wait.
