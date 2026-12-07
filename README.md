@@ -1,6 +1,8 @@
 # amorph
 
-**A codebase that keeps itself as content-addressed code in git, changes itself by speaking that code through a model, and lets no step land that breaks a law.**
+**A code organism: the body is code, the kernel is its brain stem, the model is a device it calls. What it learns becomes body code that answers the next stimulus without thinking.**
+
+**At an equal or better pass rate it costs about half as much as Claude Code on the same tasks, with the same model. Under scarcity, a body with reflexes thrives while one without starves.**
 
 An experiment, measured in small runs and reported as they came out, the negative ones included.
 
@@ -8,7 +10,95 @@ The world is the files in `organism/`, and nothing else in this repository. What
 
 ![The loop: a task, a prompt drawn from the tree, the model's reply, a Lean check, the law gate; all true lands in one step, any false bounces with its reason](doc/fig/loop.svg)
 
-## Results
+## Where it stands (December 2026)
+
+amorph is now a small organism. **The body is code.** It is a tree of units `(u name contract impl)` under `body/`, kept content-addressed in git. **The kernel (`body/kernel.ts`) is the brain stem.** It evaluates the body, lands changes whole or not at all, and keeps an energy ledger. **The model is a device**, an organ the body calls with `(think path model prompt)`.
+
+A task arrives as a **want**: a unit with a contract and a hole for its impl, `(u want/F3 (sh "pytest -q" "task text") (_))`. Filling it with a script that passes the check pays energy; thinking costs energy. Anything the body learns lives in the body as code. A **binder** is a body unit that can answer a `think` in place of the model. Once one exists, a stimulus it fits is handled at zero inference cost, and thought is spent only where no binder fits.
+
+The specs are in `doc/binding.md` and `doc/tools.md` (both by Fable). The lab notebook, every run and every negative result included, is `lab/JOURNAL.md` (E13-E16).
+
+### 1. Against Claude Code on the same tasks: equal or better pass rate at about half the cost
+
+`lab/bench/run.sh` runs the same tasks under each arm with the same model (Sonnet), the same effort (medium), the same task text and check, and hidden tests scored by `score.sh`. The arms:
+- **amorph**: each task posted as a want. One body is shared across a family of related tasks.
+- **Claude Code**: vanilla `claude -p` in a copy of the repo, cost as Claude Code reports it.
+- **Tool loop**: a plain multi-turn loop with one shell tool, prompt-cached.
+
+![Total API cost per run: amorph, Claude Code and a plain tool loop, on 12 coding tasks over 3 seeds and on 5 blocksworld planning instances](doc/fig/bench.svg)
+
+| run | arm | hidden pass | cost per run |
+|---|---|---|---|
+| C3: 12 Python tasks (4 single, 8 converters in one family), seeds 3-5 | amorph | 11, 12, 11 of 12 | $0.099-0.125 |
+| | Claude Code | 11, 11, 11 | $0.204-0.221 |
+| | tool loop | 10, 11, 9 | $0.301-0.415 |
+| C4: blocksworld, 4-10 blocks, seed 1 | amorph | 5 of 5 | $0.033 (5 thoughts) |
+| | Claude Code | 5 of 5 | $0.054 (10 turns) |
+| | tool loop | 5 of 5 | $0.152 (16 turns) |
+
+Why it is cheaper:
+- amorph answers in one thought per task, a swap whose check the kernel runs at landing, priced as `sh` rather than tokens.
+- Within a family, the body's own log carries what earlier tasks taught. On the converter tasks F3-F8, amorph spent $0.045-0.057, Claude Code $0.106-0.122 and the tool loop $0.181-0.254.
+
+Fairness was audited and fixed before C3; the fixes and the asymmetries that remain are listed in E14. The asymmetries are part of the architecture under test:
+- amorph's log persists within a family;
+- the kernel runs the check;
+- Claude Code brings its own system prompt.
+
+Small n: three seeds for C3 and one for C4. The results are in `lab/bench/results/` and `lab/bench/runs/`.
+
+### 2. Reflexes: under scarcity, a body with a binder thrives and one without starves
+
+The seasons world (`lab/life/seasons.sh`) posts 8 rounds of number wants as Lean contracts. Rounds 5-8 are repeats only, and thought is priced at 20× its cost.
+- **With a binder** (`bind/habit`: try earlier impls of the same Lean type, keep the first one that `verify`s): all three seeds emptied the field, 47 of 47 paid. They used 4-6 thoughts in total and none in rounds 5-8, and their energy grew to 1.58-1.88M. Real cost was $0.031-0.046.
+- **Without a binder:** one thought every round. Two of three seeds starved, and the third ended with 36k energy. Real cost was $0.10-0.12.
+- **A perturbation was caught.** `fibAt_4` has fibAt's type but asks for the Lucas numbers. Lean refused the binder's stale answer, and thought got that want.
+
+![Energy at the end of each round, thought priced 20x: three amorph bodies with a binder rise, three without fall and two starve](doc/fig/seasons.svg)
+
+Making the stimulus visible was the decisive fix before this. A `sense/hunger` unit shows each open want with its contract, and that cut thoughts tenfold in both arms (v1 43-60, v2 4-6; E13).
+
+### 3. Every step is traced, and the body's changes to itself are shown
+
+`node lab/bench/trace.mjs -o out.html <run dirs>` renders arms side by side as one offline HTML page. Each step is a node showing what the model was shown, what it said, the cost and the running total. Work-tree patches are rendered like GitHub diffs. The body's own changes (`swap`s of its units) get a purple **self** badge and a unit-by-unit diff, and the code is syntax-highlighted.
+- [`lab/bench/traces/blocksworld-c4.html`](lab/bench/traces/blocksworld-c4.html): C4, amorph against the tool loop against Claude Code.
+- [`lab/bench/traces/habit.html`](lab/bench/traces/habit.html): the habit runs.
+
+![The trace page: one lane per arm and one node per step, with cost and the body's own changes marked](doc/fig/trace.png)
+
+### What has not worked (yet)
+
+**Consolidation does not emerge unaided.** Seeded binders work, but no Sonnet body has written its own when each repeat is cheap to solve by hand. Two attempts:
+- **Async dream** (arm S): a parallel `(think "dream" ...)` after each pay, shown a replay of its log, its ledger, its tick and its binders. 24 real dreams wrote no binder.
+- **An innate, verifiable habit want** (arm H): `want/habit`, whose contract, written in body primitives, holds only if the filled impl, run as a binder, re-pays the first two paid wants at their base commits. Left out of thought, it was never mentioned. Allowed to wake a thought, the model read it and the old solutions, then hand-solved the next instance anyway: 25 thoughts against 5, with nothing bound.
+
+The reading (E16): a reflex pays only when a repeat is dear, as in the seasons world. The next test makes repeats expensive rather than the habit louder.
+
+Earlier, in the `organism/` generation: a grown library did not help on held-out tasks the model could already write, and session laws beat conversation arms partly because of a difference in instructions. Both are below.
+
+### Reproduce
+
+```bash
+GOLDEN=body sh tests/golden.sh
+```
+
+```bash
+BENCH_STANDIN=1 sh lab/bench/run.sh A 0 F1 F2 F3
+```
+
+```bash
+BENCH_GO=1 AMORPH_KEY_FILE=/path/to/key sh lab/bench/run.sh A 1 B1 B2 B3 B4 B5
+```
+
+```bash
+node doc/figs-bench.mjs
+```
+
+The first runs the body checks in about 15 s at $0. The second runs a stand-in that answers every model call with the reference solution, at $0. The third is a real run (about $0.03 for arm A). The last redraws the figures above from the committed results.
+
+---
+
+## Earlier results (the `organism/` generation, Haiku)
 
 Small samples: one run per arm, n = 1 throughout, so every result is indicative and none is a test of significance. The two studies below were pre-registered in their scripts' headers and committed before the run. The wired model is Haiku, through the Claude CLI, and the studies and sessions ran on it. Every reply is kept in `.amorph/neural` under the address of its prompt, so each run replays without calling anything, and every number here comes from a committed file named beside it. The figures are drawn from those files by `node doc/figs.mjs`.
 
