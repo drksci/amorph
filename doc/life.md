@@ -81,7 +81,7 @@ After the system prompt, what `view` renders on the first call of the grown arm,
 
 On the next call the first line is the record of that reply, for instance `((said "(food)") (took landed) (value (cut "(((neighbours 1500 (lean ..." 7175)) (effect) (paths))`, or `((said "(swap \"a\" false 'true 2)") (took (bounced (stale "a" #8cd7a01a...))) (value ((swap "a" false true 2))) (effect) (paths))` when a swap was stale. A sense the body adds shows on the lines after it.
 
-**Decision 2 (food).** Food is a type and two cases, with no description, and reaches the model only as the value of `(food)`: `((name price contract) ...)`, a contract being `(lean "name : type" case case)`. `open3` is the open 3 by 3 grid and `cut3` the same with cell (1,0) walled off; both are defined in every Lean check. The cases were computed by the reference implementations (`lab/colony/food.sh`), shown through a projection (`.length`, `.contains`, `.head?`) where more than one answer is right, and are checked with every food contract. The hidden claim (`body/env/claims.am`) runs on mazes drawn from the unit's address. A Lean unit is a string; the Lean units it names are defined before it in the same check, so food may be built from food.
+**Decision 2 (food).** Food is a type and two cases, with no description, and reaches the model only as the value of `(food)`: `((name price contract) ...)`, a contract being `(lean "name : type" case case)`. `open3` is the open 3 by 3 grid and `cut3` the same with cell (1,0) walled off; both are defined in every Lean check. The cases were computed by the reference implementations (`lab/life/food.sh`), shown through a projection (`.length`, `.contains`, `.head?`) where more than one answer is right, and are checked with every food contract. The hidden claim (`body/env/claims.am`) runs on mazes drawn from the unit's address. A Lean unit is a string; the Lean units it names are defined before it in the same check, so food may be built from food.
 
 ## Cost
 
@@ -97,7 +97,7 @@ List price: Haiku 5.5 at $0.10 in, $0.50 out per million tokens; Opus 5.5 at $4 
 | `body/amorph` | 6 | the launcher; Lean food is checked in `organism/lean` unless `AMORPH_LEAN_DIR` says otherwise (nothing of it copied) |
 | `body/` seed and `env/` | 2 units (`turn`, `view`); `env/sys` 18 terms; `env/food.am` 49; `env/claims.am`, `env/prices.am`, `env/laws.am` (one law), `env/ledger.am`; `back/main.am` | |
 | `lab/neural-api.mjs` | +7 | `AMORPH_SYSTEM_FILE` as the system field; `AMORPH_USAGE_FILE` gets the usage line; unset, unchanged |
-| `lab/colony/` | `run.sh` 89, `report.mjs` 60, `food.sh` 90 | the harness (the frozen arm's laws written in it), its measures, the food generator |
+| `lab/life/` | `run.sh` 89, `report.mjs` 60, `food.sh` 90 | the harness (the frozen arm's laws written in it), its measures, the food generator |
 | `tests/golden.sh` | +68 | stand-in checks (below) |
 
 ## The run

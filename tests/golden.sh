@@ -367,7 +367,7 @@ HOME="$tmp/fh" MAZE_COLD=1 MAZE_NEURAL="cat >/dev/null; echo x" MAZE_WORDS="$tmp
 [ "$(cd "$tmp/og2" && ./amorph run law/lean-words-checked)" = true ] && [ -f "$tmp/og2/lean/Amorph/Words/Nbrs.lean" ] && [ ! -e "$tmp/og2/lean/Amorph/Words/Junk.lean" ] && head -1 "$tmp/og2/lean/Amorph/Words/Nbrs.lean" | grep -q '^-- 0 ' && ok "after the removal the words are renumbered and the stamp redrawn: a copy seeded from the trunk holds the gate" || die "organism trunk"
 fi
 if area body; then
-# body (doc/colony.md): one struct, one rule, one loop, one cost, in body/ beside the organism. A stand-in answers dev/think; the stand-in REPL above checks Lean want.
+# body (doc/life.md): one struct, one rule, one loop, one cost, in body/ beside the organism. A stand-in answers dev/think; the stand-in REPL above checks Lean want.
 export AMORPH_LEAN_DIR="$org/lean"
 copy "$here/body" "$tmp/b" && cd "$tmp/b" && mkdir -p .amorph "$tmp/br"
 printf 'd=%s/br; n=$(cat "$d/n"); echo $((n + 1)) > "$d/n"; cat > "$d/prompt.$n"; if [ -f "$d/$n" ]; then cat "$d/$n"; else echo "(list)"; fi\n' "$tmp" > "$tmp/bmodel.sh"
@@ -407,11 +407,11 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
   is "real Lean: a right moveBy verifies, a wrong one fails a case, a dist that passes both cases but not the hidden claim fails" "$(rl '(list (head (verify "want/moveBy" true "fun p d => step p d")) (head (verify "want/moveBy" true "fun p d => p")) (head (verify "want/dist" true "fun s t see => if t == (1,0) && (see (0,0)).length == 1 then none else some (t.1 - s.1 + (t.2 - s.2))")))')" "(ok error error)"
   BHOME=$HOME BPATH="${PATH#$tmp/nogit:}" blive "(swap \"succ\" false '(lean \"succ : Nat → Nat\" \"succ 1 = 2\") \"fun n => n + 1\")"
   is "real Lean: a unit with its own Lean contract lands, and another that calls it is checked with it defined first" "$(came 1),$(rl '(head (verify "twice" (quote (lean "twice : Nat → Nat" "twice 1 = 3")) "fun n => succ (succ n)"))'),$(rl '(head (verify "twice" (quote (lean "twice : Nat → Nat" "twice 1 = 3")) "fun n => succ n"))')" '(landed succ),ok,error'
-  # binding (doc/binding.md): a body unit in the model slot answers a think at no inference cost; bind/reuse fills a repeat with an impl that verifies, and refuses one that only shares the type
+  # binding (doc/binding.md): a body unit in the model slot answers a think at no inference cost; bind/habit fills a repeat with an impl that verifies, and refuses one that only shares the type
   printf '%s\n' "cat <<'R'" '(swap "want/square" (hash "want/square") "fun n => n * n")' '(swap "want/sumTo" (hash "want/sumTo") "fun n => n * (n + 1) / 2")' '(swap "want/fibAt" (hash "want/fibAt") "fun n => ((List.range n).foldl (fun (p : Nat × Nat) _ => (p.2, p.1 + p.2)) (0, 1)).1")' '(swap "want/hcf" (hash "want/hcf") "fun a b => Nat.gcd a b")' '(swap "want/digitSum" (hash "want/digitSum") "fun n => (Nat.toDigits 10 n).foldl (fun s c => s + (c.toNat - 48)) 0")' R > "$tmp/standin.sh"
-  PATH="${PATH#$tmp/nogit:}" HOME=$HOME MAZE_NEURAL="sh $tmp/standin.sh" sh "$lab/colony/recur.sh" "$tmp/rc" A > /dev/null 2>&1 || :
-  is "binding: round 1 paid by one thought; in rounds 2-4 every repeat is paid by bind/reuse at no cost, and the perturbed fibAt_4 and the new functions are refused (left to thought)" \
-    "$(awk -F'\t' '$8 == "bound" && $9 ~ /landed want/' "$tmp/rc/recur.tsv" | wc -l | tr -d ' '),$(awk -F'\t' '$8 == "bound" && $9 ~ /landed want\/fibAt_4/' "$tmp/rc/recur.tsv" | wc -l | tr -d ' '),$(awk -F'\t' '$8 == "bound" {c += $7} END {print c + 0}' "$tmp/rc/recur.tsv")" "14,0,0"
+  PATH="${PATH#$tmp/nogit:}" HOME=$HOME MAZE_NEURAL="sh $tmp/standin.sh" sh "$lab/life/seasons.sh" "$tmp/rc" A > /dev/null 2>&1 || :
+  is "binding: round 1 paid by one thought; in rounds 2-4 every repeat is paid by bind/habit at no cost, and the perturbed fibAt_4 and the new functions are refused (left to thought)" \
+    "$(awk -F'\t' '$8 == "bound" && $9 ~ /landed want/' "$tmp/rc/seasons.tsv" | wc -l | tr -d ' '),$(awk -F'\t' '$8 == "bound" && $9 ~ /landed want\/fibAt_4/' "$tmp/rc/seasons.tsv" | wc -l | tr -d ' '),$(awk -F'\t' '$8 == "bound" {c += $7} END {print c + 0}' "$tmp/rc/seasons.tsv")" "14,0,0"
 fi
 blive "(swap \"view\" (hash \"view\") '(= (str view) view) '(str \"x\"))" "$(grep 'sense/size' etc/sys)" "(at \"want/\")" "(list)"
 is "a sense is a slot holding a code address: the body may add one by a swap and sees it in the next view, but not blind itself (etc/law/view keeps var/log/main in view)" "$(came 4 | cut -c1-29),$(came 3),$(grep -c '^[0-9][0-9]*$' "$tmp/br/prompt.2")" "(bounced (contract \"etc/law/v,(landed code/size sense/size),1"
@@ -434,11 +434,11 @@ fake="data:text/javascript,globalThis.fetch=async(u,o)=>({ok:true,json:async()=>
 sed '/^;; <$/,$d' "$tmp/b/etc/sys" | sed '$d' > "$tmp/sys0"
 is "neural-api sends etc/sys as the system prompt when AMORPH_SYSTEM_FILE names it, and appends usage to AMORPH_USAGE_FILE" "$(ANTHROPIC_API_KEY=x AMORPH_SYSTEM_FILE="$tmp/b/etc/sys" AMORPH_USAGE_FILE="$tmp/use" node --import "$fake" "$lab/neural-api.mjs" < /dev/null 2>/dev/null | cmp -s - "$tmp/sys0" && echo same),$(cut -d' ' -f3-6 "$tmp/use")" "same,in 7 out 3"
 is "and without it the system prompt is unchanged" "$(ANTHROPIC_API_KEY=x node --import "$fake" "$lab/neural-api.mjs" < /dev/null 2>/dev/null)" "Reply with the code the prompt asks for and nothing else: no prose, no Markdown fences."
-# lab/colony/run.sh: refuses without COLONY_GO=1 or a stand-in; the pilot with a stand-in lands a reply and pays a want unit
-is "lab/colony/run.sh refuses without COLONY_GO=1 or a stand-in, and makes nothing" "$(env -u COLONY_GO -u MAZE_NEURAL sh "$lab/colony/run.sh" "$tmp/co0" 2>&1 | grep -c refused),$([ -e "$tmp/co0" ] && echo made || echo none)" "1,none"
+# lab/life/run.sh: refuses without LIFE_GO=1 or a stand-in; the pilot with a stand-in lands a reply and pays a want unit
+is "lab/life/run.sh refuses without LIFE_GO=1 or a stand-in, and makes nothing" "$(env -u LIFE_GO -u MAZE_NEURAL sh "$lab/life/run.sh" "$tmp/co0" 2>&1 | grep -c refused),$([ -e "$tmp/co0" ] && echo made || echo none)" "1,none"
 printf 'd=%s/cp; mkdir -p "$d"; n=$(ls "$d" | wc -l); cat > "$d/$n"; case $n in 0) echo "(swap \\"double\\" false %s(= (double 2) 4) %s(fn (x) (* x 2)))";; 1) echo "(list (at \\"\\") (at \\"want/moveBy\\") (swap \\"want/moveBy\\" (hash \\"want/moveBy\\") \\"fun p d => step p d\\"))";; *) echo "(list)";; esac\n' "$tmp" "'" "'" > "$tmp/pilot.sh"
-HOME="$tmp/fh" COLONY_PILOT=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/pilot.sh" sh "$lab/colony/run.sh" "$tmp/co1" > "$tmp/co1.out" 2>&1 || cat "$tmp/co1.out" >&2
-grep -q '^pilot gate: PASS (2 replies landed with a swap, want paid by reply 2)$' "$tmp/co1.out" && [ "$(sed 1d "$tmp/co1/colony.tsv" | wc -l)" = 10 ] && ok "the stand-in pilot: 10 calls at most, the grown arm only, one reply lands and one want unit is paid: gate PASS" || { cat "$tmp/co1.out" >&2; die "colony pilot"; }
+HOME="$tmp/fh" LIFE_PILOT=1 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/pilot.sh" sh "$lab/life/run.sh" "$tmp/co1" > "$tmp/co1.out" 2>&1 || cat "$tmp/co1.out" >&2
+grep -q '^pilot gate: PASS (2 replies landed with a swap, want paid by reply 2)$' "$tmp/co1.out" && [ "$(sed 1d "$tmp/co1/life.tsv" | wc -l)" = 10 ] && ok "the stand-in pilot: 10 calls at most, the grown arm only, one reply lands and one want unit is paid: gate PASS" || { cat "$tmp/co1.out" >&2; die "colony pilot"; }
 grep -q '^grown	want/moveBy	.*	4$' "$tmp/co1/mutants.tsv" && grep -q '^grown	tick	.*	0$' "$tmp/co1/mutants.tsv" && grep -q '^grown	depth of unit references	2 (tick)$' "$tmp/co1/runs.tsv" && ok "the run reports which contracts reject a mutant (the want's rejects four of six under the stand-in REPL, tick's none) and the depth of unit references" || { cat "$tmp/co1/mutants.tsv" "$tmp/co1/runs.tsv" >&2; die "colony report"; }
 # the one-shape pilot, with a stand-in: (at "") lists the nodes without the brain stem, a repeated perception comes back as an address and (at #address) reads it as a term, and a swap that fills a want hole with a right Lean body is paid
 cat > "$tmp/shape.sh" <<'T'
@@ -451,7 +451,7 @@ case $n in
  *) echo '(list)';;
 esac
 T
-SHAPE_DIR="$tmp/shape" HOME="$tmp/fh" COLONY_PILOT=1 COLONY_PILOT_CALLS=6 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/shape.sh" sh "$lab/colony/run.sh" "$tmp/co2" > "$tmp/co2.out" 2>&1 || cat "$tmp/co2.out" >&2
+SHAPE_DIR="$tmp/shape" HOME="$tmp/fh" LIFE_PILOT=1 LIFE_PILOT_CALLS=6 MAZE_COLD=1 MAZE_NEURAL="sh $tmp/shape.sh" sh "$lab/life/run.sh" "$tmp/co2" > "$tmp/co2.out" 2>&1 || cat "$tmp/co2.out" >&2
 log=$tmp/co2/grown/var/log/main.am
 is "stand-in pilot: (at \"\") lists the nodes, and amorph and kernel.ts are not among them" "$(sed -n 1p "$log" | grep -c '("tick" #'),$(sed -n 1p "$log" | grep -c 'amorph\|kernel.ts')" "1,0"
 is "a repeated perception is recorded as its address, and (at #address) returns the term itself" "$(sed -n 3p "$log" | grep -c '(value #[0-9a-f]\{40\})'),$(sed -n 4p "$log" | grep -c '(value ((((\"want/adjacent\" #')" "1,1"

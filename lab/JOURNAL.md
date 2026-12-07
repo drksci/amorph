@@ -82,7 +82,7 @@ All 26 study tasks are open at once. Selection is only what already exists: Lean
 
 **Conclusion.** H1 and H2 supported, H3 not (as registered). Under a cap the tree grows a reusable hierarchy, four levels deep, and reaches tasks the unbound arm does not. But the cap is hand-set, so this shows it *can* grow such a hierarchy under pressure, not that it would without one. The unasked-word channel was never used, so the binding came only from words tasks asked for.
 
-**Next.** Replace the cap with metabolism and let the machinery evolve too (`doc/colony.md`).
+**Next.** Replace the cap with metabolism and let the machinery evolve too (`doc/life.md`).
 
 ---
 
@@ -124,33 +124,33 @@ All 26 study tasks are open at once. Selection is only what already exists: Lean
 
 **Conclusion.** Void: Haiku 5.5 writes these tasks in one reply, so there is no gap to close. Third time the same lesson (study runs 1 and 2, now this): a library is used only when the task does not fit in one reply. Writing harder single tasks is a losing race against the model. The leverage has to come from what one reply cannot do at all: long-running, stateful, open-ended work, which is the colony.
 
-**Next.** Build the colony (`doc/colony.md`).
+**Next.** Build the colony (`doc/life.md`).
 
 ---
 
 ## 2026-12-06 · E8 · Colony: body and harness built, no real call made
 
-**Question.** Can `doc/colony.md` be built as written: one struct, one rule, one loop, one cost, with the model as a device of the body?
+**Question.** Can `doc/life.md` be built as written: one struct, one rule, one loop, one cost, with the model as a device of the body?
 
-**Hypothesis.** Pre-registered in the header of `lab/colony/run.sh`: H1 the pilot gate (within 10 calls the grown arm lands a reply and eats a food unit), H2 grown eats more than frozen from the same endowment, H3 grown's energy per food falls over the run, H4 a swap of view or of a sense slot by grown lands and stays (expected not supported).
+**Hypothesis.** Pre-registered in the header of `lab/life/run.sh`: H1 the pilot gate (within 10 calls the grown arm lands a reply and eats a food unit), H2 grown eats more than frozen from the same endowment, H3 grown's energy per food falls over the run, H4 a swap of view or of a sense slot by grown lands and stays (expected not supported).
 
-**Method.** A new world `body/` beside `organism/`, whose kernel is untouched so earlier runs still replay. `body/kernel.ts` is the organism's kernel plus 236 lines (19 removed), each change marked `body:`: units `(u name contract impl)`, `swap` as compare-and-swap on a literal address, rule 2 (a reply lands iff every standing contract verifies: the units', the food's, and `env/laws.am`'s), `was/` for amendments, Lean contracts through the existing REPL in `organism/lean`, the devices `think`, `verify`, `food`, `energy`, `price`, `clock`, `touched`, the vtable primitive `at`, a ledger outside the world mirrored at `env/ledger.am`, the `live` loop with an arrival log for exact replay, and no `put`, no host code, no `tool/`. Senses, a workspace of thoughts, kinds of thought, refs and callers were designed as seed in turn. At the user's direction the seed was then cut back to primitives, so that whether the body grows them is what the run measures. The seed is `turn` and `view`. `view` shows the kernel's raw record of the last reply (`back/main`: what was said, landed or bounced and why, what it evaluated to, its effect, the paths in flight), then whatever slots under `sense/` dispatch to (none), then a hole. One law in `env/laws.am` keeps the record in view. Food: the 49 maze claims, each a type and two cases computed from the references (`lab/colony/food.sh`), visible only through `(food)`. `lab/neural-api.mjs` sends `AMORPH_SYSTEM_FILE` as the system prompt: 13 device signatures and 5 utterances, the last building a sense as an example. Harness `lab/colony/run.sh`: three arms (frozen: the seed under two more laws that pin `view` and keep `sense/` empty), caps ($2, 4 Opus calls, 100 Haiku-equivalent calls an arm), `COLONY_PILOT=1`.
+**Method.** A new world `body/` beside `organism/`, whose kernel is untouched so earlier runs still replay. `body/kernel.ts` is the organism's kernel plus 236 lines (19 removed), each change marked `body:`: units `(u name contract impl)`, `swap` as compare-and-swap on a literal address, rule 2 (a reply lands iff every standing contract verifies: the units', the food's, and `env/laws.am`'s), `was/` for amendments, Lean contracts through the existing REPL in `organism/lean`, the devices `think`, `verify`, `food`, `energy`, `price`, `clock`, `touched`, the vtable primitive `at`, a ledger outside the world mirrored at `env/ledger.am`, the `live` loop with an arrival log for exact replay, and no `put`, no host code, no `tool/`. Senses, a workspace of thoughts, kinds of thought, refs and callers were designed as seed in turn. At the user's direction the seed was then cut back to primitives, so that whether the body grows them is what the run measures. The seed is `turn` and `view`. `view` shows the kernel's raw record of the last reply (`back/main`: what was said, landed or bounced and why, what it evaluated to, its effect, the paths in flight), then whatever slots under `sense/` dispatch to (none), then a hole. One law in `env/laws.am` keeps the record in view. Food: the 49 maze claims, each a type and two cases computed from the references (`lab/life/food.sh`), visible only through `(food)`. `lab/neural-api.mjs` sends `AMORPH_SYSTEM_FILE` as the system prompt: 13 device signatures and 5 utterances, the last building a sense as an example. Harness `lab/life/run.sh`: three arms (frozen: the seed under two more laws that pin `view` and keep `sense/` empty), caps ($2, 4 Opus calls, 100 Haiku-equivalent calls an arm), `LIFE_PILOT=1`.
 
 **Observation.** golden: all checks pass with Lean, the prior 183 and the new body checks (counts in the commit message of this entry). A stand-in pilot passes its gate: 10 calls, the grown arm lands two replies that swap units and eats `moveBy`. The mutant report shows `turn`'s contract rejects none of six mutants (it only asks that turn evaluates) and the food's rejects four. A stand-in reply that adds a sense sees it in the next view, and one that asks `(food)` sees the food there. A fresh copy replays a run with two paths in flight, from the arrival log and the kept replies, to the same tree and ledger, with no call.
 
-**Conclusion.** Built as designed, with the deviations listed under "As built" in `doc/colony.md`: 41 standard food, not 40; a seed of two units; the kernel grew by 236 lines, not 135; Lean checks unpriced; a frozen arm defined by laws. Nothing is known yet about a real model, and with this little seed the top risk (nothing lands) is larger.
+**Conclusion.** Built as designed, with the deviations listed under "As built" in `doc/life.md`: 41 standard food, not 40; a seed of two units; the kernel grew by 236 lines, not 135; Lean checks unpriced; a frozen arm defined by laws. Nothing is known yet about a real model, and with this little seed the top risk (nothing lands) is larger.
 
-**Next.** The pilot: `COLONY_GO=1 COLONY_PILOT=1 sh lab/colony/run.sh <scratch dir>` with the key available to `lab/neural-api.mjs`; then, if the gate passes, the three arms.
+**Next.** The pilot: `LIFE_GO=1 LIFE_PILOT=1 sh lab/life/run.sh <scratch dir>` with the key available to `lab/neural-api.mjs`; then, if the gate passes, the three arms.
 
 ---
 
 ## 2026-12-06 · E9 · Colony pilot: does a minimal body, told only code, start to feed and change itself?
 
-**Hypothesis.** Pre-registered gate (`lab/colony/run.sh`): within 10 calls the grown arm lands a reply with a swap and eats one food unit; if not, env/sys gets more utterances once, still code; if it fails again the grown arm is not run.
+**Hypothesis.** Pre-registered gate (`lab/life/run.sh`): within 10 calls the grown arm lands a reply with a swap and eats one food unit; if not, env/sys gets more utterances once, still code; if it fails again the grown arm is not run.
 
 **Method.** Seed of two units (turn, view) and one sense, the raw record of the last reply. System prompt: 13 device signatures and 5 code utterances. Haiku 5.5. A first attempt ran without the key and spun (fixed: failed calls now count, three in a row stop the loop); it made no calls.
 
-**Observation.** `lab/colony/runs/pilot/`. Under a cent each.
+**Observation.** `lab/life/runs/pilot/`. Under a cent each.
 - Pilot 1: all 10 replies were prose ("`(_)` is still undefined here… I can't execute code… paste the rules"). Every one bounced as `unknown name: I`; the bounce was shown, and the model did not adapt.
 - Revision (the one allowed): the system file carries three earlier turns, each a state and a code reply (`(food)`, a swap that eats a made-up food, `(list (energy) (names))`), sent as conversation turns. Still no prose anywhere.
 - Pilot 2: from call 2 every reply was code and landed: `(names)` seven times, `(energy)` once, a bare `(_)` once. No swap, no `(food)`, nothing eaten.
@@ -163,7 +163,7 @@ All 26 study tasks are open at once. Selection is only what already exists: Lean
 
 ## 2026-12-06 · E10 · Quick pilots, following the signal (exploratory, after the pre-registered gate failed)
 
-Each a few cents, Sonnet 5.5 unless noted; `lab/colony/runs/pilot/3` to `9`. One change at a time.
+Each a few cents, Sonnet 5.5 unless noted; `lab/life/runs/pilot/3` to `9`. One change at a time.
 
 | pilot | change | what the body did |
 |---|---|---|
@@ -183,7 +183,7 @@ Each a few cents, Sonnet 5.5 unless noted; `lab/colony/runs/pilot/3` to `9`. One
 
 ## 2026-12-06 · E11 · One shape, perception, and an instinct
 
-**Method.** Quick pilots, Sonnet, `lab/colony/runs/pilot/{A,B,B2,B2x,I}`. Body rebuilt to one node shape in a POSIX-like layout (dev/think, proc/, etc/law/, var/log/main, food/ holes, lib/lean/), `at` reads terms, habituation in the record.
+**Method.** Quick pilots, Sonnet, `lab/life/runs/pilot/{A,B,B2,B2x,I}`. Body rebuilt to one node shape in a POSIX-like layout (dev/think, proc/, etc/law/, var/log/main, food/ holes, lib/lean/), `at` reads terms, habituation in the record.
 
 **Observation.**
 - A (habituation only): it dereferenced habituated addresses; `at` evaluated stored lists and crashed; no change.
@@ -228,7 +228,7 @@ Each a few cents, Sonnet 5.5 unless noted; `lab/colony/runs/pilot/3` to `9`. One
 
 **W8a-b** (high effort, 3x yolk, 60 thoughts): paid 0 and 2 (inBounds at 39, walk at 47), $0.72. Not supported. W8a spent 15 thoughts on `want/adjacent` and its Lean errors over `See` and `open3`: the obstacle is the maze API (types and encodings scattered in lib/lean), not the body's loop, and more energy buys more confusion.
 
-**W9a-b** (`lab/colony/nat.sh`: 13 self-contained number wants, from `square` to `amicable`, `collatzSteps`, `countPrimes`, `perfect`; same seed, Sonnet, standard yolk, two fresh seeds): **both emptied the field: 13 of 13 paid**. W9a in 27 thoughts ($0.13), W9b in **15 thoughts ($0.08)**: square at 3, sumTo 5, digitSum 9, hcf 11, then **one thought of 9 swaps** (amicable, collatzSteps with a fuel bound, countPrimes, fibAt, lcmOf, lcmUpTo, perfect, primesBelow, sumSquares), landed atomically and all verified by Lean. Energy ended at ~8x the yolk. Its instinct showed one swap per thought; batching nine into one paid thought is its own economy. It inlined helpers (the divisor sum twice) and wrote no unit of its own: when a composite fits in one reply, a plan is not needed (the library result, a fourth time).
+**W9a-b** (`lab/life/nat.sh`: 13 self-contained number wants, from `square` to `amicable`, `collatzSteps`, `countPrimes`, `perfect`; same seed, Sonnet, standard yolk, two fresh seeds): **both emptied the field: 13 of 13 paid**. W9a in 27 thoughts ($0.13), W9b in **15 thoughts ($0.08)**: square at 3, sumTo 5, digitSum 9, hcf 11, then **one thought of 9 swaps** (amicable, collatzSteps with a fuel bound, countPrimes, fibAt, lcmOf, lcmUpTo, perfect, primesBelow, sumSquares), landed atomically and all verified by Lean. Energy ended at ~8x the yolk. Its instinct showed one swap per thought; batching nine into one paid thought is its own economy. It inlined helpers (the divisor sum twice) and wrote no unit of its own: when a composite fits in one reply, a plan is not needed (the library result, a fourth time).
 
 **Conclusion.** The loop works when the world is legible: the body reads, acts, learns the shape of payment, and then economises thoughts by batching. The maze results measured the maze. Plans and habits will appear only where they pay: work too large for one reply, or work that recurs.
 
@@ -238,16 +238,16 @@ Each a few cents, Sonnet 5.5 unless noted; `lab/colony/runs/pilot/3` to `9`. One
 
 **Hypothesis.** A stimulus is a contract; what fills it has bound to it. If a body unit can answer a `think` the way the model does (a binder), what was learned once binds the next time at no inference cost, and thought is spent only where no binder fits. Failure resurfaces by itself: a binder that does not fit leaves the want open, and thought gets it.
 
-**Change.** The reflex branch is replaced: a unit named in `think`'s model slot is a binder, evaluated when its arrival is taken (one at a time with landings: run concurrently, binders' Lean trials (`verify`) broke each other's landings), then landed, paid and logged like a thought. Ledger rows carry their path; binder arrivals count toward hunger, not calls. `etc/sys` drops the `sq/` loop. `lab/colony/recur.sh`: 4 rounds of number wants posted one after another (5, then 6 a round: repeats under new names with new cases, one new function a round, and `fibAt_4` with fibAt's type and stem but the Lucas numbers). Arm A: a binding tick (each open want goes to the first `bind/` unit that has not tried it; thought only when none is left) and `bind/reuse` (candidates by Lean type, the first that `verify`s wins). Arm B: the seed tick. Sonnet, 3 seeds each.
+**Change.** The reflex branch is replaced: a unit named in `think`'s model slot is a binder, evaluated when its arrival is taken (one at a time with landings: run concurrently, binders' Lean trials (`verify`) broke each other's landings), then landed, paid and logged like a thought. Ledger rows carry their path; binder arrivals count toward hunger, not calls. `etc/sys` drops the `sq/` loop. `lab/life/seasons.sh`: 4 rounds of number wants posted one after another (5, then 6 a round: repeats under new names with new cases, one new function a round, and `fibAt_4` with fibAt's type and stem but the Lucas numbers). Arm A: a binding tick (each open want goes to the first `bind/` unit that has not tried it; thought only when none is left) and `bind/habit` (candidates by Lean type, the first that `verify`s wins). Arm B: the seed tick. Sonnet, 3 seeds each.
 
-**Observation v1** (`lab/colony/runs/recur/v1`, about $1.30). A: the binder paid all 15 repeats in every seed at $0 and refused `fibAt_4`; but A paid 21-22 of 23 in 43-52 thoughts, B paid 23, 8 and 11 in 26-60. Thought read a want, then filled it (two calls a want), and wandered among paid wants: `(at "want/")` lists paid and open alike, so the open stimulus never reached context.
+**Observation v1** (`lab/life/runs/seasons/v1`, about $1.30). A: the binder paid all 15 repeats in every seed at $0 and refused `fibAt_4`; but A paid 21-22 of 23 in 43-52 thoughts, B paid 23, 8 and 11 in 26-60. Thought read a want, then filled it (two calls a want), and wandered among paid wants: `(at "want/")` lists paid and open alike, so the open stimulus never reached context.
 
-**Change.** Both arms get `sense/open`: the view shows each open want, its address and contract (body code, `lab/colony/recur/common`).
+**Change.** Both arms get `sense/hunger`: the view shows each open want, its address and contract (body code, `lab/life/seasons/common`).
 
-**Observation v2** (`lab/colony/runs/recur/v2`, $0.34 for six runs). Every run paid all 23. Thoughts: A 5, 6, 6; B 6, 5, 4 (v1: 43-60). $: A 0.046, 0.053, 0.042; B 0.070, 0.077, 0.049. Rounds 2-4 (the recurring part): A $0.024 mean, B $0.049. In A every round after the first is one thought for the one new want, the binder pays the five repeats and the perturbation goes to that thought; in B one thought re-writes all six each round (batching).
+**Observation v2** (`lab/life/runs/seasons/v2`, $0.34 for six runs). Every run paid all 23. Thoughts: A 5, 6, 6; B 6, 5, 4 (v1: 43-60). $: A 0.046, 0.053, 0.042; B 0.070, 0.077, 0.049. Rounds 2-4 (the recurring part): A $0.024 mean, B $0.049. In A every round after the first is one thought for the one new want, the binder pays the five repeats and the perturbation goes to that thought; in B one thought re-writes all six each round (batching).
 
 **Conclusion.** Perception was the bottleneck, not inference: putting the open stimuli in view cut thoughts tenfold in both arms. With the stimulus visible, thought is itself a strong binder (it fills six at once), so binding does not cut the number of thoughts here, only their size: half the cost on recurring rounds, all repeats at $0, perturbation caught by Lean. The saving should grow with the share of repeats and the size of impls; a round with no new want would cost A nothing and B one thought. Not yet tested: emergence (no B run wrote a binder or rewrote tick, but none needed to: one thought a round is already cheap), fitness order among many same-type impls, and whether the body writes its own binders when thought is made expensive.
 
-**Emergence test (v3,** `lab/colony/runs/recur/v3`**).** Hypothesis: when thought is dear and the world is mostly repeats, a body without a binder starves unless it writes one (rewrites tick); a body with one thrives. 8 rounds (5-8 repeats only), thought priced at 20 times its cost in energy (`RECUR_PRICE=20`), endowment 1,000,000. A first attempt (v3a, not kept) was confounded: the spend cap counted scaled energy and a 400,000 endowment let three runs starve before round 1 paid.
+**Emergence test (v3,** `lab/life/runs/seasons/v3`**).** Hypothesis: when thought is dear and the world is mostly repeats, a body without a binder starves unless it writes one (rewrites tick); a body with one thrives. 8 rounds (5-8 repeats only), thought priced at 20 times its cost in energy (`SEASON_PRICE=20`), endowment 1,000,000. A first attempt (v3a, not kept) was confounded: the spend cap counted scaled energy and a 400,000 endowment let three runs starve before round 1 paid.
 Observation. A: all three emptied the field (47 of 47), 4-6 thoughts, none in rounds 5-8, energy grew to 1.58-1.88M; real $0.031-0.046. B: one thought a round throughout; B1 starved in round 5 (23 paid), B3 in round 8 (41), B2 finished with 36k energy left (47); real $0.10-0.12. No B body wrote a binder or touched tick.
 Conclusion. Under pressure the binder is the difference between thriving and starving, at a third of the real cost. Binding is not discovered unaided at this scale: a thought that re-solves the repeats is always within reach, and nothing in view suggests that tick is the body's to rewrite. Emergence would need tick (and the binder slot) to be perceived; open question whether showing it is an instinct or a hint.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# want: draws body/want/, body/proc/price/want.am and body/etc/claims.am from the organism's maze claims (doc/colony.md, "Cost"). Run by hand, once; the output is committed.
+# want: draws body/want/, body/proc/price/want.am and body/etc/claims.am from the organism's maze claims (doc/life.md, "Cost"). Run by hand, once; the output is committed.
 # Every .lean.claim in organism/maze is one want unit: 41 standard (Curriculum, Study, Tasks), 30000 energy each, and 8 frontier, 120000 each (scaled 20 times when the seed moved from Haiku to Sonnet, JOURNAL E10).
 # What the body is shown is a type and two cases (decision 2: no description). Each case is computed here by a reference implementation
 # (organism/lean/Amorph/StudyRef.lean, FrontierRef.lean, and a few lines below for the Curriculum and Tasks claims), on open3, the open 3 by 3 grid,
@@ -89,5 +89,5 @@ mkdir -p "$out/proc/price"; { printf "(u proc/price/want true '(\n"; cat "$tmp/p
 { printf "(u etc/claims true '(\n"; while IFS='|' read -r n a b r; do
     printf ' (%s "%s")\n' "$n" "$(sed -n 's/^claim //p' "$(grep -l "^cognition $n : " "$here"/organism/maze/*.lean.claim)")"
   done < "$tmp/table"; printf '))\n'; } > "$out/etc/claims.am"
-node "$here/lab/colony/lean.mjs"
+node "$here/lab/life/lean.mjs"
 echo "want.sh: $(wc -l < "$tmp/table" | tr -d ' ') want units, $(grep -c ' 120000)' "$tmp/prices") frontier"

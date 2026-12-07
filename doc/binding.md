@@ -81,12 +81,12 @@ would make "same site again" and "new site" a fact of the contract, not of namin
 ## Body code (the organism may rewrite all of it)
 
 - `tick`: `(map (fn (w) (think (path b w) b (view w))) open)` with `b` the best unrefused binder of `w`.
-- `bind/reuse`: the one seeded binder. Given a want, returns a swap of it with the highest-yield impl among
+- `bind/habit`: the one seeded binder. Given a want, returns a swap of it with the highest-yield impl among
   paid wants of its type. About three lines. Other binders (a general impl kept outside `want/`, a Haiku
   route) are the body's to write.
 - `view` with a focus.
 
-**Q** Seed `bind/reuse` and the binding tick, or leave the seed tick as `(think "main" "sonnet" view)` and
+**Q** Seed `bind/habit` and the binding tick, or leave the seed tick as `(think "main" "sonnet" view)` and
 see whether the body writes them? Seeding is an instinct in rewritable code; not seeding is the stronger
 test of emergence. The experiment runs both.
 
@@ -102,16 +102,16 @@ show the rest. Drop the words reflex, habit, routine from all text; there is one
 2. `kernel.ts` `launch`: delete the `reflex` filter and the `swap` skip; `turn` returns `think` steps only.
 3. `kernel.ts` `record`/`enter`/ledger: add path to each row; `calls++` only when a device answered.
 4. `body/view.am`: take an optional focus; show `var/log/*/<want>` for it.
-5. `body/tick.am` and new `body/bind/reuse.am` (arm A only).
+5. `body/tick.am` and new `body/bind/habit.am` (arm A only).
 6. `body/etc/sys`: the edits above; re-check the cached prefix still has one breakpoint.
-7. `lab/colony/recur.sh`: the world below. `report.mjs`: the four measures.
+7. `lab/life/seasons.sh`: the world below. `report.mjs`: the four measures.
 
 ## The experiment that would falsify it
 
 World `recur`: 8 rounds of 6 wants, posted when the field is empty, under new names (`want/r3/square`).
 Five repeat earlier types and functions with new cases; one is new. In round 6 one repeat keeps its type and
 stem but its cases describe another function (the perturbation). Sonnet main, standard yolk, 3 seeds per
-arm. Arm **A**: binding tick and `bind/reuse` seeded. Arm **B**: seed tick unchanged.
+arm. Arm **A**: binding tick and `bind/habit` seeded. Arm **B**: seed tick unchanged.
 
 Per round, from `arrivals.tsv` and the ledger: (1) thoughts and $ per want paid; (2) share of wants paid
 on a non-device path; (3) attempts per want paid, bounces included; (4) for the perturbed want, arrivals

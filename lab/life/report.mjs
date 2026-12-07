@@ -1,4 +1,4 @@
-// report: what lab/colony/run.sh needs that the shell does badly. Reads files only; never calls a model.
+// report: what lab/life/run.sh needs that the shell does badly. Reads files only; never calls a model.
 //   node report.mjs library <organism dir> <arm dir>   today's top-level *.am words, each as a unit (u name true term) that nothing reaches; comments dropped, names the seed has skipped
 //   node report.mjs contracts <arm dir>                the units whose contract is not true, or that stand under a want's or an etc/law/ contract, one name a line (for the mutant report)
 //   node report.mjs summary <arm dir> <arm>            one line per measure, per run: units over time, contracts, want paid, depth of unit references, view swaps, paths

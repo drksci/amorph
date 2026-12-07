@@ -1,5 +1,5 @@
 // kernel: the evaluator. It needs Node and the files beside it. Nothing here calls git.
-// body: this is organism/kernel.ts grown by what doc/colony.md and doc/primitives.md ask for, marked `body:` where it differs: units, swap, rule 2,
+// body: this is organism/kernel.ts grown by what doc/life.md and doc/primitives.md ask for, marked `body:` where it differs: units, swap, rule 2,
 // the live loop and its devices, the ledger. The organism keeps its own kernel, so its experiments replay unchanged.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn } from 'node:child_process';
@@ -517,7 +517,7 @@ async function commit(changed: string[], _message: string) {
   return changed.join(' ');
 }
 
-// ---- body: one struct, one rule, one loop, one cost (doc/colony.md) ----
+// ---- body: one struct, one rule, one loop, one cost (doc/life.md) ----
 // A unit is the file name.am holding (u name contract impl). everything in the body world is one, but
 // the system prompt, the hidden claims, the ledger's mirror, the prices, the laws, the Lean definitions and the record belong to the kernel (see `owned`).
 let nodes = 0;
