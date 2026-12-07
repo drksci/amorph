@@ -62,15 +62,15 @@ writeFileSync(root + 'doc/fig/seasons.svg', `<svg xmlns="http://www.w3.org/2000/
 {
   const arms = [['R', 'amorph with its reuse reflex', '#257de0'], ['A', 'amorph without the reflex', '#7fb2ec'], ['V', 'Claude Code (claude -p)', '#e76624']]
   const runs = arms.map(([a]) => { try { return tsv(`lab/bench/runs/courier/${a}-1/results.tsv`) } catch { return [] } })
-  const W = 960, H = 420, x0 = 80, y0 = 340, w = 560, h = 270, N = 20
+  const W = 1040, H = 420, x0 = 80, y0 = 340, w = 560, h = 270, N = 20
   const cum = runs.map(r => { let s = 0; return r.map(x => (s += +x.cost / 1e6)) })
   const max = Math.max(0.01, ...cum.flat()) * 1.1, X = d => x0 + w * d / N, Y = v => y0 - h * v / max, o = []
   o.push(`<text class="t" x="20" y="26">A courier's day, 20 mornings: cumulative API cost of planning each day's route</text>`)
-  o.push(`<text class="s" x="20" y="46">12 to 63 stops with delivery windows and a km cap; from day 11 a new rule (a lunch break). Same model, same effort, same checker.</text>`)
+  o.push(`<text class="s" x="20" y="46">12 to 63 stops with delivery windows and a km cap; from day 11 a lunch break is required. Same model, same effort, same checker.</text>`)
   for (let k = 0; k <= 4; k++) { const v = max * k / 4; o.push(`<line class="gr" x1="${x0}" x2="${x0 + w}" y1="${Y(v)}" y2="${Y(v)}"/><text class="s" x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end">$${v.toFixed(2)}</text>`) }
   for (let d = 0; d <= N; d += 5) o.push(`<text class="s" x="${X(d)}" y="${y0 + 18}" text-anchor="middle">${d}</text>`)
   o.push(`<text class="s" x="${x0 + w / 2}" y="${y0 + 36}" text-anchor="middle">day</text><line class="ax" x1="${x0}" x2="${x0 + w}" y1="${y0}" y2="${y0}"/>`)
-  o.push(`<line x1="${X(10)}" x2="${X(10)}" y1="${y0}" y2="${y0 - h}" stroke="#e5484d" stroke-dasharray="4 4"/><text class="s" x="${X(10) + 6}" y="${y0 - h + 12}">rules change: lunch break</text>`)
+  o.push(`<line x1="${X(10)}" x2="${X(10)}" y1="${y0}" y2="${y0 - h}" stroke="#e5484d" stroke-dasharray="4 4"/><text class="s" x="${X(10) + 6}" y="${y0 - h + 12}">lunch break required from day 11</text>`)
   runs.forEach((r, i) => {
     if (!r.length) return
     const [a, label, c] = arms[i], pts = [[0, 0], ...cum[i].map((v, d) => [d + 1, v])]

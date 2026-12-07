@@ -2,7 +2,7 @@
 
 **A code organism: the body is code, the kernel is its brain stem, the model is a device it calls. What it learns becomes body code that answers the next stimulus without thinking.**
 
-**At an equal or better pass rate it costs about half as much as Claude Code on the same tasks, with the same model. Under scarcity, a body with reflexes thrives while one without starves.**
+**Given a daily route-planning job, it learned the job on day 1 and planned 19 of the next 19 mornings with no model call: all 20 routes valid for $0.06, against $0.63 for Claude Code on the same tasks with the same model. Across coding and planning tasks it costs about half as much as Claude Code at an equal or better pass rate, and under scarcity a body with reflexes thrives while one without starves.**
 
 An experiment, measured in small runs and reported as they came out, the negative ones included.
 
@@ -17,6 +17,40 @@ amorph is now a small organism. **The body is code.** It is a tree of units `(u 
 A task arrives as a **want**: a unit with a contract and a hole for its impl, `(u want/F3 (sh "pytest -q" "task text") (_))`. Filling it with a script that passes the check pays energy; thinking costs energy. Anything the body learns lives in the body as code. A **binder** is a body unit that can answer a `think` in place of the model. Once one exists, a stimulus it fits is handled at zero inference cost, and thought is spent only where no binder fits.
 
 The specs are in `doc/binding.md` and `doc/tools.md` (both by Fable). The lab notebook, every run and every negative result included, is `lab/JOURNAL.md` (E13-E16).
+
+### 0. A courier's day: amorph learns the job once, then plans 19 of 20 mornings without asking the model. 10× cheaper than Claude Code
+
+Every morning a courier gets a new manifest: 12 to 63 stops, each with a delivery window. The van drives street distances at 1 km a minute from 08:00. The route must reach every stop before it closes, stay under a km cap, and from day 11 include a 30-minute lunch break between 12:00 and 13:00. A checker (`check.py`) accepts or rejects `route.txt`. Twenty mornings ran one after another (`lab/bench/courier.py`, tasks D1-D20). Every arm saw the same task text ("this is the daily job: a new manifest.json arrives every morning") and the same checker, and used the same model (Sonnet) at the same effort.
+
+![Cumulative API cost over 20 mornings: amorph with its reuse reflex stays flat near $0.06 while Claude Code and amorph without the reflex climb past $0.60](doc/fig/courier.svg)
+
+| arm | routes valid | model calls | API cost | wall time |
+|---|---|---|---|---|
+| **amorph + reuse reflex** | **20 / 20** | **4** | **$0.060** | **77 s** |
+| amorph, no reflex | 20 / 20 | 30 | $0.622 | 389 s |
+| Claude Code (`claude -p`) | 20 / 20 | 67 turns | $0.626 | 521 s |
+
+What happened:
+- **Day 1:** amorph read the manifest and the checker, and wrote a general route planner as its fill (3 thoughts, $0.039): a depth-first search over stops, tightest window first, with pruning, the lunch break, and the km cap.
+- **Days 2-20:** amorph's tick offered each new morning first to `bind/again`, an innate reflex of 4 lines of body code. It replays the latest methods that worked against the new day's check in a throwaway copy, and keeps a method only if the check passes. It passed on all 19 days, at no model cost.
+- **Day 18:** one thought went to rewriting day 1's method and bounced on its contract. The reflex had paid that morning already, so the thought was wasted.
+- **Claude Code** also wrote a solver each day (`cat > /tmp/solve.py`), but in `/tmp`, so it planned from scratch every morning at about 3 turns and $0.03.
+- **Amorph without the reflex** remembered through its log but still spent a thought or two each morning.
+
+Caveats:
+- One seed.
+- The lunch-break rule was readable in `check.py` from day 1, so day 1's planner already covered it. This run is not a test of adapting to a changed rule.
+- An earlier reflex that replayed every past method in turn, 120 s apiece, was too slow on growing days. It was replaced with "the two latest, newest first" before this run; its partial results are kept in `lab/bench/runs/courier/R-1-slow-reflex/`.
+
+Trace: [`lab/bench/traces/courier.html`](lab/bench/traces/courier.html), every morning for all three arms, with each step's input, output and cost. Data: `lab/bench/runs/courier/`.
+
+![Trace of the courier run: amorph's lane is a column of $0 'bound' steps beside two lanes paying every morning](doc/fig/trace-courier.png)
+
+**The memory behind it.** In amorph, every unit is memory, on a gradient of trust:
+- a unit whose contract is `true` holds free text, like a markdown note;
+- a unit with a Lean or `sh` contract is proven, so it can be replayed as a reflex without asking.
+
+`find` searches every unit's text, and `links` reads the links between units from the names they mention (`lab/bench/arm-r/`). A fuller spec (`doc/memory.md`) and parallel trials of reflexes are in progress.
 
 ### 1. Against Claude Code on the same tasks: equal or better pass rate at about half the cost
 

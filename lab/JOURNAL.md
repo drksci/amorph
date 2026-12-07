@@ -333,3 +333,13 @@ On F3-F8: A $0.045-0.057, V $0.106-0.122, L $0.181-0.254.
 **C4 (fresh capture, B1-B5, seed 1; `lab/bench/runs/c4/`).** A 5/5, 5 thoughts, 32876; V 5/5, 10 turns, 54145; L 5/5, 16 turns, 152398.
 
 **Trace.** `lab/bench/traces/blocksworld-c4.html` shows A, L and V side by side, with each turn's in and out and the body's own changes. Before it, L failed B4 and B5 because the model used `<parameter name="cmd">` and the XML transform only matched `command`: a harness bug, fixed (any parameter name), and L was rerun.
+
+## E17: a courier's day (lab/bench arm R, tasks D1-D20)
+
+**Hypothesis.** A reflex pays when repeats are many and each one is dear to solve by hand. Make the stimulus a daily job: route planning with delivery windows and a km cap, new stops every morning, growing from 12 to 63. A body with an innate reuse reflex (`bind/again`: replay the latest paid methods against the new want's check, keep one only if it passes) should learn the job once and then stop paying.
+
+**Change.** `lab/bench/courier.py` writes D1-D20. Each manifest is feasible by construction: windows drawn around a nearest-neighbour + 2-opt route, cap 1.25× its km, a lunch break from day 11. Arm R is A plus `arm-r/` (tick: binders first; `bind/again`; the unified memory units `find` and `links`). The task text says it is the daily job. A first attempt without that line hand-planned the small days (no reusable method), and a first reflex that replayed every past method in turn hit the 120 s sh limit on an exhaustive solver; both were changed before the run reported here.
+
+**Observation** (`lab/bench/runs/courier/`, Sonnet, medium effort, seed 1). R 20/20 valid, 4 model calls, $0.060, 77 s. A 20/20, 30 calls, $0.622, 389 s. V (`claude -p`) 20/20, 67 turns, $0.626, 521 s. R's day-1 fill was a general planner (DFS, tightest window first, with pruning, the break and the cap). The reflex paid days 2-20. One thought on day 18 tried to rewrite want/D1 and bounced on its contract. V wrote a solver to /tmp every morning.
+
+**Conclusion.** 10.4× cheaper and 6.8× faster than Claude Code at equal validity, from 4 lines of innate body code and a model that writes general methods when told the job recurs. Not shown: adaptation to a rule change (the break rule was in `check.py` from day 1, so the day-1 planner covered it), more than one seed, or a reflex the body wrote itself.

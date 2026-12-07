@@ -276,11 +276,11 @@ for (const id of ids) {
     if (!r) { html += `<div class="lane none">not run</div>`; continue; }
     const g = rd(join(l.dir, `${id}.body`))?.trim() || (id[0] === 'F' ? 'F' : id[0] === 'B' ? 'B' : id);
     let steps = [];
-    try { steps = 'ASH'.includes(l.arm) ? amorphSteps(l.dir, id, join(l.dir, g), { paid0: l.paid0 ?? 0, known: l.known }) : l.arm === 'L' ? loopSteps(l.dir, id) : claudeSteps(l.dir, id); }
+    try { steps = 'ASHR'.includes(l.arm) ? amorphSteps(l.dir, id, join(l.dir, g), { paid0: l.paid0 ?? 0, known: l.known }) : l.arm === 'L' ? loopSteps(l.dir, id) : claudeSteps(l.dir, id); }
     catch (e) { steps = [{ kind: 'error', label: 'trace error', cost: 0, outcome: 'bounced', sub: e.message, body: '' }]; }
     if (steps.length && steps.at(-1).np != null) l.paid0 = steps.at(-1).np;
     const patch = rd(join(l.dir, `${id}.patch`));
-    const last = steps.at(-1); if (last) last.body += det(`the task's patch (git diff base)${'ASH'.includes(l.arm) ? ', all steps' : ''}`, patchPre(patch || '(empty)'), true);
+    const last = steps.at(-1); if (last) last.body += det(`the task's patch (git diff base)${'ASHR'.includes(l.arm) ? ', all steps' : ''}`, patchPre(patch || '(empty)'), true);
     const verdict = `<span class="${r[3] === 'PASS' ? 'pass' : 'fail'}">${esc(r[3])}</span>`;
     html += `<div class="lane"><div class="sub">${esc(l.name)} ${esc(id)}: hidden ${verdict}, paid ${esc(r[4])}, ${esc(r[5])} thoughts or turns, ${esc(r[6])} micro-dollars</div>`;
     if (!steps.length) html += `<div class="node none">no steps captured${patch ? '' : ' (and no patch)'}</div>`;
@@ -288,7 +288,7 @@ for (const id of ids) {
       run[l.name] += s.cost;
       html += (i ? '<div class="arrow">&#8595;</div>' : '') + `<details class="node ${s.outcome}${s.self?.length ? ' selfn' : ''}"><summary><span class="cost">${s.approx ? '~' : ''}${usd(s.cost)} <small>&Sigma;${usd(run[l.name])}</small></span><span class="tag ${s.outcome}">${s.outcome}</span>${s.self?.length ? `<span class="tag self">self${s.self.length > 1 ? ' ×' + s.self.length : ''}</span>` : ''}<b>${esc(s.label)}</b><div class="sub">${esc(s.sub)}</div></summary>${s.body}</details>`;
     });
-    if ('ASH'.includes(l.arm)) { // which units of the body changed in this task
+    if ('ASHR'.includes(l.arm)) { // which units of the body changed in this task
       const ch = new Map(); for (const st of steps) for (const u of st.self ?? []) { const c = ch.get(u.name) ?? { n: 0, isNew: false, removed: false }; c.n++; c.isNew ||= u.isNew; c.removed = u.removed; ch.set(u.name, c); }
       html += `<div class="selfsum"><span class="tag self">self</span>${ch.size ? `body changed in ${esc(id)}: ` + [...ch].map(([n, c]) => `<code>${esc(n)}</code>${c.removed ? ' removed' : c.isNew ? ' new' : ''}${c.n > 1 ? ' ×' + c.n : ''}`).join(', ') : `<span class="none">the body kept every unit as it was in ${esc(id)}</span>`}</div>`;
     }
