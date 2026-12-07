@@ -759,14 +759,18 @@ async function loop() {
   await mirrored(); await commit(['proc/ledger.am'], '');
   const order = process.env['AMORPH_REPLAY'] ? (await readFile(process.env['AMORPH_REPLAY'], 'utf8')).split('\n').filter(Boolean).map(l => l.split('\t')[1]) : null;
   const flying = new Map<string, Promise<any>>(), models = new Map<string, string>();
-  let seq = 0, stop = '', failing = 0;
+  let seq = 0, stop = '', failing = 0, slept = -1;
   const launch = async (steps: any[]) => {
     for (const [, path, model, prompt] of steps) {
       if (typeof path !== 'string' || !/^[\w-]+(\/[\w-]+)*$/.test(path) || flying.has(path)) continue;
       const device = [...models.values()].filter(m => !isBinder(m)).length + +!isBinder(model);
+      // body: sleep. An empty field ends the run, except that tick may launch the path "sleep", once since the last pay: the one phase
+      // with no stimulus, which the body's own code fills (what it replays, and what it does with it). Its swaps stand like any other.
+      const asleep = path === 'sleep' && slept !== book.paid.length;
       stop ||= book.energy <= 0 ? 'energy is 0' : book.calls - calls0 + device > limits.calls ? 'call limit' : book.hungry + flying.size >= limits.hungry ? `${limits.hungry} calls with nothing paid`
-        : book.spent >= limits.spend ? 'spend limit' : (await wants()).every(f => book.paid.includes(f.name)) ? 'the field is empty' : '';
+        : book.spent >= limits.spend ? 'spend limit' : !asleep && (await wants()).every(f => book.paid.includes(f.name)) ? 'the field is empty' : '';
       if (stop) return;
+      if (path === 'sleep') slept = book.paid.length;
       if (/opus/.test(String(model)) && book.opus + [...models.values()].filter(m => /opus/.test(m)).length >= limits.opus) continue;
       models.set(path, String(model));
       flying.set(path, think(path, model, prompt).then(r => ({ path, model, ...r }), (e: Error) => ({ path, model, id: model, error: e.message, in: 0, out: 0, cost: 0 })));

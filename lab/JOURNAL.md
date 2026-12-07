@@ -301,3 +301,13 @@ On F3-F8: A $0.045-0.057, V $0.106-0.122, L $0.181-0.254.
 - L was rerun after a protocol fix: on Sonnet it answered in tool-call tags, which are now transformed into the fenced block.
 
 **Conclusion.** Replicated: at equal or better success, amorph costs about half of vanilla Claude Code and a third of a plain loop, and its family curve falls.
+
+## E15: sleep (the owner's framing; lab/bench arm S)
+
+**Hypothesis.** What does not emerge from cognition may be elicited by the biology. When the field is empty the body gets a phase with no stimulus, only a replay (its recent log, the ledger, its tick and its bind/ units), and nothing said about what to do with it. If the body consolidates, a swap it lands then stands, and a parameterised binder written asleep pays the next family tasks at zero inference.
+
+**Change.** Kernel, one rule in `launch`: an empty field ends the run unless the launch is the path `sleep`, and that path runs once since the last pay (a pay re-arms it); its replies land like any other. Body (`lab/bench/arm-s/`): `tick` (open wants go to the first `bind/` unit that has not tried them, else to a thought on `main` with the seed view; an empty field launches `(think "sleep" "sonnet" dream)`) and `dream` (last three records of `var/log/main`, the ledger, `tick`, each `bind/` unit). No binder is seeded. `run.sh S` is A plus these; `results.tsv` gains `sleep` and `bound` columns, and `thoughts` counts waking thoughts only.
+
+**C0 ($0).** The stand-in answers a sleep with `bind/conv` (`lab/bench/standin-conv.am`: name from the task text, the factor after "Multiply by" or else a line through the first two cases, speed.py for names ending ph or ps) and `()` once it holds one. F1 is paid by a thought; F2-F8 are each paid by `bind/conv` (arrival kind `bound`), 0 waking thoughts, all 8 hidden checks pass. Each task still ends in one sleep thought; that is the price of the phase, reported apart.
+
+**Not yet.** Whether a real model writes a binder when it sleeps, from the replay alone. Run: `BENCH_GO=1 sh lab/bench/run.sh S <seed>`.
