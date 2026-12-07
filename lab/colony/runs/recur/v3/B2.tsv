@@ -1,0 +1,10 @@
+round	seq	path	model	in	out	cost	cached	outcome	energy	paid
+1	1	main	claude-sonnet-5-5	521	495	119840	real	(landed want/square want/sumTo)	940159.85	2
+1	2	main	claude-sonnet-5-5	664	686	163760	real	(landed want/digitSum want/fibAt want/hcf)	866399.72	5
+2	1	main	claude-sonnet-5-5	1616	635	191640	real	(landed want/digitSum_2 want/fibAt_2 want/hcf_2 want/lcmOf_2	884759.49	11
+3	1	main	claude-sonnet-5-5	2661	637	233840	real	(landed want/digitSum_3 want/fibAt_3 want/hcf_3 want/square_	860919.19	17
+4	1	main	claude-sonnet-5-5	3744	998	349360	real	(landed want/countPrimes_4 want/digitSum_4 want/fibAt_4 want	721558.79	23
+5	1	main	claude-sonnet-5-5	4881	631	321440	real	(landed want/digitSum_5 want/fibAt_5 want/hcf_5 want/lcmOf_5	580118.32	29
+6	1	main	claude-sonnet-5-5	5622	665	357880	real	(landed want/digitSum_6 want/fibAt_6 want/hcf_6 want/lcmOf_6	402237.76	35
+7	1	main	claude-sonnet-5-5	6082	610	365280	real	(landed want/digitSum_7 want/fibAt_7 want/hcf_7 want/lcmOf_7	216957.12	41
+8	1	main	claude-sonnet-5-5	6070	592	361200	real	(landed want/digitSum_8 want/fibAt_8 want/hcf_8 want/lcmOf_8	35756.4	47
