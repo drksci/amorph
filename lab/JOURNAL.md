@@ -311,3 +311,25 @@ On F3-F8: A $0.045-0.057, V $0.106-0.122, L $0.181-0.254.
 **C0 ($0).** The stand-in answers a sleep with `bind/conv` (`lab/bench/standin-conv.am`: name from the task text, the factor after "Multiply by" or else a line through the first two cases, speed.py for names ending ph or ps) and `()` once it holds one. F1 is paid by a thought; F2-F8 are each paid by `bind/conv` (arrival kind `bound`), 0 waking thoughts, all 8 hidden checks pass. Each task still ends in one sleep thought; that is the price of the phase, reported apart.
 
 **Not yet.** Whether a real model writes a binder when it sleeps, from the replay alone. Run: `BENCH_GO=1 sh lab/bench/run.sh S <seed>`.
+
+## E16: blocksworld, async dream, and the habit want (lab/bench arms S, H)
+
+**Blocksworld (B1-B8, 4 to 20 blocks).** Every arm solved every instance by hand-writing the plan, so this ladder gives no difficulty signal. Totals over B1-B8 (cost units as results.tsv, 1e-6 $):
+
+| arm | pass | thoughts | cost |
+|---|---|---|---|
+| A | 8/8 | 8 | 70074 |
+| S (A + async dream) | 8/8 | 8 | 90728 |
+| V (`claude -p`) | 8/8 | 17 turns | 122565 |
+
+**Async dream (S).** The kernel's sleep rule is gone. S's tick launches `(think "dream" ...)` in parallel, once for each want paid since the last dream. Real dreams (S-1..3: 24 dreams in total) wrote no binder; the replay draws only the instinct move `(at "want/")`. 0 bound.
+
+**Habit (H).** `want/habit` is an innate want whose contract is in body primitives: it holds when the filled impl, replayed as a binder, re-pays the first two paid wants at their base commits.
+- H-1 (converters F1-F8) and H-2 (blocksworld B1-B8), habit kept out of the hole set: all paid, no mention of the habit in the log, 0 bound.
+- H-3 (B1-B5), habit wakes a thought once two or more are paid: the model reads `want/habit` and old wants' blobs, then hand-solves the next instance. It never writes a solver. 25 thoughts against 5 for A, 0 bound.
+
+**Conclusion.** Neither the replay nor an explicit, verifiable habit want gets Sonnet to consolidate when each instance is cheap to solve by hand. A visible habit costs about 5 extra thoughts a task. Consolidation pays only when hand-solving is dear (the seasons world under 20x thought price, E13). The next test should make a repeat expensive, not make the habit louder.
+
+**C4 (fresh capture, B1-B5, seed 1; `lab/bench/runs/c4/`).** A 5/5, 5 thoughts, 32876; V 5/5, 10 turns, 54145; L 5/5, 16 turns, 152398.
+
+**Trace.** `lab/bench/traces/blocksworld-c4.html` shows A, L and V side by side, with each turn's in and out and the body's own changes. Before it, L failed B4 and B5 because the model used `<parameter name="cmd">` and the XML transform only matched `command`: a harness bug, fixed (any parameter name), and L was rerun.

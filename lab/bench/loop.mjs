@@ -18,7 +18,7 @@ while (calls < 25 && Date.now() - t0 < 300000) {
   if (r.status) { console.error('loop: model failed: ' + r.stderr.slice(-300)); break; }
   // the protocol stays one fenced sh block a turn; a reply in tool-call tags is first transformed into that form, and anything after the first block
   // (such as imagined output) is cut
-  const said = r.stdout.replace(/<invoke name="\w+">\s*<parameter name="command">([\s\S]*?)<\/parameter>\s*<\/invoke>/g, (_, c) => '```sh\n' + c.trim() + '\n```');
+  const said = r.stdout.replace(/<invoke name="\w+">\s*<parameter name="\w+">([\s\S]*?)<\/parameter>\s*<\/invoke>/g, (_, c) => '```sh\n' + c.trim() + '\n```');
   const block = /```sh\n([\s\S]*?)```/.exec(said);
   turns.push([user, (block ? said.slice(0, block.index + block[0].length) : said).trim() || '(empty)']);
   if (!block) { trace.push({ prompt: user, said: said.trim(), command: null, exit: null, tail: '', in: ti, out: to }); break; }
