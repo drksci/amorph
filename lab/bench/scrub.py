@@ -41,5 +41,11 @@ def scrub(p):
 n = 0
 for a in sys.argv[1:]:
     for root, _, files in (os.walk(a) if os.path.isdir(a) else [(os.path.dirname(a), None, [os.path.basename(a)])]):
-        n += sum(scrub(os.path.join(root, f)) for f in files if f.endswith(EXT))
+        for f in files:
+            q = os.path.join(root, f)
+            if os.path.islink(q):  # a link into a scratch dir: point it at $RUN instead
+                t = os.readlink(q); u = PATH.sub('$RUN', t)
+                if u != t: os.unlink(q); os.symlink(u, q); n += 1
+            elif f.endswith(EXT):
+                n += scrub(q)
 print(f'scrubbed {n} files')

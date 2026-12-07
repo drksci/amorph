@@ -4,11 +4,11 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="doc/fig/rosa.dark.svg">
-    <img src="doc/fig/rosa.svg" width="820" alt="Rosa's Flowers: cumulative API cost of planning a delivery van's route over 20 mornings. amorph with its reflex steps up on days 1, 5 and 11 and is flat in between; Claude Code and amorph without the reflex climb every morning.">
+    <source media="(prefers-color-scheme: dark)" srcset="doc/fig/morph.dark.svg">
+    <img src="doc/fig/morph.svg" width="860" alt="The body of amorph grown as one mirror-symmetric creature, a cell per node of its code, over twenty mornings of planning a florist's van route across Manhattan. The slate innate body (kernel, tick, view, ledger, memory) and the green reflex sit at the centre; a cyan method grows on day 1, a violet one on day 5 when the first planner gets too slow, and amber wings on day 11 when a lunch-break rule arrives. On every other morning the reflex replays the latest method, and the API cost stays at $0.327 against Claude Code's $0.691.">
   </picture>
 </p>
-<p align="center"><sub>A florist's van, twenty mornings across Manhattan. amorph pays to learn the route on day 1, to relearn it on day 5 and to adapt to a new rule on day 11. It plans the other 17 mornings with no model call.</sub></p>
+<p align="center"><sub>The body of the Rosa's Flowers run, grown as one creature: a cell per node of its code, mirror-symmetric, by the growth rule of <code>organism/codec/body.ts</code>. A new method grows in a new colour on the three mornings thought was paid for. On the other 17 mornings the reflex replays it, and the cell it adds is soft.<br><a href="doc/fig/morph.gif">GIF</a> · <a href="doc/fig/morph.webm">WebM</a> · <a href="doc/fig/morph/">one still a morning</a> · drawn by <code>node doc/figs-all.mjs</code> from <code>lab/bench/runs/rosa/R-1</code></sub></p>
 
 <br>
 
@@ -293,6 +293,13 @@ They sit on the street grid, turned 29°, so a leg is the blocks you drive, at 4
 On day 11 the rules change. Sam, the driver, now takes a 30-minute lunch break that must start between 12:00 and 13:00, and that morning's checker starts enforcing it.
 
 The tasks are made by [`lab/bench/rosa.py`](lab/bench/rosa.py). Customers and orders are invented.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="doc/fig/rosa.dark.svg">
+    <img src="doc/fig/rosa.svg" width="820" alt="Rosa's Flowers: cumulative API cost of planning a delivery van's route over 20 mornings. amorph with its reflex steps up on days 1, 5 and 11 and is flat in between; Claude Code and amorph without the reflex climb every morning.">
+  </picture>
+</p>
 
 | arm | routes valid | model calls | 20 mornings | mornings 2-20 | wall time | tokens in / out |
 |---|--:|--:|--:|--:|--:|--:|

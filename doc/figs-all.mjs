@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 await import('./figs-bench.mjs')
 await import('./figs-arch.mjs')
+await import('./figs-morph.mjs')
 const dir = new URL('fig/', import.meta.url).pathname, mq = /@media \(prefers-color-scheme:dark\)\{((?:[^{}]*\{[^}]*\})*)\}/
 for (const f of readdirSync(dir).filter(f => f.endsWith('.svg') && !f.endsWith('.dark.svg'))) {
   const s = readFileSync(dir + f, 'utf8'), m = s.match(mq)
