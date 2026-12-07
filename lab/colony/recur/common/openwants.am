@@ -1,0 +1,1 @@
+(u openwants true (let (go (fn (self ns) (if (= (len ns) 0) "" (let (u (at (head (head ns)))) (str (if (= (show (head (slice u 3))) "(_)") (str "\n" (show (head (slice (head ns) 1))) " " (show u)) "") (self self (slice ns 1))))))) (str "(open" (go go (at "want/")) ")")))

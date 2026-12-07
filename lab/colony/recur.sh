@@ -12,6 +12,7 @@ d=${1:?usage: sh lab/colony/recur.sh <dir> [A|B]}; arm=${2:-A}
 [ ! -e "$d" ] || { echo "recur: $d exists" >&2; exit 1; }
 mkdir -p "$d/.amorph/dev" && (cd "$here/../../body" && tar cf - --exclude .amorph .) | (cd "$d" && tar xf -) && d=$(cd "$d" && pwd)
 rm -f "$d"/want/*.am "$d"/lib/lean/*.am; cp "$here/nat/etc/claims.am" "$d/etc/claims.am"
+(cd "$here/recur/common" && tar cf - .) | (cd "$d" && tar xf -)
 [ "$arm" = B ] || (cd "$here/recur/seed" && tar cf - .) | (cd "$d" && tar xf -)
 export AMORPH_LEAN_DIR=${AMORPH_LEAN_DIR:-$org/lean}
 if [ -n "${MAZE_NEURAL:-}" ]; then echo "$MAZE_NEURAL" > "$d/.amorph/dev/think"
