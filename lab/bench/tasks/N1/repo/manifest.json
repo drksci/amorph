@@ -1,0 +1,127 @@
+{
+ "shop": "Rosa's Flowers, Bleecker St at 7th Ave South",
+ "day": 1,
+ "max_km": 31.0,
+ "stops": [
+  {
+   "id": "S01",
+   "place": "Hudson Yards",
+   "customer": "Omar",
+   "order": "a wedding buttonhole set",
+   "x_km": -1.1,
+   "y_km": 2.1,
+   "open": "08:03",
+   "close": "09:03"
+  },
+  {
+   "id": "S02",
+   "place": "Intrepid Museum",
+   "customer": "Quinn",
+   "order": "peonies, pink",
+   "x_km": -1.5,
+   "y_km": 3.3,
+   "open": "08:04",
+   "close": "08:44"
+  },
+  {
+   "id": "S03",
+   "place": "Roosevelt Island Tramway",
+   "customer": "Kofi",
+   "order": "white lilies",
+   "x_km": 1.3,
+   "y_km": 4.4,
+   "open": "09:33",
+   "close": "10:28"
+  },
+  {
+   "id": "S04",
+   "place": "Fifth Ave at 103rd St",
+   "customer": "Kofi",
+   "order": "a get-well bouquet",
+   "x_km": 0.5,
+   "y_km": 7.9,
+   "open": "08:50",
+   "close": "09:55"
+  },
+  {
+   "id": "S05",
+   "place": "Broadway at 72nd St",
+   "customer": "Victor",
+   "order": "peonies, pink",
+   "x_km": -0.9,
+   "y_km": 5.3,
+   "open": "08:41",
+   "close": "09:46"
+  },
+  {
+   "id": "S06",
+   "place": "American Museum of Natural History",
+   "customer": "Uma",
+   "order": "a table centrepiece",
+   "x_km": -0.5,
+   "y_km": 5.9,
+   "open": "08:52",
+   "close": "09:52"
+  },
+  {
+   "id": "S07",
+   "place": "Tudor City",
+   "customer": "Chloe",
+   "order": "hydrangeas, blue",
+   "x_km": 1.4,
+   "y_km": 2.9,
+   "open": "09:29",
+   "close": "10:19"
+  },
+  {
+   "id": "S08",
+   "place": "Lexington Ave at 59th St",
+   "customer": "Nadia",
+   "order": "eucalyptus and ranunculus",
+   "x_km": 1.0,
+   "y_km": 4.4,
+   "open": "08:57",
+   "close": "10:22"
+  },
+  {
+   "id": "S09",
+   "place": "Herald Square",
+   "customer": "Ava",
+   "order": "a wedding buttonhole set",
+   "x_km": 0.0,
+   "y_km": 2.4,
+   "open": "09:38",
+   "close": "10:43"
+  },
+  {
+   "id": "S10",
+   "place": "Koreatown, 32nd St",
+   "customer": "Dev",
+   "order": "a table centrepiece",
+   "x_km": 0.4,
+   "y_km": 2.2,
+   "open": "09:56",
+   "close": "11:01"
+  },
+  {
+   "id": "S11",
+   "place": "Riverside Park at 96th St",
+   "customer": "Grace",
+   "order": "white lilies",
+   "x_km": -1.4,
+   "y_km": 7.2,
+   "open": "08:35",
+   "close": "09:05"
+  },
+  {
+   "id": "S12",
+   "place": "Little Island",
+   "customer": "Chloe",
+   "order": "eucalyptus and ranunculus",
+   "x_km": -1.1,
+   "y_km": 0.6,
+   "open": "08:00",
+   "close": "08:32"
+  }
+ ]
+}

@@ -1,0 +1,518 @@
+{
+ "shop": "Rosa's Flowers, Bleecker St at 7th Ave South",
+ "day": 16,
+ "max_km": 63.0,
+ "stops": [
+  {
+   "id": "S01",
+   "place": "Stuyvesant Town",
+   "customer": "Lena",
+   "order": "a wedding buttonhole set",
+   "x_km": 1.9,
+   "y_km": 1.0,
+   "open": "08:51",
+   "close": "10:01"
+  },
+  {
+   "id": "S02",
+   "place": "Grand Central Terminal",
+   "customer": "Ava",
+   "order": "a dozen red roses",
+   "x_km": 0.8,
+   "y_km": 3.0,
+   "open": "09:57",
+   "close": "11:07"
+  },
+  {
+   "id": "S03",
+   "place": "Bellevue Hospital",
+   "customer": "Chloe",
+   "order": "an orchid in a pot",
+   "x_km": 1.6,
+   "y_km": 1.8,
+   "open": "09:05",
+   "close": "10:05"
+  },
+  {
+   "id": "S04",
+   "place": "United Nations",
+   "customer": "Zoe",
+   "order": "white lilies",
+   "x_km": 1.7,
+   "y_km": 3.0,
+   "open": "09:33",
+   "close": "10:43"
+  },
+  {
+   "id": "S05",
+   "place": "Bowling Green",
+   "customer": "Sofia",
+   "order": "a dozen red roses",
+   "x_km": 0.7,
+   "y_km": -3.0,
+   "open": "08:08",
+   "close": "09:18"
+  },
+  {
+   "id": "S06",
+   "place": "Guggenheim Museum",
+   "customer": "Chloe",
+   "order": "peonies, pink",
+   "x_km": 0.5,
+   "y_km": 6.7,
+   "open": "11:14",
+   "close": "12:39"
+  },
+  {
+   "id": "S07",
+   "place": "Lincoln Center",
+   "customer": "Mateo",
+   "order": "dahlias",
+   "x_km": -0.7,
+   "y_km": 4.7,
+   "open": "13:36",
+   "close": "14:16"
+  },
+  {
+   "id": "S08",
+   "place": "Union Square",
+   "customer": "Kofi",
+   "order": "a get-well bouquet",
+   "x_km": 0.7,
+   "y_km": 0.8,
+   "open": "14:16",
+   "close": "15:41"
+  },
+  {
+   "id": "S09",
+   "place": "Broadway at 72nd St",
+   "customer": "Jamal",
+   "order": "sunflowers for a birthday",
+   "x_km": -0.9,
+   "y_km": 5.3,
+   "open": "12:58",
+   "close": "13:58"
+  },
+  {
+   "id": "S10",
+   "place": "Lexington Ave at 59th St",
+   "customer": "Lena",
+   "order": "tulips, mixed",
+   "x_km": 1.0,
+   "y_km": 4.4,
+   "open": "10:52",
+   "close": "12:12"
+  },
+  {
+   "id": "S11",
+   "place": "MoMA",
+   "customer": "Elena",
+   "order": "sunflowers for a birthday",
+   "x_km": 0.3,
+   "y_km": 3.9,
+   "open": "10:13",
+   "close": "11:33"
+  },
+  {
+   "id": "S12",
+   "place": "Broadway at 80th St",
+   "customer": "Omar",
+   "order": "hydrangeas, blue",
+   "x_km": -1.1,
+   "y_km": 5.9,
+   "open": "12:45",
+   "close": "13:50"
+  },
+  {
+   "id": "S13",
+   "place": "Sutton Place Park",
+   "customer": "Wen",
+   "order": "a wedding buttonhole set",
+   "x_km": 1.9,
+   "y_km": 4.3,
+   "open": "10:43",
+   "close": "11:38"
+  },
+  {
+   "id": "S14",
+   "place": "Herald Square",
+   "customer": "Farid",
+   "order": "a table centrepiece",
+   "x_km": 0.0,
+   "y_km": 2.4,
+   "open": "13:51",
+   "close": "14:46"
+  },
+  {
+   "id": "S15",
+   "place": "Reservoir, East 90th St",
+   "customer": "Chloe",
+   "order": "a table centrepiece",
+   "x_km": 0.5,
+   "y_km": 6.9,
+   "open": "12:10",
+   "close": "12:55"
+  },
+  {
+   "id": "S16",
+   "place": "The Met, Fifth Avenue",
+   "customer": "Grace",
+   "order": "sunflowers for a birthday",
+   "x_km": 0.4,
+   "y_km": 6.2,
+   "open": "12:33",
+   "close": "13:38"
+  },
+  {
+   "id": "S17",
+   "place": "9th Ave at 46th St, Hell's Kitchen",
+   "customer": "Mateo",
+   "order": "peonies, pink",
+   "x_km": -0.6,
+   "y_km": 3.3,
+   "open": "09:39",
+   "close": "10:44"
+  },
+  {
+   "id": "S18",
+   "place": "City Hall Park",
+   "customer": "Ximena",
+   "order": "dahlias",
+   "x_km": 0.8,
+   "y_km": -2.0,
+   "open": "08:23",
+   "close": "09:38"
+  },
+  {
+   "id": "S19",
+   "place": "Whitney Museum",
+   "customer": "Priya",
+   "order": "eucalyptus and ranunculus",
+   "x_km": -0.8,
+   "y_km": 0.5,
+   "open": "15:33",
+   "close": "16:28"
+  },
+  {
+   "id": "S20",
+   "place": "Hunter College",
+   "customer": "Elena",
+   "order": "peonies, pink",
+   "x_km": 0.9,
+   "y_km": 5.1,
+   "open": "11:10",
+   "close": "12:05"
+  },
+  {
+   "id": "S21",
+   "place": "2nd Ave at 30th St, Kips Bay",
+   "customer": "Zoe",
+   "order": "a wedding buttonhole set",
+   "x_km": 1.3,
+   "y_km": 2.0,
+   "open": "09:27",
+   "close": "10:37"
+  },
+  {
+   "id": "S22",
+   "place": "Carnegie Hall",
+   "customer": "Priya",
+   "order": "white lilies",
+   "x_km": -0.1,
+   "y_km": 4.1,
+   "open": "10:16",
+   "close": "11:11"
+  },
+  {
+   "id": "S23",
+   "place": "Foley Square",
+   "customer": "Zoe",
+   "order": "white lilies",
+   "x_km": 1.0,
+   "y_km": -1.7,
+   "open": "08:35",
+   "close": "09:20"
+  },
+  {
+   "id": "S24",
+   "place": "Strawberry Fields",
+   "customer": "Quinn",
+   "order": "eucalyptus and ranunculus",
+   "x_km": -0.3,
+   "y_km": 5.4,
+   "open": "11:31",
+   "close": "12:26"
+  },
+  {
+   "id": "S25",
+   "place": "Penn Station",
+   "customer": "Ava",
+   "order": "sunflowers for a birthday",
+   "x_km": -0.3,
+   "y_km": 2.2,
+   "open": "14:04",
+   "close": "15:14"
+  },
+  {
+   "id": "S26",
+   "place": "Duarte Square",
+   "customer": "Omar",
+   "order": "a get-well bouquet",
+   "x_km": 0.4,
+   "y_km": -1.0,
+   "open": "08:00",
+   "close": "08:56"
+  },
+  {
+   "id": "S27",
+   "place": "Spring St at Lafayette St",
+   "customer": "Grace",
+   "order": "sunflowers for a birthday",
+   "x_km": 1.0,
+   "y_km": -0.7,
+   "open": "08:00",
+   "close": "08:37"
+  },
+  {
+   "id": "S28",
+   "place": "Chrysler Building",
+   "customer": "Rafael",
+   "order": "hydrangeas, blue",
+   "x_km": 1.0,
+   "y_km": 3.0,
+   "open": "09:26",
+   "close": "10:46"
+  },
+  {
+   "id": "S29",
+   "place": "High Line at Gansevoort St",
+   "customer": "Uma",
+   "order": "peonies, pink",
+   "x_km": -0.8,
+   "y_km": 0.5,
+   "open": "15:03",
+   "close": "16:18"
+  },
+  {
+   "id": "S30",
+   "place": "Columbus Park, Chinatown",
+   "customer": "Victor",
+   "order": "eucalyptus and ranunculus",
+   "x_km": 1.1,
+   "y_km": -1.5,
+   "open": "08:51",
+   "close": "09:31"
+  },
+  {
+   "id": "S31",
+   "place": "Washington Square Arch",
+   "customer": "Farid",
+   "order": "dahlias",
+   "x_km": 0.5,
+   "y_km": 0.1,
+   "open": "15:01",
+   "close": "16:16"
+  },
+  {
+   "id": "S32",
+   "place": "Seward Park",
+   "customer": "Grace",
+   "order": "a dozen red roses",
+   "x_km": 2.1,
+   "y_km": -1.1,
+   "open": "08:52",
+   "close": "10:12"
+  },
+  {
+   "id": "S33",
+   "place": "Javits Center",
+   "customer": "Tariq",
+   "order": "a wedding buttonhole set",
+   "x_km": -1.3,
+   "y_km": 2.5,
+   "open": "13:29",
+   "close": "15:04"
+  },
+  {
+   "id": "S34",
+   "place": "Carl Schurz Park",
+   "customer": "Priya",
+   "order": "hydrangeas, blue",
+   "x_km": 2.0,
+   "y_km": 6.6,
+   "open": "12:45",
+   "close": "13:40"
+  },
+  {
+   "id": "S35",
+   "place": "Astor Place",
+   "customer": "Ximena",
+   "order": "tulips, mixed",
+   "x_km": 1.0,
+   "y_km": 0.3,
+   "open": "14:48",
+   "close": "15:48"
+  },
+  {
+   "id": "S36",
+   "place": "St Patrick's Cathedral",
+   "customer": "Ben",
+   "order": "white lilies",
+   "x_km": 0.6,
+   "y_km": 3.6,
+   "open": "10:35",
+   "close": "11:40"
+  },
+  {
+   "id": "S37",
+   "place": "Wall St at Broad St",
+   "customer": "Hiro",
+   "order": "peonies, pink",
+   "x_km": 0.7,
+   "y_km": -2.8,
+   "open": "08:24",
+   "close": "09:24"
+  },
+  {
+   "id": "S38",
+   "place": "Battery Park",
+   "customer": "Farid",
+   "order": "white lilies",
+   "x_km": 0.5,
+   "y_km": -3.4,
+   "open": "08:06",
+   "close": "09:16"
+  },
+  {
+   "id": "S39",
+   "place": "Fifth Ave at 103rd St",
+   "customer": "Kofi",
+   "order": "a wedding buttonhole set",
+   "x_km": 0.5,
+   "y_km": 7.9,
+   "open": "12:24",
+   "close": "13:14"
+  },
+  {
+   "id": "S40",
+   "place": "Chelsea Market",
+   "customer": "Ximena",
+   "order": "eucalyptus and ranunculus",
+   "x_km": -0.8,
+   "y_km": 0.9,
+   "open": "15:35",
+   "close": "16:45"
+  },
+  {
+   "id": "S41",
+   "place": "Empire State Building",
+   "customer": "Isla",
+   "order": "hydrangeas, blue",
+   "x_km": 0.4,
+   "y_km": 2.3,
+   "open": "14:23",
+   "close": "15:18"
+  },
+  {
+   "id": "S42",
+   "place": "Intrepid Museum",
+   "customer": "Ava",
+   "order": "white lilies",
+   "x_km": -1.5,
+   "y_km": 3.3,
+   "open": "13:35",
+   "close": "14:20"
+  },
+  {
+   "id": "S43",
+   "place": "St Marks Place at 2nd Ave",
+   "customer": "Omar",
+   "order": "eucalyptus and ranunculus",
+   "x_km": 1.4,
+   "y_km": 0.3,
+   "open": "14:46",
+   "close": "15:41"
+  },
+  {
+   "id": "S44",
+   "place": "Columbus Circle",
+   "customer": "Elena",
+   "order": "peonies, pink",
+   "x_km": -0.4,
+   "y_km": 4.3,
+   "open": "09:54",
+   "close": "11:04"
+  },
+  {
+   "id": "S45",
+   "place": "Bethesda Terrace",
+   "customer": "Kofi",
+   "order": "sunflowers for a birthday",
+   "x_km": 0.1,
+   "y_km": 5.3,
+   "open": "11:24",
+   "close": "12:19"
+  },
+  {
+   "id": "S46",
+   "place": "2nd Ave at 86th St, Yorkville",
+   "customer": "Tariq",
+   "order": "a get-well bouquet",
+   "x_km": 1.4,
+   "y_km": 6.5,
+   "open": "12:23",
+   "close": "13:53"
+  },
+  {
+   "id": "S47",
+   "place": "Flatiron Building",
+   "customer": "Lena",
+   "order": "sunflowers for a birthday",
+   "x_km": 0.5,
+   "y_km": 1.4,
+   "open": "14:12",
+   "close": "15:17"
+  },
+  {
+   "id": "S48",
+   "place": "Prince St at Greene St",
+   "customer": "Uma",
+   "order": "white lilies",
+   "x_km": 0.7,
+   "y_km": -0.6,
+   "open": "08:00",
+   "close": "08:55"
+  },
+  {
+   "id": "S49",
+   "place": "Gramercy Park",
+   "customer": "Rafael",
+   "order": "hydrangeas, blue",
+   "x_km": 0.9,
+   "y_km": 1.2,
+   "open": "14:14",
+   "close": "15:44"
+  },
+  {
+   "id": "S50",
+   "place": "The Frick Collection",
+   "customer": "Victor",
+   "order": "a dozen red roses",
+   "x_km": 0.6,
+   "y_km": 5.2,
+   "open": "11:12",
+   "close": "12:17"
+  },
+  {
+   "id": "S51",
+   "place": "Koreatown, 32nd St",
+   "customer": "Isla",
+   "order": "hydrangeas, blue",
+   "x_km": 0.4,
+   "y_km": 2.2,
+   "open": "14:03",
+   "close": "15:33"
+  }
+ ],
+ "lunch_break": true
+}

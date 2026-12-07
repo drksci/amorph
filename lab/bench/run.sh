@@ -20,7 +20,7 @@ base() { (cd "$tasks/$2/repo" && tar cf - .) | (cd "$1" && tar xf -); git -C "$1
 printf 'arm\tseed\tid\thidden\tpaid\tthoughts\tcost\tsh_cost\twall\tsleep\tbound\n' > "$out/results.tsv"
 fam=''; n=0; priced=''
 for id in $ids; do
-  case $id in F*) g=F;; B*) g=B;; D*) g=D;; *) g=$id;; esac   # a family (F converters, B blocksworld) shares one body and one tree
+  case $id in F*) g=F;; B*) g=B;; D*) g=D;; N*) g=N;; *) g=$id;; esac   # a family (F converters, B blocksworld) shares one body and one tree
   w=$out/$g; [ -d "$w" ] || { n=0; priced=''; mkdir -p "$w"; }
   case $arm in A|S|H|R)
     if [ ! -d "$w/.amorph" ]; then

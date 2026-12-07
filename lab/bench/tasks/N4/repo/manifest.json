@@ -1,0 +1,217 @@
+{
+ "shop": "Rosa's Flowers, Bleecker St at 7th Ave South",
+ "day": 4,
+ "max_km": 39.3,
+ "stops": [
+  {
+   "id": "S01",
+   "place": "Whitney Museum",
+   "customer": "Omar",
+   "order": "a get-well bouquet",
+   "x_km": -0.8,
+   "y_km": 0.5,
+   "open": "10:56",
+   "close": "12:06"
+  },
+  {
+   "id": "S02",
+   "place": "MoMA",
+   "customer": "Dev",
+   "order": "a wedding buttonhole set",
+   "x_km": 0.3,
+   "y_km": 3.9,
+   "open": "10:16",
+   "close": "11:26"
+  },
+  {
+   "id": "S03",
+   "place": "American Museum of Natural History",
+   "customer": "Jamal",
+   "order": "a wedding buttonhole set",
+   "x_km": -0.5,
+   "y_km": 5.9,
+   "open": "09:28",
+   "close": "10:43"
+  },
+  {
+   "id": "S04",
+   "place": "Prince St at Greene St",
+   "customer": "Isla",
+   "order": "white lilies",
+   "x_km": 0.7,
+   "y_km": -0.6,
+   "open": "08:00",
+   "close": "09:36"
+  },
+  {
+   "id": "S05",
+   "place": "Columbus Park, Chinatown",
+   "customer": "Ben",
+   "order": "dahlias",
+   "x_km": 1.1,
+   "y_km": -1.5,
+   "open": "08:00",
+   "close": "09:08"
+  },
+  {
+   "id": "S06",
+   "place": "High Line at Gansevoort St",
+   "customer": "Nadia",
+   "order": "dahlias",
+   "x_km": -0.8,
+   "y_km": 0.5,
+   "open": "11:06",
+   "close": "11:56"
+  },
+  {
+   "id": "S07",
+   "place": "United Nations",
+   "customer": "Victor",
+   "order": "white lilies",
+   "x_km": 1.7,
+   "y_km": 3.0,
+   "open": "10:10",
+   "close": "11:10"
+  },
+  {
+   "id": "S08",
+   "place": "Broadway at 80th St",
+   "customer": "Victor",
+   "order": "dahlias",
+   "x_km": -1.1,
+   "y_km": 5.9,
+   "open": "09:21",
+   "close": "10:11"
+  },
+  {
+   "id": "S09",
+   "place": "Bethesda Terrace",
+   "customer": "Yusuf",
+   "order": "a table centrepiece",
+   "x_km": 0.1,
+   "y_km": 5.3,
+   "open": "09:48",
+   "close": "10:33"
+  },
+  {
+   "id": "S10",
+   "place": "Union Square",
+   "customer": "Mateo",
+   "order": "dahlias",
+   "x_km": 0.7,
+   "y_km": 0.8,
+   "open": "10:44",
+   "close": "11:49"
+  },
+  {
+   "id": "S11",
+   "place": "Hudson St at Harrison St, Tribeca",
+   "customer": "Elena",
+   "order": "sunflowers for a birthday",
+   "x_km": 0.3,
+   "y_km": -1.6,
+   "open": "08:00",
+   "close": "08:49"
+  },
+  {
+   "id": "S12",
+   "place": "Duarte Square",
+   "customer": "Farid",
+   "order": "peonies, pink",
+   "x_km": 0.4,
+   "y_km": -1.0,
+   "open": "08:18",
+   "close": "09:13"
+  },
+  {
+   "id": "S13",
+   "place": "Tudor City",
+   "customer": "Isla",
+   "order": "sunflowers for a birthday",
+   "x_km": 1.4,
+   "y_km": 2.9,
+   "open": "10:27",
+   "close": "11:47"
+  },
+  {
+   "id": "S14",
+   "place": "Astor Place",
+   "customer": "Uma",
+   "order": "eucalyptus and ranunculus",
+   "x_km": 1.0,
+   "y_km": 0.3,
+   "open": "08:11",
+   "close": "09:41"
+  },
+  {
+   "id": "S15",
+   "place": "Carl Schurz Park",
+   "customer": "Chloe",
+   "order": "a dozen red roses",
+   "x_km": 2.0,
+   "y_km": 6.6,
+   "open": "08:46",
+   "close": "10:16"
+  },
+  {
+   "id": "S16",
+   "place": "Strawberry Fields",
+   "customer": "Mateo",
+   "order": "a get-well bouquet",
+   "x_km": -0.3,
+   "y_km": 5.4,
+   "open": "09:56",
+   "close": "10:36"
+  },
+  {
+   "id": "S17",
+   "place": "Chrysler Building",
+   "customer": "Rafael",
+   "order": "dahlias",
+   "x_km": 1.0,
+   "y_km": 3.0,
+   "open": "10:49",
+   "close": "11:54"
+  },
+  {
+   "id": "S18",
+   "place": "Park Ave at 37th St",
+   "customer": "Hiro",
+   "order": "a table centrepiece",
+   "x_km": 0.9,
+   "y_km": 2.6,
+   "open": "10:56",
+   "close": "11:36"
+  },
+  {
+   "id": "S19",
+   "place": "The Frick Collection",
+   "customer": "Zoe",
+   "order": "a dozen red roses",
+   "x_km": 0.6,
+   "y_km": 5.2,
+   "open": "09:55",
+   "close": "10:50"
+  },
+  {
+   "id": "S20",
+   "place": "Brookfield Place",
+   "customer": "Mateo",
+   "order": "white lilies",
+   "x_km": 0.1,
+   "y_km": -2.4,
+   "open": "08:00",
+   "close": "08:40"
+  },
+  {
+   "id": "S21",
+   "place": "Tompkins Square Park",
+   "customer": "Wen",
+   "order": "hydrangeas, blue",
+   "x_km": 1.9,
+   "y_km": 0.3,
+   "open": "08:15",
+   "close": "09:45"
+  }
+ ]
+}

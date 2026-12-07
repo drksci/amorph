@@ -1,0 +1,247 @@
+{
+ "shop": "Rosa's Flowers, Bleecker St at 7th Ave South",
+ "day": 5,
+ "max_km": 42.8,
+ "stops": [
+  {
+   "id": "S01",
+   "place": "Reservoir, East 90th St",
+   "customer": "Quinn",
+   "order": "tulips, mixed",
+   "x_km": 0.5,
+   "y_km": 6.9,
+   "open": "09:12",
+   "close": "10:47"
+  },
+  {
+   "id": "S02",
+   "place": "City Hall Park",
+   "customer": "Rafael",
+   "order": "hydrangeas, blue",
+   "x_km": 0.8,
+   "y_km": -2.0,
+   "open": "11:24",
+   "close": "12:24"
+  },
+  {
+   "id": "S03",
+   "place": "Whitney Museum",
+   "customer": "Priya",
+   "order": "hydrangeas, blue",
+   "x_km": -0.8,
+   "y_km": 0.5,
+   "open": "08:00",
+   "close": "08:55"
+  },
+  {
+   "id": "S04",
+   "place": "9th Ave at 46th St, Hell's Kitchen",
+   "customer": "Quinn",
+   "order": "an orchid in a pot",
+   "x_km": -0.6,
+   "y_km": 3.3,
+   "open": "08:53",
+   "close": "09:23"
+  },
+  {
+   "id": "S05",
+   "place": "Lincoln Center",
+   "customer": "Rafael",
+   "order": "a get-well bouquet",
+   "x_km": -0.7,
+   "y_km": 4.7,
+   "open": "09:01",
+   "close": "09:46"
+  },
+  {
+   "id": "S06",
+   "place": "Columbus Circle",
+   "customer": "Chloe",
+   "order": "dahlias",
+   "x_km": -0.4,
+   "y_km": 4.3,
+   "open": "08:58",
+   "close": "10:08"
+  },
+  {
+   "id": "S07",
+   "place": "2nd Ave at 86th St, Yorkville",
+   "customer": "Nadia",
+   "order": "hydrangeas, blue",
+   "x_km": 1.4,
+   "y_km": 6.5,
+   "open": "09:47",
+   "close": "10:37"
+  },
+  {
+   "id": "S08",
+   "place": "South Street Seaport",
+   "customer": "Mateo",
+   "order": "a wedding buttonhole set",
+   "x_km": 1.3,
+   "y_km": -2.5,
+   "open": "10:45",
+   "close": "11:45"
+  },
+  {
+   "id": "S09",
+   "place": "Bellevue Hospital",
+   "customer": "Victor",
+   "order": "a table centrepiece",
+   "x_km": 1.6,
+   "y_km": 1.8,
+   "open": "10:16",
+   "close": "11:01"
+  },
+  {
+   "id": "S10",
+   "place": "Empire State Building",
+   "customer": "Elena",
+   "order": "eucalyptus and ranunculus",
+   "x_km": 0.4,
+   "y_km": 2.3,
+   "open": "08:09",
+   "close": "09:14"
+  },
+  {
+   "id": "S11",
+   "place": "Jefferson Market Library",
+   "customer": "Omar",
+   "order": "eucalyptus and ranunculus",
+   "x_km": 0.2,
+   "y_km": 0.4,
+   "open": "08:00",
+   "close": "08:44"
+  },
+  {
+   "id": "S12",
+   "place": "Hudson St at Harrison St, Tribeca",
+   "customer": "Ximena",
+   "order": "a wedding buttonhole set",
+   "x_km": 0.3,
+   "y_km": -1.6,
+   "open": "11:38",
+   "close": "12:33"
+  },
+  {
+   "id": "S13",
+   "place": "Carl Schurz Park",
+   "customer": "Elena",
+   "order": "dahlias",
+   "x_km": 2.0,
+   "y_km": 6.6,
+   "open": "10:00",
+   "close": "10:50"
+  },
+  {
+   "id": "S14",
+   "place": "United Nations",
+   "customer": "Grace",
+   "order": "sunflowers for a birthday",
+   "x_km": 1.7,
+   "y_km": 3.0,
+   "open": "10:21",
+   "close": "10:51"
+  },
+  {
+   "id": "S15",
+   "place": "Flatiron Building",
+   "customer": "Quinn",
+   "order": "eucalyptus and ranunculus",
+   "x_km": 0.5,
+   "y_km": 1.4,
+   "open": "08:00",
+   "close": "08:49"
+  },
+  {
+   "id": "S16",
+   "place": "Madison Square Park",
+   "customer": "Victor",
+   "order": "an orchid in a pot",
+   "x_km": 0.6,
+   "y_km": 1.6,
+   "open": "08:00",
+   "close": "09:05"
+  },
+  {
+   "id": "S17",
+   "place": "Gramercy Park",
+   "customer": "Hiro",
+   "order": "hydrangeas, blue",
+   "x_km": 0.9,
+   "y_km": 1.2,
+   "open": "10:16",
+   "close": "11:36"
+  },
+  {
+   "id": "S18",
+   "place": "Houston St at Ludlow St",
+   "customer": "Priya",
+   "order": "dahlias",
+   "x_km": 1.7,
+   "y_km": -0.3,
+   "open": "10:20",
+   "close": "11:30"
+  },
+  {
+   "id": "S19",
+   "place": "Rockefeller Center",
+   "customer": "Tariq",
+   "order": "an orchid in a pot",
+   "x_km": 0.4,
+   "y_km": 3.6,
+   "open": "08:38",
+   "close": "09:13"
+  },
+  {
+   "id": "S20",
+   "place": "Battery Park",
+   "customer": "Rafael",
+   "order": "white lilies",
+   "x_km": 0.5,
+   "y_km": -3.4,
+   "open": "10:57",
+   "close": "12:07"
+  },
+  {
+   "id": "S21",
+   "place": "Tenement Museum, Orchard St",
+   "customer": "Wen",
+   "order": "white lilies",
+   "x_km": 1.7,
+   "y_km": -0.8,
+   "open": "10:57",
+   "close": "11:52"
+  },
+  {
+   "id": "S22",
+   "place": "Broadway at 72nd St",
+   "customer": "Isla",
+   "order": "white lilies",
+   "x_km": -0.9,
+   "y_km": 5.3,
+   "open": "08:49",
+   "close": "10:19"
+  },
+  {
+   "id": "S23",
+   "place": "Park Ave at 37th St",
+   "customer": "Grace",
+   "order": "an orchid in a pot",
+   "x_km": 0.9,
+   "y_km": 2.6,
+   "open": "08:12",
+   "close": "09:37"
+  },
+  {
+   "id": "S24",
+   "place": "The Frick Collection",
+   "customer": "Elena",
+   "order": "tulips, mixed",
+   "x_km": 0.6,
+   "y_km": 5.2,
+   "open": "08:55",
+   "close": "10:35"
+  }
+ ]
+}
