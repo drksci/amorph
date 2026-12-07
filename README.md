@@ -32,7 +32,7 @@ Every morning a courier gets a new manifest: 12 to 63 stops, each with a deliver
 
 What happened:
 - **Day 1:** amorph read the manifest and the checker, and wrote a general route planner as its fill (3 thoughts, $0.039): a depth-first search over stops, tightest window first, with pruning, the lunch break, and the km cap.
-- **Days 2-20:** amorph's tick offered each new morning first to `bind/again`, an innate reflex of 4 lines of body code. It replays the latest methods that worked against the new day's check in a throwaway copy, and keeps a method only if the check passes. It passed on all 19 days, at no model cost.
+- **Days 2-20:** amorph's tick offered each new morning first to `bind/again`, an innate reflex, one short unit of body code. It replays the latest methods that worked against the new day's check in a throwaway copy, and keeps a method only if the check passes. It passed on all 19 days, at no model cost.
 - **Day 18:** one thought went to rewriting day 1's method and bounced on its contract. The reflex had paid that morning already, so the thought was wasted.
 - **Claude Code** also wrote a solver each day (`cat > /tmp/solve.py`), but in `/tmp`, so it planned from scratch every morning at about 3 turns and $0.03.
 - **Amorph without the reflex** remembered through its log but still spent a thought or two each morning.
