@@ -1,0 +1,5 @@
+; links: a link is a name cited in a source. Computed from the sources, never stored.
+(u links true
+  (fn (me) (let (mine (text me)) (let (others (op/filter (fn (e) (op/not (= (head e) me))) texts))
+    (list (cons 'mentions (op/map head (op/filter (fn (e) (op/cites mine (head e))) others)))
+          (cons 'mentioned-by (op/map head (op/filter (fn (e) (op/cites (op/nth e 1) me)) others))))))))

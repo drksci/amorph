@@ -1,0 +1,5 @@
+; find: the units whose source holds every word, each with what follows the first word.
+(u find true
+  (fn (q) (let (ws (split q " "))
+    (op/map (fn (e) (list (head e) (str "..." (head ws) (slice (op/nth (split (op/nth e 1) (head ws)) 1) 0 140))))
+            (op/filter (fn (e) (op/all (fn (w) (op/has (op/nth e 1) w)) ws)) texts)))))

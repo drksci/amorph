@@ -1,0 +1,3 @@
+; op/has: whether a text holds a word.
+(u op/has (= (list (op/has "a proof" "roo") (op/has "a proof" "rf")) '(true false))
+  (fn (s w) (< 1 (len (split s w)))))

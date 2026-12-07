@@ -1,0 +1,3 @@
+; op/all: whether p holds for every item: and, over a set.
+(u op/all (= (list (op/all (fn (x) (< x 4)) '(1 2 3)) (op/all (fn (x) (< x 3)) '(1 2 3))) '(true false))
+  (fn (p l) (op/not (op/any (fn (x) (op/not (p x))) l))))

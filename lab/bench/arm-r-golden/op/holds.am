@@ -1,0 +1,3 @@
+; op/holds: whether a unit stands under its own contract now. The leaf a composed contract is made of.
+(u op/holds (op/holds "op/not")
+  (fn (n) (let (u (at n)) (= (head (verify n (op/nth u 2) (op/nth u 3))) 'ok))))

@@ -1,0 +1,3 @@
+; op/first: the first item p holds for, or false. It asks p no further.
+(u op/first (= (list (op/first (fn (x) (< 1 x)) '(1 2 3)) (op/first (fn (x) (< 3 x)) '(1 2 3))) '(2 false))
+  (fn (p l) (if (= (len l) 0) false (if (p (head l)) (head l) (op/first p (slice l 1))))))

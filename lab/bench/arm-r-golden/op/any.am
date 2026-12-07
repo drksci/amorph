@@ -1,0 +1,3 @@
+; op/any: whether p holds for some item: or, over a set.
+(u op/any (= (list (op/any (fn (x) (< 2 x)) '(1 2 3)) (op/any (fn (x) x) '())) '(true false))
+  (fn (p l) (if (= (len l) 0) false (if (p (head l)) true (op/any p (slice l 1))))))

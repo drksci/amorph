@@ -1,0 +1,4 @@
+; op/cites: whether a text holds a name as a whole word, not as part of a longer one.
+(u op/cites (= (list (op/cites "(at \"want/a\") is a find." "find") (op/cites "(finding want/a/b)" "find") (op/cites "(at \"want/a\")" "want/a") (op/cites "(finding want/a/b)" "want/a")) '(true false true false))
+  (fn (s n) (let (edge (fn (c) (op/has " ()\"'\n\\,.:;?!" c)))
+    (op/any (fn (p) (if (edge (slice (head p) -1)) (edge (slice (op/nth p 1) 0 1)) false)) (op/pairs (split s n))))))

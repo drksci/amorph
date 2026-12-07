@@ -1,0 +1,3 @@
+; texts: memory, as ((name source) ...): every unit but the log, which would echo each search.
+(u texts true
+  (op/map (fn (n) (list n (text n))) (op/filter (fn (n) (op/not (= (slice n 0 4) "var/"))) (names ""))))
