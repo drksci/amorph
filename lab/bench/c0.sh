@@ -24,4 +24,4 @@ BENCH_OUT=$t/runs BENCH_STANDIN=1 sh "$here/run.sh" S 1 F1 F2 F3 F4 F5 F6 F7 F8 
 awk -F'\t' '$3 != "id" { n++; if ($4 != "PASS" || $5 != "yes" || $10 != 1 || ($3 == "F1" ? $6 != 1 || $11 != 0 : $6 != 0 || $11 != 1)) bad = 1 } END { exit bad || n != 8 }' "$t/runs/S-1/results.tsv" \
   && say "ok    arm S: F1 by thought, sleep wrote bind/conv, F2-F8 paid by it with no thought, 8 hidden pass" || { no "arm S"; cat "$t/runs/S-1/results.tsv" "$t/S.log"; }
 BENCH_OUT=$t/runs sh "$here/run.sh" V 1 S2 | sed -n 1p | cut -c1-200
-rm -rf "$t"; [ $bad = 0 ] && say "C0 passed" || say "C0 FAILED"; exit $bad
+[ -n "${C0_KEEP:-}" ] && echo "kept: $t" || rm -rf "$t"; [ $bad = 0 ] && say "C0 passed" || say "C0 FAILED"; exit $bad

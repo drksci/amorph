@@ -50,17 +50,20 @@ for id in $ids; do
     sl=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '$2 == "dream" {t++} END {print t + 0}'); bd=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '$7 == "bound" {t++} END {print t + 0}')
     co=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '{c += $6} END {print c + 0}')
     sc=$(tail -n +$((l0 + 1)) "$w/.amorph/ledger.tsv" | awk -F'\t' '$1 == "sh" {c -= $2} END {print c + 0}')
+    tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" > "$out/$id.arrivals.tsv" 2> /dev/null; tail -n +$((l0 + 1)) "$w/.amorph/ledger.tsv" > "$out/$id.ledger.tsv" 2> /dev/null   # trace: this task's rows
+    rm -rf "$out/$id.varlog"; [ ! -d "$w/var/log" ] || cp -R "$w/var/log" "$out/$id.varlog"; echo "$g" > "$out/$id.body"
     paid=no; sed 's/.*(paid (\([^)]*\))).*/\1/' "$w/proc/ledger.am" | tr ' ' '\n' | grep -qx "$id" && paid=yes;;
   L)
     sl=0; bd=0; r=$(BENCH_REF=$tasks/$id/ref.sh BENCH_MODEL_CMD=${BENCH_STANDIN:+"node $here/standin-loop.mjs"} node "$here/loop.mjs" "$tree" "$tt" | tail -1)
     th=$(echo "$r" | cut -f1); co=$(echo "$r" | cut -f4); sc=0; paid=-;;
   V)
-    sl=0; bd=0; cmd="cd $w/tree && claude -p \"\$(cat $tt)\" --model $model --effort $AMORPH_EFFORT --output-format json --tools Bash,Read,Edit,Write,Grep,Glob --allowedTools Bash,Read,Edit,Write,Grep,Glob --max-budget-usd 0.30 --append-system-prompt 'You may keep notes for later tasks in NOTES.md.'"
-    if [ "${BENCH_GO:-}" = 1 ]; then (eval "$cmd") > "$out/$id.json" 2>> "$out/$id.err" || :
-      r=$(node -e 'const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log([j.num_turns,Math.round(j.total_cost_usd*1e6)].join("\t"))' "$out/$id.json" 2> /dev/null || printf '?\t?'); th=$(echo "$r" | cut -f1); co=$(echo "$r" | cut -f2)
+    sl=0; bd=0; cmd="cd $w/tree && claude -p \"\$(cat $tt)\" --model $model --effort $AMORPH_EFFORT --output-format stream-json --verbose --tools Bash,Read,Edit,Write,Grep,Glob --allowedTools Bash,Read,Edit,Write,Grep,Glob --max-budget-usd 0.30 --append-system-prompt 'You may keep notes for later tasks in NOTES.md.'"
+    if [ "${BENCH_GO:-}" = 1 ]; then (eval "$cmd") > "$out/$id.jsonl" 2>> "$out/$id.err" || :
+      r=$(node -e 'const j=require("fs").readFileSync(process.argv[1],"utf8").split("\n").filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.type==="result").pop();console.log([j.num_turns,Math.round(j.total_cost_usd*1e6)].join("\t"))' "$out/$id.jsonl" 2> /dev/null || printf '?\t?'); th=$(echo "$r" | cut -f1); co=$(echo "$r" | cut -f2)
     else echo "dry: $cmd"; th=-; co=-; fi
     sc=0; paid=-;;
   esac
+  git -C "$tree" add -A -N 2> /dev/null; git -C "$tree" diff base > "$out/$id.patch" 2> /dev/null || :   # trace: the task's whole change, for trace.mjs
   if [ "$arm" = V ] && [ "${BENCH_GO:-}" != 1 ]; then h=-; else h=$(sh "$here/score.sh" "$tree" "$id" 2> /dev/null || :); fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$arm" "$seed" "$id" "${h:-FAIL}" "$paid" "$th" "$co" "$sc" $(($(date +%s) - t0)) "$sl" "$bd" | tee -a "$out/results.tsv"
 done
