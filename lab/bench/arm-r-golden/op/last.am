@@ -1,0 +1,3 @@
+; op/last: the last item p holds for, or false. It asks p from the end and no further.
+(u op/last (= (list (op/last (fn (x) (< x 3)) '(1 2 3)) (op/last (fn (x) (< 3 x)) '(1 2 3))) '(2 false))
+  (fn (p l) (if (= (len l) 0) false (let (r (op/last p (slice l 1))) (if r r (if (p (head l)) (head l) false))))))

@@ -1,0 +1,3 @@
+; op/map: f of every item.
+(u op/map (= (op/map head '((1) (2))) '(1 2))
+  (fn (f l) (if (= (len l) 0) l (cons (f (head l)) (op/map f (slice l 1))))))

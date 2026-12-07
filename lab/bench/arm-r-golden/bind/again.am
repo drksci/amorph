@@ -1,0 +1,6 @@
+; bind/again: what paid last, tried on this want. The newer of the two latest paid impls that passes the want's
+; check in a throwaway copy of the work tree is the swap; none is ().
+(u bind/again true
+  (fn (w) (let (impl (op/last (fn (i) (= (head (sh (str "{\n" i "\n} && " (op/nth (op/nth (at w) 2) 1)))) 0))
+                              (op/map (fn (p) (op/nth (at (str "want/" p)) 3)) (slice (op/key 'paid proc/ledger) -2))))
+    (if impl (swap w (hash w) impl) (list)))))

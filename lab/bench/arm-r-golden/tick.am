@@ -1,0 +1,6 @@
+; tick: each open want goes to the first binder that has not tried it; if none is left, one thought.
+(u tick (= (head (head (trace "tick"))) 'ok)
+  (let (open (op/filter (fn (w) (= (op/nth (at w) 3) '(_))) (names "want/")))
+    (let (binder (fn (w) (op/first (fn (b) (op/not (hash (str "var/log/" b "/" w)))) (names "bind/"))))
+      (let (tries (op/map (fn (w) (think (str (binder w) "/" w) (binder w) w)) (op/filter binder open)))
+        (if (< 0 (len tries)) tries (if (< 0 (len open)) (list (think "main" "sonnet" view)) (list)))))))

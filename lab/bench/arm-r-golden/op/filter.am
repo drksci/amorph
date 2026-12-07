@@ -1,0 +1,3 @@
+; op/filter: the items p holds for, in order. With op/among and op/not it is intersection and difference.
+(u op/filter (= (op/filter (fn (x) (< x 2)) '(1 2 0)) '(1 0))
+  (fn (p l) (if (= (len l) 0) l (let (r (op/filter p (slice l 1))) (if (p (head l)) (cons (head l) r) r)))))

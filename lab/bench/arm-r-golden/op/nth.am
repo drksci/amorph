@@ -1,0 +1,3 @@
+; op/nth: the item at a position, counting from 0, or false past the end.
+(u op/nth (= (list (op/nth '(a b) 1) (op/nth '(a b) 2)) '(b false))
+  (fn (l i) (head (slice l i))))
