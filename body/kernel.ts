@@ -23,9 +23,20 @@ type Result = { value: Value; deps: Trace; key?: string; text?: string; hit?: bo
 const fail = (m: string): never => { throw new Error(m); };
 
 // A device that has not answered within ms is killed, and the call fails.
-function exec(cmd: string, args: string[], input: string | Bytes = '', env = {}, sink?: Writable, ms?: number): Promise<string> {
+// body: with a signal the device is cuttable: it runs as its own process group, and when the signal fires the group is told to end (TERM, then KILL)
+// and the call fails with 'cut' (doc/pulse.md).
+function exec(cmd: string, args: string[], input: string | Bytes = '', env = {}, sink?: Writable, ms?: number, signal?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+    if (signal?.aborted) return reject(new Error('cut'));
+    const child = spawn(cmd, args, { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'], detached: !!signal });
+    const cut = () => {
+      const group = (sig: NodeJS.Signals) => { try { process.kill(-child.pid!, sig); } catch {} };
+      group('SIGTERM'); setTimeout(() => group('SIGKILL'), 200);
+      child.stdout.destroy(); child.stderr.destroy();
+      reject(new Error('cut'));
+    };
+    signal?.addEventListener('abort', cut, { once: true });
+    child.on('close', () => signal?.removeEventListener('abort', cut));
     const out: Buffer[] = [], err: Buffer[] = [];
     child.stdin.on('error', () => {});
     if (typeof input === 'string') child.stdin.end(input); else Readable.from(input).pipe(child.stdin);
@@ -33,6 +44,7 @@ function exec(cmd: string, args: string[], input: string | Bytes = '', env = {},
     child.stderr.on('data', d => err.push(d));
     const timer = ms ? setTimeout(() => {
       child.kill('SIGKILL');
+      if (signal) try { process.kill(-child.pid!, 'SIGKILL'); } catch {}
       child.stdout.destroy();
       child.stderr.destroy();
       reject(new Error(`timed out after ${ms} ms`));
@@ -64,6 +76,8 @@ const limits = {
 // Evaluation is cut off by a count of function applications, not a timer, so the same term fails
 // at the same point every time. Each flight, and each run by hand, has its own count.
 const budget = new AsyncLocalStorage<{ left: number }>();
+// body: the signal that cuts what is being evaluated: a flight's, or a race branch's. A cut evaluation stops at its next application and its devices are killed.
+const cutting = new AsyncLocalStorage<AbortSignal>();
 const address = (b: Buffer) => createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');
 const blobHash = (s: string) => address(Buffer.from(s));
 const content: Record<string, Buffer> = {};
@@ -171,6 +185,8 @@ function compile(x: Value, scope: string[] = []): Code {
   if (head === 'if' && x.length !== 3 && x.length !== 4) fail('if is (if test then else)');
   // body: (par e1 e2 ...) is a special form: its parts are compiled, not evaluated first, and run() starts them all at once
   if (head === 'par') return ['par', ...x.slice(1).map(e => compile(e, scope))];
+  // body: (race e1 e2 ...) starts them all at once too, and is the first value that is not false; the rest are cut
+  if (head === 'race') return ['race', ...x.slice(1).map(e => compile(e, scope))];
   if (head === 'fn') return ['fn', (x[1] as Sym[]).length, compile(x[2], [...scope, ...(x[1] as Sym[]).map(s => s.sym)])];
   if (head === 'let') return compile([[S('fn'), [(x[1] as Value[])[0]], x[2]], (x[1] as Value[])[1]], scope);
   if (head === 'if') return ['if', ...x.slice(1).map(e => compile(e, scope))];
@@ -190,7 +206,7 @@ async function check(c: Code, ctx: Ctx): Promise<void> {
     const f = found?.endsWith('.am') ? compile(read(implOf(await blob(found)))) : c[1];
     if (f[0] === 'fn' && f[1] !== c.length - 2) fail(`${c[1][0] === '@' ? c[1][1] : 'that fn'} takes ${f[1]}, was given ${c.length - 2}`);
   }
-  for (const part of c[0] === 'fn' ? [c[2]] : c[0] === 'if' || c[0] === 'ap' || c[0] === 'par' ? c.slice(1) : []) await check(part, ctx);
+  for (const part of c[0] === 'fn' ? [c[2]] : c[0] === 'if' || c[0] === 'ap' || c[0] === 'par' || c[0] === 'race' ? c.slice(1) : []) await check(part, ctx);
 }
 
 // ---- bytecode -> value ----
@@ -209,10 +225,29 @@ async function run(c: Code, env: Value[], ctx: Ctx): Promise<Value> {
     // synchronous; only the order of rows from uncached sh runs follows which finishes first, so par is for work whose order the ledger need not keep).
     // A branch that fails rejects the whole par at once; the others run on and their results are dropped. Not safe, so not allowed: nothing found.
     case 'par': { const b = budget.getStore(); nodes++; if (b && --b.left < 0) fail('evaluation limit reached'); return Promise.all(c.slice(1).map((x: Code) => run(x, env, ctx))); }
+    // body: race. The branches start together; the first value that is not false is the race's, and at that moment the others are cut: they stop
+    // at their next application, their sh runs are killed and charged for the seconds they ran (a `cut` row), and nothing of them is kept. A branch
+    // that is false, or fails, has lost; when all have lost the race is false. Branches only look (sh works in throwaway copies), so cutting one
+    // leaves no mark. A race inside a race, or inside a flight, is cut with it. Which branch wins may depend on time: a race is for candidates
+    // any of which will do, and what the winner claims is checked again where it lands.
+    case 'race': {
+      const b = budget.getStore(), outer = cutting.getStore(), ac = new AbortController(), stop = () => ac.abort();
+      nodes++;
+      if (b && --b.left < 0) fail('evaluation limit reached');
+      if (outer?.aborted) fail('cut');
+      outer?.addEventListener('abort', stop, { once: true });
+      return new Promise<Value>(resolve => {
+        let left = c.length - 1;
+        const end = (v: Value) => { outer?.removeEventListener('abort', stop); resolve(v); stop(); };
+        if (!left) end(false);
+        for (const x of c.slice(1)) cutting.run(ac.signal, () => run(x, env, ctx)).then(v => v, () => false).then(v => { if (v !== false) end(v); else if (!--left) end(false); });
+      });
+    }
     default: {
       const b = budget.getStore();
       nodes++;
       if (b && --b.left < 0) fail('evaluation limit reached');
+      if (cutting.getStore()?.aborted) fail('cut');
       const [f, ...a] = await Promise.all(c.slice(1).map(x => run(x, env, ctx)));
       return apply(f, a, ctx);
     }
@@ -269,7 +304,7 @@ const prims: Record<string, Function> = {
   '+': fold((a, b) => a + b), '-': fold((a, b) => a - b), '*': fold((a, b) => a * b),
   '<': P((a: number, b: number) => a < b), '=': P((a: Value, b: Value) => show(a) === show(b)),
   // lists and strings: just enough to build the rest, which lives in the tree as terms
-  list: P((...a: Value[]) => a), par: P((...a: Value[]) => a), cons: P((a: Value, l: Value[]) => [a, ...l]), head: P((l: Value[]) => l[0] ?? false),
+  list: P((...a: Value[]) => a), par: P((...a: Value[]) => a), race: P((...a: Value[]) => a.find(x => x !== false) ?? false), cons: P((a: Value, l: Value[]) => [a, ...l]), head: P((l: Value[]) => l[0] ?? false),
   len: P((l: Value[] | string) => l.length), slice: P((s: string, a: number, b?: number) => s.slice(a, b)),
   str: P((...a: Value[]) => a.map(x => typeof x === 'string' ? x : show(x)).join('')),
   split: P((s: string, by: string) => s.split(by)),
@@ -407,27 +442,56 @@ async function lean(sent: string | Bytes) {
 // body: dev/sh. The work tree is .amorph/tree, a git repo (tag base is the base commit) the world's author sets up; it is the base plus the impls of
 // the filled sh contracts, applied as paid. .amorph/dev/sh is the sandbox: it gets the script on stdin and the directory of a copy in $AMORPH_TREE.
 // A reply is kept under (tree commit, script); a run is priced by proc/price/sh per second and counts toward hunger, not calls.
+// body: trials are speculative and shared (doc/pulse.md). Two runs of one script on one commit, asked for while the first is still going, are one run.
+// A run inside a race or a flight that is cut is killed, charged for the seconds it ran and not kept. Copies are taken while the tree stands still:
+// a landing that moves the tree forward waits for the copies being taken, and a copy waits for the move.
+const shFlying = new Map<string, Promise<{ code: number; out: string }>>(), copying = new Set<Promise<void>>();
+let moving: Promise<void> | null = null;
 async function shRun(script: string, apply = false): Promise<{ code: number; out: string }> {
-  const tree = join(local, 'tree'), wired = process.env['AMORPH_SH'] || ((await kept('dev', 'sh')) ?? '').trim();
+  const tree = join(local, 'tree'), wired = process.env['AMORPH_SH'] || ((await kept('dev', 'sh')) ?? '').trim(), signal = apply ? undefined : cutting.getStore();
   if (!wired) fail('dev/sh is not connected. Put the command that runs it in .amorph/dev/sh');
-  const commit = (await exec('git', ['-C', tree, 'rev-parse', 'HEAD']).catch(() => fail('dev/sh: no work tree at .amorph/tree'))).trim(), key = blobHash(commit + '\n' + script);
-  const cached = apply ? null : await kept('sh', key);
-  if (cached) return JSON.parse(cached);
-  const copy = await mkdtemp(join(tmpdir(), 'amorph-sh-')), t0 = Date.now();
+  if (signal?.aborted) fail('cut');
+  while (moving) await moving;
+  let still!: () => void;
+  const held = new Promise<void>(r => { still = () => { copying.delete(held); r(); }; });
+  copying.add(held);
+  let key = '';
   try {
-    await exec('cp', ['-a', tree + '/.', copy]);
-    const raw = await exec('sh', ['-c', `(${wired}) 2>&1; c=$?; printf '\n#exit %s' $c`], script, { AMORPH_TREE: copy }, undefined, limits.deviceMs).catch((e: Error) => `${e.message}\n#exit 124`);
-    const at = raw.lastIndexOf('\n#exit '), out = raw.slice(0, at).slice(-4000), r = { code: Number(raw.slice(at + 7)), out };
-    if (apply) {
-      if (r.code) return r;
-      await exec('git', ['-C', copy, 'add', '-A']); await exec('git', ['-C', copy, '-c', 'user.name=amorph', '-c', 'user.email=amorph@localhost', 'commit', '-q', '--allow-empty', '-m', 'paid']);
-      await rm(tree, { recursive: true, force: true }); await rename(copy, tree);
+    const commit = (await exec('git', ['-C', tree, 'rev-parse', 'HEAD']).catch(() => fail('dev/sh: no work tree at .amorph/tree'))).trim();
+    key = blobHash(commit + '\n' + script);
+    const cached = apply ? null : await kept('sh', key);
+    if (cached) { still(); return JSON.parse(cached); }
+  } catch (e) { still(); throw e; }
+  const twin = apply ? undefined : shFlying.get(key);
+  // the twin may be cut by a race this caller is not in: then this caller runs it itself
+  if (twin) { still(); return twin.catch((e: Error) => e.message === 'cut' && !signal?.aborted ? shRun(script) : Promise.reject(e)); }
+  const job = (async () => {
+    const copy = await mkdtemp(join(tmpdir(), 'amorph-sh-'));
+    let t0 = Date.now(), moved = false;
+    try {
+      await exec('cp', ['-a', tree + '/.', copy]).finally(still);
+      t0 = Date.now();
+      const raw = await exec('sh', ['-c', `(${wired}) 2>&1; c=$?; printf '\n#exit %s' $c`], script, { AMORPH_TREE: copy }, undefined, limits.deviceMs, signal)
+        .catch((e: Error) => e.message === 'cut' ? Promise.reject(e) : `${e.message}\n#exit 124`);
+      const at = raw.lastIndexOf('\n#exit '), out = raw.slice(0, at).slice(-4000), r = { code: Number(raw.slice(at + 7)), out };
+      if (apply) {
+        if (r.code) return r;
+        await exec('git', ['-C', copy, 'add', '-A']); await exec('git', ['-C', copy, '-c', 'user.name=amorph', '-c', 'user.email=amorph@localhost', 'commit', '-q', '--allow-empty', '-m', 'paid']);
+        while (moving || copying.size) await (moving ?? Promise.all([...copying]));
+        moving = (async () => { await rm(tree, { recursive: true, force: true }); await rename(copy, tree); moved = true; })().finally(() => { moving = null; });
+        await moving;
+        return r;
+      }
+      await keep('sh', key, JSON.stringify(r));
+      await record('sh', -(Date.now() - t0) / 1000 * (await priceOf('sh'))[2], script.split('\n')[0].slice(0, 60));
       return r;
-    }
-    await keep('sh', key, JSON.stringify(r));
-    await record('sh', -(Date.now() - t0) / 1000 * (await priceOf('sh'))[2], script.split('\n')[0].slice(0, 60));
-    return r;
-  } finally { await rm(copy, { recursive: true, force: true }); }
+    } catch (e: any) {
+      if (e.message === 'cut') await record('cut', -(Date.now() - t0) / 1000 * (await priceOf('sh'))[2], script.split('\n')[0].slice(0, 60));
+      throw e;
+    } finally { still(); if (!moved) await rm(copy, { recursive: true, force: true }); }
+  })();
+  if (!apply) { shFlying.set(key, job); job.then(() => shFlying.delete(key), () => shFlying.delete(key)); }
+  return job;
 }
 async function device(name: string, sent: string | Bytes) {
   if (name === 'lean') return lean(sent);
@@ -602,6 +666,7 @@ const enter = (kind: string, n: number, what: string, path = '') => {
   if (kind === 'bind' || kind === 'sh') book.hungry++;  // an arrival from a body binder, or an sh run: hunger counts it, calls do not
   if (kind === 'think') { book.spent -= n; book.calls++; book.hungry++; book.opus += +/opus/.test(what); }
   if (kind === 'pay') { book.paid.push(what); book.hungry = 0; }
+  if (kind === 'cut' && path) book.spent -= n;  // a thought cut in flight: what it had cost by then is spent, but it is not a call and feeds no hunger
   if (kind === 'touch') book.touched[what] = book.calls;  // the tick of a touch is the count of calls
 };
 const record = async (kind: string, n: number, what: string, path = '') => { enter(kind, n, what, path); await mkdir(local, { recursive: true }); await appendFile(ledgerFile, `${kind}\t${n}\t${what}${path ? '\t' + path : ''}\n`); };
@@ -736,12 +801,15 @@ async function land(value: Value): Promise<Value | null> {
 // prompt. A reply is kept under the model and the address of what was sent, with its tokens, so a replay is debited what it cost.
 // body: a binder is anything that turns a stimulus into code, and inference is one of them. A body unit named in the model slot answers
 // the step itself, (binder prompt) evaluated to the reply's source, at no inference cost; everything after the reply is the same (doc/binding.md).
+const bound = async (model: string, prompt: string) => { const f = await flight(`(${model} ${quoteShow(prompt)})`); return { reply: f.error ? '' : typeof f.value === 'string' ? f.value : show(f.value!), error: f.error, trace: f.trace }; };
 const isBinder = (m: unknown) => typeof m === 'string' && !!world[m + '.am'] && !/^(proc|dev|var\/log)\//.test(m);
 async function think(path: string, model: string, prompt: string) {
-  // a binder runs when its arrival is taken, one at a time with the landings, so its trials (verify) never meet another reply's
+  // body: a binder flies like a thought: it is evaluated from launch, beside whatever else is in flight, and its reply waits for its turn to land.
+  // What it read is its trace; if that no longer stands when its turn comes it flies again, there, alone (see loop). Its verify trials and the
+  // landings take turns (`trials`), so a trial never meets a landing half made.
   // trace: with AMORPH_TRACE_FILE set, every thought or binder run is appended there as a JSON line {path, model, system_len, prompt, reply, hit} (lab/bench/trace.mjs reads them)
   const tr = process.env['AMORPH_TRACE_FILE'], note = (o: object) => tr ? appendFile(tr, JSON.stringify({ path, model, ...o }) + '\n').catch(() => {}) : undefined;
-  if (isBinder(model)) { await note({ bound: true, system_len: 0, prompt }); return { reply: '', prompt, in: 0, out: 0, id: model, hit: false, bound: true, cost: 0 }; }
+  if (isBinder(model)) { await note({ bound: true, system_len: 0, prompt }); return { ...await bound(model, prompt), prompt, in: 0, out: 0, id: model, hit: false, bound: true, cost: 0 }; }
   const [, id, pin, pout] = await priceOf(model), sys = await blob('etc/sys'), key = blobHash(`${id}\n${sys}\n${prompt}`);
   let rec: any = JSON.parse(await kept('think/' + id, key) ?? 'null');
   const hit = !!rec;
@@ -752,7 +820,7 @@ async function think(path: string, model: string, prompt: string) {
     const reply = (await exec('sh', ['-c', wired], prompt, { AMORPH_MODEL: id, AMORPH_SYSTEM_FILE: f + '.sys', AMORPH_USAGE_FILE: f + '.use', AMORPH_PATH: path, AMORPH_TRACE_FILE: '',
       // body: a thought cannot cost more than the energy left: the reply is bounded by the tokens energy can pay for, so a starving body thinks
       // shorter, and feels it only as replies that are cut off
-      AMORPH_MAX_TOKENS: String(Math.max(16, Math.min(Number(process.env['AMORPH_MAX_TOKENS']) || 8000, Math.floor(book.energy / pout)))) }, undefined, limits.deviceMs)
+      AMORPH_MAX_TOKENS: String(Math.max(16, Math.min(Number(process.env['AMORPH_MAX_TOKENS']) || 8000, Math.floor(book.energy / pout)))) }, undefined, limits.deviceMs, cutting.getStore())
       .finally(() => rm(f + '.sys', { force: true }))).trim().replace(/^```\w*\n|\n```$/g, '');
     const use = / in (\d+) out (\d+)/.exec(await readFile(f + '.use', 'utf8').catch(() => '')); await rm(f + '.use', { force: true });
     rec = { reply, in: use ? +use[1] : Math.ceil(Buffer.byteLength(sys + prompt) / 4), out: use ? +use[2] : Math.ceil(Buffer.byteLength(reply) / 4) };
@@ -770,8 +838,27 @@ async function loop() {
   await mirrored(); await commit(['proc/ledger.am'], '');
   const order = process.env['AMORPH_REPLAY'] ? (await readFile(process.env['AMORPH_REPLAY'], 'utf8')).split('\n').filter(Boolean).map(l => l.split('\t')[1]) : null;
   const flying = new Map<string, Promise<any>>(), models = new Map<string, string>();
+  // body: what tick launched and the knife for each flight (doc/pulse.md)
+  const born = new Map<string, string>(), knives = new Map<string, AbortController>();
   let seq = 0, stop = '', failing = 0;
-  const launch = async (steps: any[]) => {
+  // one at a time with the verify trials: the landing of an arrival, and whatever else changes the tree
+  const alone = <T>(f: () => Promise<T>): Promise<T> => { const turn = trials.then(() => inTrial.run(true, f), () => inTrial.run(true, f)); trials = turn.catch(() => {}); return turn; };
+  // tick names the living. A flight tick launched and names no longer has lost its reason (its want was paid on another path, its binder is no longer
+  // the one to try): it is cut. Its device is killed; a thought is charged what it had surely cost, its input, as a `cut` row under its path, so a race
+  // that keeps losing shows in that path's net. A flight a reply launched is its reply's affair and lands. A tick that fails names nothing and cuts nothing.
+  const prune = async (steps: any[] | null) => {
+    const named = new Set((steps ?? []).map(s => s[1])), lost = steps ? [...born.keys()].filter(p => flying.has(p) && !named.has(p)) : [];
+    if (lost.length) await alone(async () => {
+      for (const p of lost) {
+        const m = models.get(p)!, e = isBinder(m) ? null : await priceOf(m).catch(() => null);
+        knives.get(p)!.abort();
+        await record('cut', e ? -Math.ceil(Buffer.byteLength(await blob('etc/sys') + born.get(p)!) / 4) * e[2] : 0, e ? e[1] : m, p);
+        flying.delete(p); models.delete(p); born.delete(p); knives.delete(p);
+      }
+      await mirrored(); await commit(['proc/ledger.am'], '');
+    });
+  };
+  const launch = async (steps: any[], tick = false) => {
     for (const [, path, model, prompt] of steps) {
       if (typeof path !== 'string' || !/^[\w-]+(\/[\w-]+)*$/.test(path) || flying.has(path)) continue;
       const device = [...models.values()].filter(m => !isBinder(m)).length + +!isBinder(model);
@@ -779,17 +866,21 @@ async function loop() {
         : book.spent >= limits.spend ? 'spend limit' : (await wants()).every(f => book.paid.includes(f.name)) ? 'the field is empty' : '';
       if (stop) return;
       if (/opus/.test(String(model)) && book.opus + [...models.values()].filter(m => /opus/.test(m)).length >= limits.opus) continue;
-      models.set(path, String(model));
-      flying.set(path, think(path, model, prompt).then(r => ({ path, model, ...r }), (e: Error) => ({ path, model, id: model, error: e.message, in: 0, out: 0, cost: 0 })));
+      models.set(path, String(model)); knives.set(path, new AbortController());
+      if (tick) born.set(path, String(prompt)); else born.delete(path);
+      flying.set(path, cutting.run(knives.get(path)!.signal, () => think(path, model, prompt)).then(r => ({ path, model, ...r }), (e: Error) => ({ path, model, id: model, error: e.message, in: 0, out: 0, cost: 0 })));
     }
   };
-  const turn = async () => { const f = await flight('tick'); return f.error ? [] : tagged(f.value!, 'think'); };
-  await launch(await turn());
+  const turn = async () => { const f = await flight('tick'); return f.error ? null : tagged(f.value!, 'think'); };
+  await launch(await turn() ?? [], true);
   while (flying.size) {
     const want = order?.[seq];
     const r = await (want !== undefined ? flying.get(want) ?? fail(`replay: ${want} is not in flight at arrival ${seq + 1}`) : Promise.race(flying.values()));
-    flying.delete(r.path); models.delete(r.path); seq++;
-    if (r.bound) { const f = await flight(`(${r.model} ${quoteShow(r.prompt)})`); if (f.error) r.error = f.error; else r.reply = typeof f.value === 'string' ? f.value : show(f.value!); }
+    flying.delete(r.path); models.delete(r.path); born.delete(r.path); knives.delete(r.path); seq++;
+    const thinks: any[] = await alone(async () => {
+    // a binder's reply was made against the tree as it stood in flight. If anything it read has changed since, it flies again here, alone, against
+    // the tree that stands; the sh trials it repeats are kept under (commit, script), so the second flight is free unless the work tree moved.
+    if (r.bound && Object.entries(r.trace as Trace).some(([p, h]) => now(p) !== h)) Object.assign(r, await bound(r.model, r.prompt));
     const base = { ...world }, n0 = nodes;
     let why: Value | null = r.error ? [S('error'), r.error] : null, thinks: any[] = [], value: Value = [], got: Value | null = null;
     // body: a call that failed still counts against the call and hunger limits (at no cost), and three failures in a row stop the run, so a broken wiring cannot spin
@@ -831,7 +922,11 @@ async function loop() {
     const us = await units();
     await appendFile(join(local, 'arrivals.tsv'), [seq, r.path, r.id, r.in, r.out, Math.round(r.cost * 1000) / 1000, r.bound ? 'bound' : r.hit ? 'cached' : 'real', came.slice(0, 300).replace(/\s+/g, ' '),
       Math.round(book.energy * 100) / 100, us.length, us.filter(u => u.contract !== true).length, book.paid.length, r.reply ? blobHash(r.reply) : '-'].join('\t') + '\n');
-    await launch(thinks); await launch(await turn());
+    return thinks;
+    });
+    await launch(thinks);
+    const next = await turn();
+    await prune(next); await launch(next ?? [], true);
   }
   console.error(`live: ${seq} replies, ${stop || 'nothing in flight'}; energy ${Math.round(book.energy * 100) / 100}, paid ${book.paid.length}, clock ${book.clock}`);
 }

@@ -1,0 +1,6 @@
+arm	day	paid	by	seconds	thoughts	cut	think_cost	cut_cost	sh_runs	sh_cut
+par	d1	yes	thought	11.5	1	0	1332	0	1	0
+par	d2	yes	thought	9.5	1	0	1438	0	2	0
+par	d3	yes	thought	13.4	1	0	1638	0	3	0
+par	d4	yes	reflex	5.4	0	0	0	0	3	0
+par	d5	yes	reflex	5.3	0	0	0	0	3	0
