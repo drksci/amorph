@@ -2,11 +2,10 @@
 '((at "name") (at "dir/") (at "") (at #address) -> term)
 '((eval term) -> value)
 '((swap name was contract impl) (swap name was impl) (swap name was) -> step)
-'((think path model code) -> step)
+'((think path binder code) -> step)
 '(((read source) -> term) ((show value) -> source) (fn let if list cons head slice len split str = < + - * quote))
 (swap "double" false '(= (double 2) 4) '(fn (x) (* x 2)))
 (swap "double" #829366d318a663ec4fd608e2d4e2ab34fc0711b7 '(fn (x) (+ x x)))
-((fn (go) (go go (at "sq/"))) (fn (self ns) (if (= (len ns) 0) (list) (cons (swap (head (head ns)) (head (slice (head ns) 1)) '(fn (x) (* x x))) (self self (slice ns 1))))))
 (think "sub" "haiku" (show (at "double")))
 (list (swap "code/size" false 'true '(len (at ""))) (swap "sense/size" false 'true #a9076f8fd8945124f7a044185bc7061a0404b99c))
 

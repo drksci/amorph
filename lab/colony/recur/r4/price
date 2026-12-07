@@ -1,0 +1,6 @@
+ (square_4 30000)
+ (sumTo_4 30000)
+ (fibAt_4 30000)
+ (hcf_4 30000)
+ (digitSum_4 30000)
+ (countPrimes_4 60000)

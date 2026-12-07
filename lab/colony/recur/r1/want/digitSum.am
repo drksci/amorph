@@ -1,0 +1,1 @@
+(u want/digitSum (lean "digitSum : Nat → Nat" "digitSum 123 = 6" "digitSum 0 = 0" "digitSum 9999 = 36") (_))

@@ -1,0 +1,5 @@
+ (square 30000)
+ (sumTo 30000)
+ (fibAt 30000)
+ (hcf 30000)
+ (digitSum 30000)

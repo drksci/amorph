@@ -568,18 +568,19 @@ const priceOf = async (m: string, ctx?: Ctx) => {
 };
 // The ledger is outside the world, .amorph/ledger.tsv, one line per debit or credit. proc/ledger.am is its mirror, written by the
 // kernel after each reply; energy and clock read only the mirror, so what they return is traced like any path.
-const book = { energy: 0, spent: 0, clock: 0, calls: 0, opus: 0, hungry: 0, paid: [] as string[], touched: {} as Record<string, number> };
+const book = { energy: 0, spent: 0, clock: 0, calls: 0, opus: 0, hungry: 0, paid: [] as string[], touched: {} as Record<string, number>, net: {} as Record<string, number> };
 const ledgerFile = join(local, 'ledger.tsv');
-const enter = (kind: string, n: number, what: string) => {
-  book.energy += n; book.clock += +(kind === 'land');
+const enter = (kind: string, n: number, what: string, path = '') => {
+  book.energy += n; book.clock += +(kind === 'land'); if (path && n) book.net[path] = (book.net[path] ?? 0) + n;
+  if (kind === 'bind') book.hungry++;  // an arrival from a body binder: hunger counts it, calls do not
   if (kind === 'think') { book.spent -= n; book.calls++; book.hungry++; book.opus += +/opus/.test(what); }
   if (kind === 'pay') { book.paid.push(what); book.hungry = 0; }
   if (kind === 'touch') book.touched[what] = book.calls;  // the tick of a touch is the count of calls
 };
-const record = async (kind: string, n: number, what: string) => { enter(kind, n, what); await mkdir(local, { recursive: true }); await appendFile(ledgerFile, `${kind}\t${n}\t${what}\n`); };
+const record = async (kind: string, n: number, what: string, path = '') => { enter(kind, n, what, path); await mkdir(local, { recursive: true }); await appendFile(ledgerFile, `${kind}\t${n}\t${what}${path ? '\t' + path : ''}\n`); };
 const mirror = async (ctx: Ctx) => Object.fromEntries((await termOf('proc/ledger.am', ctx)).map(([k, v]) => [k.sym, v]));
 const mirrored = async () => reset({ ...world, 'proc/ledger.am': { mode: '100644', hash: await store(
-  `(u proc/ledger true '((energy ${Math.round(book.energy * 100) / 100}) (spent ${Math.round(book.spent * 100) / 100}) (clock ${book.clock}) (calls ${book.calls}) (paid (${book.paid.join(' ')})) (touched (${Object.keys(book.touched).filter(n => world[n + '.am']).sort().map(n => `(${n} ${book.touched[n]})`).join(' ')}))))\n`) } });
+  `(u proc/ledger true '((energy ${Math.round(book.energy * 100) / 100}) (spent ${Math.round(book.spent * 100) / 100}) (clock ${book.clock}) (calls ${book.calls}) (paid (${book.paid.join(' ')})) (touched (${Object.keys(book.touched).filter(n => world[n + '.am']).sort().map(n => `(${n} ${book.touched[n]})`).join(' ')})) (net (${Object.keys(book.net).sort().map(p => `(${p} ${Math.round(book.net[p] * 100) / 100})`).join(' ')}))))\n`) } });
 // Rule 2: every contract standing in the tree verifies, or the first that does not, as (contract name why). A contract is a term
 // that must be true, or (lean "name : type" case ...), checked by Lean. A want whose impl is still a hole stands under nothing.
 const isLean = (c: Value): c is any[] => Array.isArray(c) && isSym(c[0]) && c[0].sym === 'lean';
@@ -695,7 +696,12 @@ async function land(value: Value): Promise<Value | null> {
 }
 // think: what a path is shown goes to the model wired at .amorph/dev/think (or $AMORPH_THINK), with etc/sys as the system
 // prompt. A reply is kept under the model and the address of what was sent, with its tokens, so a replay is debited what it cost.
+// body: a binder is anything that turns a stimulus into code, and inference is one of them. A body unit named in the model slot answers
+// the step itself, (binder prompt) evaluated to the reply's source, at no inference cost; everything after the reply is the same (doc/binding.md).
+const isBinder = (m: unknown) => typeof m === 'string' && !!world[m + '.am'] && !/^(proc|dev|var\/log)\//.test(m);
 async function think(path: string, model: string, prompt: string) {
+  // a binder runs when its arrival is taken, one at a time with the landings, so its trials (verify) never meet another reply's
+  if (isBinder(model)) return { reply: '', prompt, in: 0, out: 0, id: model, hit: false, bound: true, cost: 0 };
   const [, id, pin, pout] = await priceOf(model), sys = await blob('etc/sys'), key = blobHash(`${id}\n${sys}\n${prompt}`);
   let rec: any = JSON.parse(await kept('think/' + id, key) ?? 'null');
   const hit = !!rec;
@@ -717,7 +723,7 @@ async function think(path: string, model: string, prompt: string) {
 // The live loop. turn names the paths to keep in flight; each runs async. Replies are run one at a time, in the order they
 // arrive, which is logged to .amorph/arrivals.tsv; with AMORPH_REPLAY=<that log> the same order is kept, so a run replays exactly.
 async function loop() {
-  for (const l of (await readFile(ledgerFile, 'utf8').catch(() => '')).split('\n').filter(Boolean)) { const [k, n, w] = l.split('\t'); enter(k, Number(n), w); }
+  for (const l of (await readFile(ledgerFile, 'utf8').catch(() => '')).split('\n').filter(Boolean)) { const [k, n, w, pa] = l.split('\t'); enter(k, Number(n), w, pa); }
   if (!book.calls && !book.energy) await record('endow', limits.energy, 'seed');
   const calls0 = book.calls; book.hungry = 0;  // calls and hunger are counted per run, energy and spend for good
   await mirrored(); await commit(['proc/ledger.am'], '');
@@ -725,15 +731,10 @@ async function loop() {
   const flying = new Map<string, Promise<any>>(), models = new Map<string, string>();
   let seq = 0, stop = '', failing = 0;
   const launch = async (steps: any[]) => {
-    // body: a swap in what tick evaluates to is a reflex: it arrives like a reply on the path reflex, lands or bounces by the same rules,
-    // is recorded and paid the same, and costs no thought. tick is body code, so a habit is a rewrite of tick.
-    const reflex = steps.filter(s => isSym(s[0]) && s[0].sym === 'swap' && s.length >= 3 && s.length <= 5);
-    if (reflex.length && !flying.has('reflex') && !stop) flying.set('reflex', Promise.resolve({ path: 'reflex', model: 'reflex', id: 'reflex', in: 0, out: 0, cost: 0,
-      reply: reflex.map(([, n, was, ...r]) => `(swap ${show(n)} ${show(was)}${r.map(x => ' ' + quoteShow(x)).join('')})`).join('\n') }));
-    for (const [tag, path, model, prompt] of steps) {
-      if (isSym(tag) && tag.sym === 'swap') continue;
+    for (const [, path, model, prompt] of steps) {
       if (typeof path !== 'string' || !/^[\w-]+(\/[\w-]+)*$/.test(path) || flying.has(path)) continue;
-      stop ||= book.energy <= 0 ? 'energy is 0' : book.calls - calls0 + flying.size >= limits.calls ? 'call limit' : book.hungry + flying.size >= limits.hungry ? `${limits.hungry} calls with nothing paid`
+      const device = [...models.values()].filter(m => !isBinder(m)).length + +!isBinder(model);
+      stop ||= book.energy <= 0 ? 'energy is 0' : book.calls - calls0 + device > limits.calls ? 'call limit' : book.hungry + flying.size >= limits.hungry ? `${limits.hungry} calls with nothing paid`
         : book.spent >= limits.spend ? 'spend limit' : (await wants()).every(f => book.paid.includes(f.name)) ? 'the field is empty' : '';
       if (stop) return;
       if (/opus/.test(String(model)) && book.opus + [...models.values()].filter(m => /opus/.test(m)).length >= limits.opus) continue;
@@ -741,16 +742,17 @@ async function loop() {
       flying.set(path, think(path, model, prompt).then(r => ({ path, model, ...r }), (e: Error) => ({ path, model, id: model, error: e.message, in: 0, out: 0, cost: 0 })));
     }
   };
-  const turn = async () => { const f = await flight('tick'); return f.error ? [] : [...tagged(f.value!, 'think'), ...tagged(f.value!, 'swap')]; };
+  const turn = async () => { const f = await flight('tick'); return f.error ? [] : tagged(f.value!, 'think'); };
   await launch(await turn());
   while (flying.size) {
     const want = order?.[seq];
     const r = await (want !== undefined ? flying.get(want) ?? fail(`replay: ${want} is not in flight at arrival ${seq + 1}`) : Promise.race(flying.values()));
     flying.delete(r.path); models.delete(r.path); seq++;
+    if (r.bound) { const f = await flight(`(${r.model} ${quoteShow(r.prompt)})`); if (f.error) r.error = f.error; else r.reply = typeof f.value === 'string' ? f.value : show(f.value!); }
     const base = { ...world }, n0 = nodes;
     let why: Value | null = r.error ? [S('error'), r.error] : null, thinks: any[] = [], value: Value = [], got: Value | null = null;
     // body: a call that failed still counts against the call and hunger limits (at no cost), and three failures in a row stop the run, so a broken wiring cannot spin
-    await record('think', -r.cost, r.id); failing = r.error ? failing + 1 : 0;
+    if (r.bound || isBinder(r.model)) await record('bind', 0, r.id, r.path); else { await record('think', -r.cost, r.id, r.path); failing = r.error ? failing + 1 : 0; }
     if (failing >= 3) stop ||= `dev/think failed 3 times in a row: ${r.error}`;
     if (!why) { try { readAll(r.reply); } catch (e: any) { why = [S('read'), e.message]; } }
     if (!why) {
@@ -758,8 +760,8 @@ async function loop() {
       why = f.error ? [S('error'), f.error] : await land(got = f.value!);
       if (!why) { value = f.value!; thinks = tagged(value, 'think'); }
     }
-    await record('nodes', -(nodes - n0) * (await priceOf('node'))[2], r.path);
-    if (!why) { await record('land', 0, r.path); for (const f of await wants()) if (f.filled && !book.paid.includes(f.name)) await record('pay', f.price, f.name); }
+    await record('nodes', -(nodes - n0) * (await priceOf('node'))[2], r.path, r.path);
+    if (!why) { await record('land', 0, r.path, r.path); for (const f of await wants()) if (f.filled && !book.paid.includes(f.name)) await record('pay', f.price, f.name, r.path); }
     // a reply touches each unit it names, or whose #address (old or new, 6 digits or more) it cites, landed or not; the tick is a
     // raw fact, so the body may build on it (what it rehearses, what fades); the kernel orders nothing by it
     const cites = [...(r.reply ?? '').matchAll(/#([0-9a-f]{6,40})/g)].map(m => m[1]);
@@ -784,7 +786,7 @@ async function loop() {
     await mirrored();
     await commit([...new Set([...Object.keys(base), ...Object.keys(world)])].filter(p => base[p]?.hash !== world[p]?.hash), '');
     const us = await units();
-    await appendFile(join(local, 'arrivals.tsv'), [seq, r.path, r.id, r.in, r.out, Math.round(r.cost * 1000) / 1000, r.hit ? 'cached' : 'real', came.slice(0, 300).replace(/\s+/g, ' '),
+    await appendFile(join(local, 'arrivals.tsv'), [seq, r.path, r.id, r.in, r.out, Math.round(r.cost * 1000) / 1000, r.bound ? 'bound' : r.hit ? 'cached' : 'real', came.slice(0, 300).replace(/\s+/g, ' '),
       Math.round(book.energy * 100) / 100, us.length, us.filter(u => u.contract !== true).length, book.paid.length, r.reply ? blobHash(r.reply) : '-'].join('\t') + '\n');
     await launch(thinks); await launch(await turn());
   }

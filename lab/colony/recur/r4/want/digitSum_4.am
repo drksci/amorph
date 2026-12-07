@@ -1,0 +1,1 @@
+(u want/digitSum_4 (lean "digitSum_4 : Nat → Nat" "digitSum_4 99 = 18" "digitSum_4 10 = 1" "digitSum_4 4321 = 10") (_))

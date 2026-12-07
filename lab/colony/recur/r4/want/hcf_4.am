@@ -1,0 +1,1 @@
+(u want/hcf_4 (lean "hcf_4 : Nat → Nat → Nat" "hcf_4 36 24 = 12" "hcf_4 5 25 = 5" "hcf_4 8 12 = 4") (_))

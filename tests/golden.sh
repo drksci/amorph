@@ -376,7 +376,7 @@ blive() { rm -f "$tmp"/br/*; echo 0 > "$tmp/br/n"; i=0; for r in "$@"; do printf
   echo "{\"steps\":50000,\"deviceMs\":5000,\"calls\":$#,\"energy\":1000000}" > .amorph/limits.json
   HOME="${BHOME:-$tmp/fh}" PATH="${BPATH:-$PATH}" AMORPH_THINK="sh $tmp/bmodel.sh" ./amorph live 2>"$tmp/blive.err" || cat "$tmp/blive.err" >&2; }
 came() { tail -n "$1" .amorph/arrivals.tsv | head -1 | cut -f8; }
-is "body: the system prompt is code: twenty-five terms: the vocabulary (at, eval, swap, think, the language), five neutral utterances and four earlier thoughts (the instinct)" "$(./amorph run '(len (terms (text "etc/sys")))')" "25"
+is "body: the system prompt is code: twenty-four terms: the vocabulary (at, eval, swap, think, the language), four neutral utterances and four earlier thoughts (the instinct)" "$(./amorph run '(len (terms (text "etc/sys")))')" "24"
 is "body: the seed is two units, tick and view, and the record var/log/main; a name means its impl, and its text is the whole unit" "$(ls *.am | tr '\n' ' '),$(ls var/log),$(./amorph run '(= (str view) view)'),$(./amorph run '(slice (text "tick") 0 7)')" "tick.am view.am ,main.am,true,(u tick"
 blive "(swap \"a\" false 'true 1)" "(swap \"a\" false 'true 2)" "(swap \"a\" (hash \"a\") 'true 3)"
 a1=$(./amorph run '(address "(u a true 1)\n")')
@@ -407,6 +407,11 @@ if [ -x "$HOME/.elan/bin/lake" ] && [ -d "$org/lean/.lake" ]; then
   is "real Lean: a right moveBy verifies, a wrong one fails a case, a dist that passes both cases but not the hidden claim fails" "$(rl '(list (head (verify "want/moveBy" true "fun p d => step p d")) (head (verify "want/moveBy" true "fun p d => p")) (head (verify "want/dist" true "fun s t see => if t == (1,0) && (see (0,0)).length == 1 then none else some (t.1 - s.1 + (t.2 - s.2))")))')" "(ok error error)"
   BHOME=$HOME BPATH="${PATH#$tmp/nogit:}" blive "(swap \"succ\" false '(lean \"succ : Nat → Nat\" \"succ 1 = 2\") \"fun n => n + 1\")"
   is "real Lean: a unit with its own Lean contract lands, and another that calls it is checked with it defined first" "$(came 1),$(rl '(head (verify "twice" (quote (lean "twice : Nat → Nat" "twice 1 = 3")) "fun n => succ (succ n)"))'),$(rl '(head (verify "twice" (quote (lean "twice : Nat → Nat" "twice 1 = 3")) "fun n => succ n"))')" '(landed succ),ok,error'
+  # binding (doc/binding.md): a body unit in the model slot answers a think at no inference cost; bind/reuse fills a repeat with an impl that verifies, and refuses one that only shares the type
+  printf '%s\n' "cat <<'R'" '(swap "want/square" (hash "want/square") "fun n => n * n")' '(swap "want/sumTo" (hash "want/sumTo") "fun n => n * (n + 1) / 2")' '(swap "want/fibAt" (hash "want/fibAt") "fun n => ((List.range n).foldl (fun (p : Nat × Nat) _ => (p.2, p.1 + p.2)) (0, 1)).1")' '(swap "want/hcf" (hash "want/hcf") "fun a b => Nat.gcd a b")' '(swap "want/digitSum" (hash "want/digitSum") "fun n => (Nat.toDigits 10 n).foldl (fun s c => s + (c.toNat - 48)) 0")' R > "$tmp/standin.sh"
+  PATH="${PATH#$tmp/nogit:}" HOME=$HOME MAZE_NEURAL="sh $tmp/standin.sh" sh "$lab/colony/recur.sh" "$tmp/rc" A > /dev/null 2>&1 || :
+  is "binding: round 1 paid by one thought; in rounds 2-4 every repeat is paid by bind/reuse at no cost, and the perturbed fibAt_4 and the new functions are refused (left to thought)" \
+    "$(awk -F'\t' '$8 == "bound" && $9 ~ /landed want/' "$tmp/rc/recur.tsv" | wc -l | tr -d ' '),$(awk -F'\t' '$8 == "bound" && $9 ~ /landed want\/fibAt_4/' "$tmp/rc/recur.tsv" | wc -l | tr -d ' '),$(awk -F'\t' '$8 == "bound" {c += $7} END {print c + 0}' "$tmp/rc/recur.tsv")" "14,0,0"
 fi
 blive "(swap \"view\" (hash \"view\") '(= (str view) view) '(str \"x\"))" "$(grep 'sense/size' etc/sys)" "(at \"want/\")" "(list)"
 is "a sense is a slot holding a code address: the body may add one by a swap and sees it in the next view, but not blind itself (etc/law/view keeps var/log/main in view)" "$(came 4 | cut -c1-29),$(came 3),$(grep -c '^[0-9][0-9]*$' "$tmp/br/prompt.2")" "(bounced (contract \"etc/law/v,(landed code/size sense/size),1"
