@@ -1,0 +1,1 @@
+(u want/lcmUpTo (lean "lcmUpTo : Nat → Nat" "lcmUpTo 10 = 2520" "lcmUpTo 1 = 1" "lcmUpTo 5 = 60") (_))

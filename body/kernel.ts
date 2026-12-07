@@ -547,6 +547,7 @@ async function listing(dir: string): Promise<{ list: Value[]; addr: string }> {
   await keep('blob', addr, text);
   return { list, addr };
 }
+const quoteShow = (x: Value) => "'" + show(x);
 const isHole = (x: Value) => Array.isArray(x) && x.length === 1 && isSym(x[0]) && x[0].sym === '_';
 const leanSrc = (x: Value): string | null => typeof x === 'string' ? x : Array.isArray(x) && x.length === 2 && isSym(x[0]) && x[0].sym === 'lean' && typeof x[1] === 'string' ? x[1] : null;
 const base = (n: string) => n.slice(n.lastIndexOf('/') + 1);
@@ -724,7 +725,13 @@ async function loop() {
   const flying = new Map<string, Promise<any>>(), models = new Map<string, string>();
   let seq = 0, stop = '', failing = 0;
   const launch = async (steps: any[]) => {
-    for (const [, path, model, prompt] of steps) {
+    // body: a swap in what tick evaluates to is a reflex: it arrives like a reply on the path reflex, lands or bounces by the same rules,
+    // is recorded and paid the same, and costs no thought. tick is body code, so a habit is a rewrite of tick.
+    const reflex = steps.filter(s => isSym(s[0]) && s[0].sym === 'swap' && s.length >= 3 && s.length <= 5);
+    if (reflex.length && !flying.has('reflex') && !stop) flying.set('reflex', Promise.resolve({ path: 'reflex', model: 'reflex', id: 'reflex', in: 0, out: 0, cost: 0,
+      reply: reflex.map(([, n, was, ...r]) => `(swap ${show(n)} ${show(was)}${r.map(x => ' ' + quoteShow(x)).join('')})`).join('\n') }));
+    for (const [tag, path, model, prompt] of steps) {
+      if (isSym(tag) && tag.sym === 'swap') continue;
       if (typeof path !== 'string' || !/^[\w-]+(\/[\w-]+)*$/.test(path) || flying.has(path)) continue;
       stop ||= book.energy <= 0 ? 'energy is 0' : book.calls - calls0 + flying.size >= limits.calls ? 'call limit' : book.hungry + flying.size >= limits.hungry ? `${limits.hungry} calls with nothing paid`
         : book.spent >= limits.spend ? 'spend limit' : (await wants()).every(f => book.paid.includes(f.name)) ? 'the field is empty' : '';
@@ -734,7 +741,7 @@ async function loop() {
       flying.set(path, think(path, model, prompt).then(r => ({ path, model, ...r }), (e: Error) => ({ path, model, id: model, error: e.message, in: 0, out: 0, cost: 0 })));
     }
   };
-  const turn = async () => { const f = await flight('tick'); return f.error ? [] : tagged(f.value!, 'think'); };
+  const turn = async () => { const f = await flight('tick'); return f.error ? [] : [...tagged(f.value!, 'think'), ...tagged(f.value!, 'swap')]; };
   await launch(await turn());
   while (flying.size) {
     const want = order?.[seq];

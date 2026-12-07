@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/hcf\" #7e3ad69424cf094ef41f27b1e6f37b3250c98a73 \"fun a b => Nat.gcd a b\")","in":1250,"out":256}

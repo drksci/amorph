@@ -1,0 +1,1 @@
+(u want/square (lean "square : Nat → Nat" "square 3 = 9" "square 0 = 0" "square 12 = 144") (_))

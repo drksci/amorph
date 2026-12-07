@@ -1,0 +1,1 @@
+(u want/amicable (lean "amicable : Nat → Nat → Bool" "amicable 220 284 = true" "amicable 6 6 = false" "amicable 10 12 = false") (_))

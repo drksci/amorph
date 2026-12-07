@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/digitSum\" #7dd0cc5b62ecce22b156e1551b8916bc97ce6327 \"fun n => (toString n).toList.foldl (fun a c => a + (c.toNat - 48)) 0\")","in":1145,"out":378}

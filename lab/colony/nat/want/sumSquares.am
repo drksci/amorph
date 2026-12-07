@@ -1,0 +1,1 @@
+(u want/sumSquares (lean "sumSquares : Nat → Nat" "sumSquares 3 = 14" "sumSquares 0 = 0" "sumSquares 10 = 385") (_))

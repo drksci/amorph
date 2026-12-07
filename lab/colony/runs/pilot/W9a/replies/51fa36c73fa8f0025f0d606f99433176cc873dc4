@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/collatzSteps\" #448322cf705245cabf7c935992770b603885f454 \"fun n => ((List.range 100000).foldl (fun (p : Nat × Nat) _ => if p.1 ≤ 1 then p else (if p.1 % 2 == 0 then p.1 / 2 else 3 * p.1 + 1, p.2 + 1)) (n, 0)).2\")","in":1615,"out":652}

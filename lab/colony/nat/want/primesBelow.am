@@ -1,0 +1,1 @@
+(u want/primesBelow (lean "primesBelow : Nat → List Nat" "primesBelow 10 = [2, 3, 5, 7]" "primesBelow 2 = []" "(primesBelow 30).length = 10") (_))

@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/countPrimes\" #0b3526b1d1636ea259c7188add9e97ffeb6aa299 \"fun n => ((List.range (n + 1)).filter (fun k => 2 ≤ k && (List.range k).all (fun d => d < 2 || k % d != 0))).length\")","in":1445,"out":429}

@@ -1,0 +1,12 @@
+arm	measure	value
+grown	replies	50
+grown	landed with a swap	2
+grown	units over time	2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
+grown	contracts	tick,view,want/inBounds,want/walk
+grown	want paid	2 (inBounds,walk)
+grown	paid by reply	39:1,47:2
+grown	energy per want	200061
+grown	depth of unit references	2 (tick)
+grown	view or sense/ swaps landed	0
+grown	paths opened	main
+grown	real dollars	0.40

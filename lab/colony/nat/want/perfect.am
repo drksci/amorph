@@ -1,0 +1,1 @@
+(u want/perfect (lean "perfect : Nat → Bool" "perfect 6 = true" "perfect 28 = true" "perfect 12 = false") (_))

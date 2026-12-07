@@ -1,0 +1,32 @@
+colony: REAL calls (COLONY_GO=1), arms: grown, at most 40 calls each, under $0.5, at most 4 Opus
+colony: grown: a seed call is 3878.00 micro-dollars; energy 116340, spend cap 387800, calls 40, Opus 4
+live: 15 replies, the field is empty; energy 961645.5, paid 13, clock 14
+== runs.tsv
+grown	replies	15
+grown	landed with a swap	5
+grown	units over time	2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
+grown	contracts	tick,view,want/amicable,want/collatzSteps,want/countPrimes,want/digitSum,want/fibAt,want/hcf,want/lcmOf,want/lcmUpTo,want/perfect,want/primesBelow,want/square,want/sumSquares,want/sumTo
+grown	want paid	13 (square,sumTo,digitSum,hcf,amicable,collatzSteps,countPrimes,fibAt,lcmOf,lcmUpTo,perfect,primesBelow,sumSquares)
+grown	paid by reply	3:1,5:2,9:3,11:4,15:13
+grown	energy per want	6515
+grown	depth of unit references	2 (tick)
+grown	view or sense/ swaps landed	0
+grown	paths opened	main
+grown	real dollars	0.08
+== mutants.tsv (rejected of 6)
+grown	tick	0
+grown	view	6
+grown	want/amicable	6
+grown	want/collatzSteps	6
+grown	want/countPrimes	6
+grown	want/digitSum	6
+grown	want/fibAt	6
+grown	want/hcf	6
+grown	want/lcmOf	6
+grown	want/lcmUpTo	6
+grown	want/perfect	6
+grown	want/primesBelow	6
+grown	want/square	6
+grown	want/sumSquares	6
+grown	want/sumTo	6
+pilot gate: PASS (5 replies landed with a swap, want paid by reply 3)

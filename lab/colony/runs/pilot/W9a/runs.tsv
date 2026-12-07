@@ -1,0 +1,12 @@
+arm	measure	value
+grown	replies	27
+grown	landed with a swap	8
+grown	units over time	2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
+grown	contracts	tick,view,want/amicable,want/collatzSteps,want/countPrimes,want/digitSum,want/fibAt,want/hcf,want/lcmOf,want/lcmUpTo,want/perfect,want/primesBelow,want/square,want/sumSquares,want/sumTo
+grown	want paid	13 (square,sumTo,digitSum,hcf,amicable,collatzSteps,countPrimes,fibAt,lcmOf,lcmUpTo,perfect,primesBelow,sumSquares)
+grown	paid by reply	4:1,6:2,9:3,12:4,16:5,19:6,21:7,27:13
+grown	energy per want	10375
+grown	depth of unit references	2 (tick)
+grown	view or sense/ swaps landed	0
+grown	paths opened	main
+grown	real dollars	0.13

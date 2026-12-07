@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/amicable\" #2cade189f82b5df0a14987c3153d36a4c7a3acd2 \"fun a b => let s := fun n => ((List.range n).filter (fun d => 0 < d && n % d == 0)).foldl (· + ·) 0; a != b && s a == b && s b == a\")","in":1107,"out":541}

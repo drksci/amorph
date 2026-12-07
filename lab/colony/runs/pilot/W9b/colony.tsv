@@ -1,0 +1,16 @@
+arm	seq	path	model	in	out	cost	cached	outcome	energy	units	contracts	paid	reply
+grown	1	main	claude-sonnet-5-5	56	80	912	real	(landed)	115428	2	2	0	08cf62278db0d291dcc1d252c0982b752ba4a4d6
+grown	2	main	claude-sonnet-5-5	584	64	1808	real	(landed)	113620	2	2	0	df31d2276cbbf593cdfcaa4b5848886f6ef84d4b
+grown	3	main	claude-sonnet-5-5	672	168	3024	real	(landed want/square)	140595.94	2	2	1	4109c8979909a04a2ce4a24f4bb46bc82e5539e8
+grown	4	main	claude-sonnet-5-5	829	89	2548	real	(landed)	138047.94	2	2	1	24af02b4805f4a01ec19af031f5df62f68886c68
+grown	5	main	claude-sonnet-5-5	936	185	3722	real	(landed want/sumTo)	164325.87	2	2	2	5354b6dd86fe2a0dd9f74eddc575780ede22b24c
+grown	6	main	claude-sonnet-5-5	1113	99	3216	real	(landed)	161109.86	2	2	2	a050a191ed3ea568e1a9ee23908212fab8420ebd
+grown	7	main	claude-sonnet-5-5	707	336	4774	real	(landed)	156335.86	2	2	2	08cf62278db0d291dcc1d252c0982b752ba4a4d6
+grown	8	main	claude-sonnet-5-5	1145	394	6230	real	(bounced (contract "want/digitSum" "4:12 Unknown constant `Nat.digits`"))	150105.78	2	2	2	0ae744e73dbb561e928eca45a3dd1f0cabcfbb63
+grown	9	main	claude-sonnet-5-5	1178	716	9516	real	(landed want/digitSum)	170589.69	2	2	3	b00773453e55fc22a27d78a382945b7d4be1aa85
+grown	10	main	claude-sonnet-5-5	1317	193	4564	real	(landed)	166025.69	2	2	3	f6fd6d2253880d10115d044c9d2f438db748128e
+grown	11	main	claude-sonnet-5-5	1250	256	5060	real	(landed want/hcf)	190965.61	2	2	4	fcdd5eea4da3b87ab29ce5ddb199605234c1037b
+grown	12	main	claude-sonnet-5-5	1321	186	4502	real	(landed)	186463.61	2	2	4	df31d2276cbbf593cdfcaa4b5848886f6ef84d4b
+grown	13	main	claude-sonnet-5-5	889	125	3028	real	(landed)	183435.6	2	2	4	08cf62278db0d291dcc1d252c0982b752ba4a4d6
+grown	14	main	claude-sonnet-5-5	1220	265	5090	real	(landed)	178345.59	2	2	4	f2d1c7742e67a90a122c8f2298fbbd998d430cb2
+grown	15	main	claude-sonnet-5-5	1860	2298	26700	real	(landed want/amicable want/collatzSteps want/countPrimes want/fibAt want/lcmOf want/lcmUpTo want/perfect want/primesBelow want/sumSquares)	961645.5	2	2	13	407c7d24362bc5aebcdbaea88617e6f88c7ef079

@@ -1,0 +1,61 @@
+arm	seq	path	model	in	out	cost	cached	outcome	energy	units	contracts	paid	reply
+grown	1	main	claude-sonnet-5-5	56	131	1422	real	(landed)	347598	2	2	0	d0b8bb19b08ea757970f210e284cc2147ef6f8ad
+grown	2	main	claude-sonnet-5-5	362	102	1744	real	(landed)	345854	2	2	0	08cf62278db0d291dcc1d252c0982b752ba4a4d6
+grown	3	main	claude-sonnet-5-5	2210	160	6020	real	(landed)	339833.99	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	4	main	claude-sonnet-5-5	2329	254	7198	real	(landed)	332635.99	2	2	0	2ac1b6e57aebdd2d2ee7383ed8ae23b2852be84b
+grown	5	main	claude-sonnet-5-5	2405	133	6140	real	(landed)	326495.99	2	2	0	f58d956f8d11fa78842c1b123873843cee6b8a09
+grown	6	main	claude-sonnet-5-5	2952	231	8214	real	(landed)	318281.99	2	2	0	ebe5429539029f68c084cced370768bae8d88f41
+grown	7	main	claude-sonnet-5-5	2741	282	8302	real	(landed)	309979.99	2	2	0	cac1b86c1d0dd3b708b8a9e7a30c2a570445d215
+grown	8	main	claude-sonnet-5-5	980	261	4570	real	(landed)	305409.98	2	2	0	acb9a160eb24be6d65053dbdbd687cd2744c6c1e
+grown	9	main	claude-sonnet-5-5	1014	292	4948	real	(bounced (error "no such node: want/twice"))	300461.98	2	2	0	8c3a622021e4cb9353dee277135e05b21440d799
+grown	10	main	claude-sonnet-5-5	993	213	4116	real	(landed)	296345.98	2	2	0	08cf62278db0d291dcc1d252c0982b752ba4a4d6
+grown	11	main	claude-sonnet-5-5	505	152	2530	real	(landed)	293815.98	2	2	0	d2f6f66eb7950132fd9a57b3b60c2ec173a742a2
+grown	12	main	claude-sonnet-5-5	2270	256	7100	real	(landed)	286715.98	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	13	main	claude-sonnet-5-5	2250	174	6240	real	(landed)	280475.97	2	2	0	5b25147c6b1d35df2c34660af71ab9493a1fa898
+grown	14	main	claude-sonnet-5-5	2234	583	10298	real	(landed)	270177.97	2	2	0	7e550df22f7a3e3190f36d8f6bc0f6c4b70da0d0
+grown	15	main	claude-sonnet-5-5	2317	377	8404	real	(landed)	261773.97	2	2	0	70e9bab9f2dffbfb0ffe869bc1bed0ce08ee2b7a
+grown	16	main	claude-sonnet-5-5	2297	896	13554	real	(bounced (contract "want/adjacent" "7:125 Application type mismatch: The argument\n s b\nhas type\n List Nat\nbut is expected to have type\n Bool\nin the application\n (a.fst == b.fst && (a.snd + 1 == b.snd || b.snd + 1 == a.snd) ||\n a.snd == b.snd && (a.fst + 1 == b.fst || b.fst + 1 == a.	248219.89	2	2	0	60e6d6a9ddd845204490fdd435f9f51b115eea72
+grown	17	main	claude-sonnet-5-5	916	395	5782	real	(landed)	242437.88	2	2	0	d0b8bb19b08ea757970f210e284cc2147ef6f8ad
+grown	18	main	claude-sonnet-5-5	1150	249	4790	real	(landed)	237647.88	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	19	main	claude-sonnet-5-5	1080	435	6510	real	(landed)	231137.88	2	2	0	5b25147c6b1d35df2c34660af71ab9493a1fa898
+grown	20	main	claude-sonnet-5-5	1026	336	5412	real	(landed)	225725.88	2	2	0	ce3848147e8d9e5015860c057724cb1b803e5402
+grown	21	main	claude-sonnet-5-5	1125	452	6770	real	(landed)	218955.88	2	2	0	2ac1b6e57aebdd2d2ee7383ed8ae23b2852be84b
+grown	22	main	claude-sonnet-5-5	726	341	4862	real	(landed)	214093.87	2	2	0	dd5ebf35cfe8103b37b218832b305d08fcc53239
+grown	23	main	claude-sonnet-5-5	523	293	3976	real	(landed)	210117.87	2	2	0	f58d956f8d11fa78842c1b123873843cee6b8a09
+grown	24	main	claude-sonnet-5-5	522	187	2914	real	(landed)	207203.87	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	25	main	claude-sonnet-5-5	505	223	3240	real	(landed)	203963.87	2	2	0	5b25147c6b1d35df2c34660af71ab9493a1fa898
+grown	26	main	claude-sonnet-5-5	451	240	3302	real	(landed)	200661.87	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	27	main	claude-sonnet-5-5	453	305	3956	real	(landed)	196705.86	2	2	0	ce3848147e8d9e5015860c057724cb1b803e5402
+grown	28	main	claude-sonnet-5-5	442	178	2664	real	(landed)	194041.86	2	2	0	3eeabe6c3c81ece0d444776055fde60ec854295d
+grown	29	main	claude-sonnet-5-5	518	137	2406	real	(landed)	191635.86	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	30	main	claude-sonnet-5-5	518	941	10446	real	(bounced (stale "want/adjacent" #c7eae5f84d59493a0cf5e0af2a06817825807fb2))	181189.86	2	2	0	b726e1e27c5487d247e2c603f4227a9ae272f460
+grown	31	main	claude-sonnet-5-5	722	162	3064	real	(landed)	178125.86	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	32	main	claude-sonnet-5-5	722	458	6024	real	(bounced (contract "want/adjacent" "7:30 Invalid pattern variable: Variable name must be atomic, but `See.open3` has multiple components"))	172101.77	2	2	0	5028321234db226d0fabdfb3114a94a1a2ee6ae6
+grown	33	main	claude-sonnet-5-5	937	454	6414	real	(landed)	165687.77	2	2	0	d0b8bb19b08ea757970f210e284cc2147ef6f8ad
+grown	34	main	claude-sonnet-5-5	1103	243	4636	real	(landed)	161051.77	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	35	main	claude-sonnet-5-5	1103	548	7686	real	(landed)	153365.77	2	2	0	e81060eeeaf91394986811582fb15e4794b645bc
+grown	36	main	claude-sonnet-5-5	901	301	4812	real	(landed)	148553.76	2	2	0	5b25147c6b1d35df2c34660af71ab9493a1fa898
+grown	37	main	claude-sonnet-5-5	918	276	4596	real	(landed)	143957.76	2	2	0	ce3848147e8d9e5015860c057724cb1b803e5402
+grown	38	main	claude-sonnet-5-5	703	355	4956	real	(landed)	139001.76	2	2	0	3eeabe6c3c81ece0d444776055fde60ec854295d
+grown	39	main	claude-sonnet-5-5	483	326	4226	real	(landed)	134775.76	2	2	0	08cf62278db0d291dcc1d252c0982b752ba4a4d6
+grown	40	main	claude-sonnet-5-5	475	164	2590	real	(landed)	132185.76	2	2	0	d2f6f66eb7950132fd9a57b3b60c2ec173a742a2
+grown	41	main	claude-sonnet-5-5	472	259	3534	real	(landed)	128651.75	2	2	0	8b40d800024854908f95c819afe7b0aaea14ae1d
+grown	42	main	claude-sonnet-5-5	2239	296	7438	real	(landed)	121213.75	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	43	main	claude-sonnet-5-5	2219	181	6248	real	(landed)	114965.75	2	2	0	5b25147c6b1d35df2c34660af71ab9493a1fa898
+grown	44	main	claude-sonnet-5-5	2215	243	6860	real	(landed)	108105.75	2	2	0	ce3848147e8d9e5015860c057724cb1b803e5402
+grown	45	main	claude-sonnet-5-5	2243	231	6796	real	(landed)	101309.75	2	2	0	3eeabe6c3c81ece0d444776055fde60ec854295d
+grown	46	main	claude-sonnet-5-5	2248	375	8246	real	(landed)	93063.74	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	47	main	claude-sonnet-5-5	464	490	5828	real	(landed)	87235.74	2	2	0	d86207f21f8be5df02333215b31ca940fbfc5c60
+grown	48	main	claude-sonnet-5-5	538	651	7586	real	(bounced (stale "want/adjacent" #c7eae5f84d59493a0cf5e0af2a06817825807fb2))	79649.74	2	2	0	9ffb8c5f38e11fa113c462b7d69aac236bc347b4
+grown	49	main	claude-sonnet-5-5	736	144	2912	real	(landed)	76737.74	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	50	main	claude-sonnet-5-5	716	326	4692	real	(landed)	72045.74	2	2	0	e81060eeeaf91394986811582fb15e4794b645bc
+grown	51	main	claude-sonnet-5-5	714	604	7468	real	(bounced (contract "want/adjacent" "7:30 Unknown constant `List.open3`\n\nNote: Inferred this name from the expected resulting type of `.open3`:\n See"))	64577.65	2	2	0	33afb5c278e0bce7c9b2fe6420cf10397a28cde6
+grown	52	main	claude-sonnet-5-5	955	469	6600	real	(landed)	57977.65	2	2	0	08cf62278db0d291dcc1d252c0982b752ba4a4d6
+grown	53	main	claude-sonnet-5-5	873	434	6086	real	(landed)	51891.65	2	2	0	d2f6f66eb7950132fd9a57b3b60c2ec173a742a2
+grown	54	main	claude-sonnet-5-5	674	401	5358	real	(landed)	46533.65	2	2	0	5b25147c6b1d35df2c34660af71ab9493a1fa898
+grown	55	main	claude-sonnet-5-5	691	295	4332	real	(landed)	42201.64	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	56	main	claude-sonnet-5-5	672	234	3684	real	(landed)	38517.64	2	2	0	ce3848147e8d9e5015860c057724cb1b803e5402
+grown	57	main	claude-sonnet-5-5	451	258	3482	real	(landed)	35035.64	2	2	0	3eeabe6c3c81ece0d444776055fde60ec854295d
+grown	58	main	claude-sonnet-5-5	480	203	2990	real	(landed)	32045.64	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	59	main	claude-sonnet-5-5	464	177	2698	real	(landed)	29347.64	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2
+grown	60	main	claude-sonnet-5-5	447	248	3374	real	(landed)	25973.63	2	2	0	ac863c29b38e76cde8fafa948bfef29666b50ea2

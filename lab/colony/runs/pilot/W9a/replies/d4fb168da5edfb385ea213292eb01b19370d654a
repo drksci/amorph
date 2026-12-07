@@ -1,0 +1,1 @@
+{"reply":"(swap \"want/sumTo\" #f7d37a917ad3565ed29a7e47c4855cb12a15d72f \"fun n => n * (n + 1) / 2\")","in":991,"out":189}

@@ -1,0 +1,1 @@
+(u want/countPrimes (lean "countPrimes : Nat → Nat" "countPrimes 10 = 4" "countPrimes 100 = 25" "countPrimes 1 = 0") (_))

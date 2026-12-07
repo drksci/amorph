@@ -1,0 +1,1 @@
+(u want/hcf (lean "hcf : Nat → Nat → Nat" "hcf 12 18 = 6" "hcf 7 5 = 1" "hcf 0 9 = 9") (_))
