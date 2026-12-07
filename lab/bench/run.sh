@@ -16,19 +16,20 @@ export AMORPH_EFFORT=${AMORPH_EFFORT:-medium}   # fairness: the same effort in e
 model=${BENCH_MODEL:-claude-sonnet-5-5}
 export AMORPH_MODEL=$model   # fairness: arm L calls lab/neural-api.mjs, whose default is Haiku; every arm runs this model
 mktree() { mkdir -p "$1"; git -C "$1" init -q; git -C "$1" config user.name bench; git -C "$1" config user.email bench@localhost; git -C "$1" commit -q --allow-empty -m init; }
-base() { (cd "$tasks/$2/repo" && tar cf - .) | (cd "$1" && tar xf -); git -C "$1" add -A; git -C "$1" commit -q --allow-empty -m "base $2"; git -C "$1" tag -f base > /dev/null; }
+base() { (cd "$tasks/$2/repo" && tar cf - .) | (cd "$1" && tar xf -); git -C "$1" add -A; git -C "$1" commit -q --allow-empty -m "base $2"; git -C "$1" tag -f base > /dev/null; git -C "$1" tag -f "base-$2" > /dev/null; }
 printf 'arm\tseed\tid\thidden\tpaid\tthoughts\tcost\tsh_cost\twall\tsleep\tbound\n' > "$out/results.tsv"
 fam=''; n=0; priced=''
 for id in $ids; do
   case $id in F*) g=F;; B*) g=B;; *) g=$id;; esac   # a family (F converters, B blocksworld) shares one body and one tree
   w=$out/$g; [ -d "$w" ] || { n=0; priced=''; mkdir -p "$w"; }
-  case $arm in A|S)
+  case $arm in A|S|H)
     if [ ! -d "$w/.amorph" ]; then
       mkdir -p "$w/.amorph/dev" && (cd "$lab/../body" && tar cf - --exclude .amorph .) | (cd "$w" && tar xf -)
       rm -f "$w"/want/*.am "$w"/lib/lean/*.am; echo "(u etc/claims true '())" > "$w/etc/claims.am"
       mktree "$w/.amorph/tree"; echo "sh $here/sh.sh" > "$w/.amorph/dev/sh"
       (cd "$lab/life/seasons/common" && tar cf - .) | (cd "$w" && tar xf -)   # sense/hunger: open wants in view
       [ "$arm" != S ] || (cd "$here/arm-s" && tar cf - .) | (cd "$w" && tar xf -)   # S: its tick and dream over the seed's
+      [ "$arm" != H ] || (cd "$here/arm-h" && tar cf - .) | (cd "$w" && tar xf -)   # H: the innate want/habit and a tick that tries it, once filled, before thought
       if [ -n "${BENCH_STANDIN:-}" ]; then echo "node $here/standin.mjs" > "$w/.amorph/dev/think"
       else echo "node $lab/neural-api.mjs" > "$w/.amorph/dev/think"; mkdir -p "$w.replies"; ln -s "$w.replies" "$w/.amorph/think"; fi
     fi
@@ -39,8 +40,8 @@ for id in $ids; do
   # fairness: L and V are given exactly what A's want holds, the task text and the check command
   tt=$out/$id.task; { cat "$tasks/$id/task.txt"; printf '\nThe check: %s\n' "$(cat "$tasks/$id/check")"; } > "$tt"
   case $arm in
-  A|S)
-    priced="$priced ($id 30000)"; node "$here/want.mjs" "$id" "$tasks/$id/check" "$tasks/$id/task.txt" > "$w/want/$id.am"
+  A|S|H)
+    priced="$priced ($id 30000)"; [ "$arm" != H ] || case "$priced" in *habit*) ;; *) priced="(habit 120000)$priced";; esac; node "$here/want.mjs" "$id" "$tasks/$id/check" "$tasks/$id/task.txt" > "$w/want/$id.am"
     printf "(u proc/price/want true '(%s))\n" "$priced" > "$w/proc/price/want.am"
     printf '{"energy": %s, "calls": 25, "hungry": 25, "opus": 0, "spend": %s}\n' "${BENCH_ENERGY:-1000000}" $((300000 * n)) > "$w/.amorph/limits.json"
     a0=$(wc -l < "$w/.amorph/arrivals.tsv" 2> /dev/null || echo 0); l0=$(wc -l < "$w/.amorph/ledger.tsv" 2> /dev/null || echo 0)
