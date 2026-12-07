@@ -1,0 +1,30 @@
+cat > route.txt <<'EOF'
+S26
+S18
+S22
+S16
+S19
+S07
+S17
+S05
+S21
+S08
+S14
+S04
+S15
+S24
+S02
+S12
+S01
+S25
+S09
+S13
+S20
+S03
+S06
+S27
+S11
+S23
+S10
+EOF
+python3 check.py

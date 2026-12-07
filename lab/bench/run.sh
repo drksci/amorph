@@ -20,15 +20,16 @@ base() { (cd "$tasks/$2/repo" && tar cf - .) | (cd "$1" && tar xf -); git -C "$1
 printf 'arm\tseed\tid\thidden\tpaid\tthoughts\tcost\tsh_cost\twall\tsleep\tbound\n' > "$out/results.tsv"
 fam=''; n=0; priced=''
 for id in $ids; do
-  case $id in F*) g=F;; B*) g=B;; *) g=$id;; esac   # a family (F converters, B blocksworld) shares one body and one tree
+  case $id in F*) g=F;; B*) g=B;; D*) g=D;; *) g=$id;; esac   # a family (F converters, B blocksworld) shares one body and one tree
   w=$out/$g; [ -d "$w" ] || { n=0; priced=''; mkdir -p "$w"; }
-  case $arm in A|S|H)
+  case $arm in A|S|H|R)
     if [ ! -d "$w/.amorph" ]; then
       mkdir -p "$w/.amorph/dev" && (cd "$lab/../body" && tar cf - --exclude .amorph .) | (cd "$w" && tar xf -)
       rm -f "$w"/want/*.am "$w"/lib/lean/*.am; echo "(u etc/claims true '())" > "$w/etc/claims.am"
       mktree "$w/.amorph/tree"; echo "sh $here/sh.sh" > "$w/.amorph/dev/sh"
       (cd "$lab/life/seasons/common" && tar cf - .) | (cd "$w" && tar xf -)   # sense/hunger: open wants in view
       [ "$arm" != S ] || (cd "$here/arm-s" && tar cf - .) | (cd "$w" && tar xf -)   # S: its tick and dream over the seed's
+      [ "$arm" != R ] || (cd "$here/arm-r" && tar cf - .) | (cd "$w" && tar xf -)   # R: an innate reflex, bind/again (try what worked before; keep it only if the check passes), before thought
       [ "$arm" != H ] || (cd "$here/arm-h" && tar cf - .) | (cd "$w" && tar xf -)   # H: the innate want/habit and a tick that tries it, once filled, before thought
       if [ -n "${BENCH_STANDIN:-}" ]; then echo "node $here/standin.mjs" > "$w/.amorph/dev/think"
       else echo "node $lab/neural-api.mjs" > "$w/.amorph/dev/think"; mkdir -p "$w.replies"; ln -s "$w.replies" "$w/.amorph/think"; fi
@@ -40,7 +41,7 @@ for id in $ids; do
   # fairness: L and V are given exactly what A's want holds, the task text and the check command
   tt=$out/$id.task; { cat "$tasks/$id/task.txt"; printf '\nThe check: %s\n' "$(cat "$tasks/$id/check")"; } > "$tt"
   case $arm in
-  A|S|H)
+  A|S|H|R)
     priced="$priced ($id 30000)"; [ "$arm" != H ] || case "$priced" in *habit*) ;; *) priced="(habit 120000)$priced";; esac; node "$here/want.mjs" "$id" "$tasks/$id/check" "$tasks/$id/task.txt" > "$w/want/$id.am"
     printf "(u proc/price/want true '(%s))\n" "$priced" > "$w/proc/price/want.am"
     hg=25; [ "$arm" != H ] || hg=5   # H: a habit that cannot be filled stops after 5 thoughts with nothing paid
