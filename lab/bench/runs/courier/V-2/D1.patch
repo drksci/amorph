@@ -1,0 +1,52 @@
+diff --git a/route.txt b/route.txt
+new file mode 100644
+index 0000000..d92b91a
+--- /dev/null
++++ b/route.txt
+@@ -0,0 +1,12 @@
++S08
++S05
++S03
++S09
++S02
++S12
++S11
++S04
++S07
++S01
++S06
++S10
+diff --git a/solve.py b/solve.py
+new file mode 100644
+index 0000000..01e4f5b
+--- /dev/null
++++ b/solve.py
+@@ -0,0 +1,28 @@
++import json,sys
++m=json.load(open('manifest.json'));S=m['stops'];n=len(S)
++hm=lambda t:int(t[:2])*60+int(t[3:])
++O=[hm(s['open']) for s in S];C=[hm(s['close']) for s in S]
++P=[(s['x'],s['y']) for s in S];cap=m['max_km']
++d=lambda a,b:abs(a[0]-b[0])+abs(a[1]-b[1])
++best=[None];seen=set()
++sys.setrecursionlimit(10000)
++def go(pos,t,km,mask,path):
++    if best[0]:return
++    if mask==(1<<n)-1:
++        if km+d(pos,(0,0))<=cap:best[0]=path[:]
++        return
++    if km+d(pos,(0,0))>cap:return
++    k=(pos,t,mask)
++    if k in seen:return
++    seen.add(k)
++    c=[]
++    for i in range(n):
++        if mask>>i&1:continue
++        dd=d(pos,P[i]);a=max(t+dd,O[i])
++        if a>C[i]:continue
++        c.append((C[i],dd,i,a,dd))
++    for _,_,i,a,dd in sorted(c):
++        path.append(S[i]['id']);go(P[i],a+5,km+dd,mask|1<<i,path);path.pop()
++go((0,0),480,0,0,[])
++if not best[0]:sys.exit('no feasible route')
++open('route.txt','w').write('\n'.join(best[0])+'\n')

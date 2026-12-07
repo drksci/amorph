@@ -324,7 +324,7 @@ The courier job has the same shape with a plainer setting: 12 to 63 stops with d
 | Claude Code | 1 | 20 / 20 | 67 turns | 0 | $0.626 | 521 s |
 | amorph, no reflex | 1 | 20 / 20 | 30 | 0 | $0.622 | 389 s |
 | **amorph + reflex** | 2 | **20 / 20** | **15** | **17** | **$0.218** | **346 s** |
-| Claude Code | 2 | running: 14 of 15 so far | | 0 | | |
+| Claude Code | 2 | 19 / 20 * | 97 turns | 0 | $0.664 | 1,875 s |
 
 <p align="center">
   <picture>
@@ -341,6 +341,8 @@ The courier job has the same shape with a plainer setting: 12 to 63 stops with d
   </picture>
 </p>
 <p align="center"><sub>Seed 2, a replication. The day-1 planner got too slow on day 7 and was relearned, and day 11 brought the new rule: the same learn, outgrow and adapt cycle as Rosa's.</sub></p>
+
+\* Day 15 of Claude Code's seed-2 run failed on an API safeguard error (a false positive, flagged as a request for the model's reasoning, after 2 turns and 4 s), not on a wrong route. Rerun alone, it passed in 3 turns for $0.025 (`lab/bench/runs/courier/V-2-D15-rerun/`). On seed 2 amorph was 3.0× cheaper and 5.4× faster than Claude Code.
 
 On seed 1 the lunch-break rule was readable in `check.py` from day 1, so day 1's planner already covered it. That run does not test adapting to a changed rule. On seed 2, and in Rosa's Flowers, the checker changes on day 11.
 
