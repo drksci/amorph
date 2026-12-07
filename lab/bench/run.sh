@@ -24,6 +24,7 @@ for id in $ids; do
       mkdir -p "$w/.amorph/dev" && (cd "$lab/../body" && tar cf - --exclude .amorph .) | (cd "$w" && tar xf -)
       rm -f "$w"/want/*.am "$w"/lib/lean/*.am; echo "(u etc/claims true '())" > "$w/etc/claims.am"
       mktree "$w/.amorph/tree"; echo "sh $here/sh.sh" > "$w/.amorph/dev/sh"
+      (cd "$lab/life/seasons/common" && tar cf - .) | (cd "$w" && tar xf -)   # sense/hunger: open wants in view
       if [ -n "${BENCH_STANDIN:-}" ]; then echo "node $here/standin.mjs" > "$w/.amorph/dev/think"
       else echo "node $lab/neural-api.mjs" > "$w/.amorph/dev/think"; mkdir -p "$w.replies"; ln -s "$w.replies" "$w/.amorph/think"; fi
     fi

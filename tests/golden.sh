@@ -376,7 +376,7 @@ blive() { rm -f "$tmp"/br/*; echo 0 > "$tmp/br/n"; i=0; for r in "$@"; do printf
   echo "{\"steps\":50000,\"deviceMs\":5000,\"calls\":$#,\"energy\":1000000}" > .amorph/limits.json
   HOME="${BHOME:-$tmp/fh}" PATH="${BPATH:-$PATH}" AMORPH_THINK="sh $tmp/bmodel.sh" ./amorph live 2>"$tmp/blive.err" || cat "$tmp/blive.err" >&2; }
 came() { tail -n "$1" .amorph/arrivals.tsv | head -1 | cut -f8; }
-is "body: the system prompt is code: twenty-four terms: the vocabulary (at, eval, swap, think, the language), four neutral utterances and four earlier thoughts (the instinct)" "$(./amorph run '(len (terms (text "etc/sys")))')" "24"
+is "body: the system prompt is code: twenty-six terms: the vocabulary (at, eval, swap, think, sh, the language), four neutral utterances and four earlier thoughts (the instinct)" "$(./amorph run '(len (terms (text "etc/sys")))')" "26"
 is "body: the seed is two units, tick and view, and the record var/log/main; a name means its impl, and its text is the whole unit" "$(ls *.am | tr '\n' ' '),$(ls var/log),$(./amorph run '(= (str view) view)'),$(./amorph run '(slice (text "tick") 0 7)')" "tick.am view.am ,main.am,true,(u tick"
 blive "(swap \"a\" false 'true 1)" "(swap \"a\" false 'true 2)" "(swap \"a\" (hash \"a\") 'true 3)"
 a1=$(./amorph run '(address "(u a true 1)\n")')
