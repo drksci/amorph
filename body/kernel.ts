@@ -169,6 +169,8 @@ function compile(x: Value, scope: string[] = []): Code {
   if (head === 'fn' && !(x.length === 3 && Array.isArray(a) && a.every(isSym))) fail('fn is (fn (names) body)');
   if (head === 'let' && !(x.length === 3 && Array.isArray(a) && a.length === 2 && isSym(a[0]))) fail('let is (let (name value) body)');
   if (head === 'if' && x.length !== 3 && x.length !== 4) fail('if is (if test then else)');
+  // body: (par e1 e2 ...) is a special form: its parts are compiled, not evaluated first, and run() starts them all at once
+  if (head === 'par') return ['par', ...x.slice(1).map(e => compile(e, scope))];
   if (head === 'fn') return ['fn', (x[1] as Sym[]).length, compile(x[2], [...scope, ...(x[1] as Sym[]).map(s => s.sym)])];
   if (head === 'let') return compile([[S('fn'), [(x[1] as Value[])[0]], x[2]], (x[1] as Value[])[1]], scope);
   if (head === 'if') return ['if', ...x.slice(1).map(e => compile(e, scope))];
@@ -188,7 +190,7 @@ async function check(c: Code, ctx: Ctx): Promise<void> {
     const f = found?.endsWith('.am') ? compile(read(implOf(await blob(found)))) : c[1];
     if (f[0] === 'fn' && f[1] !== c.length - 2) fail(`${c[1][0] === '@' ? c[1][1] : 'that fn'} takes ${f[1]}, was given ${c.length - 2}`);
   }
-  for (const part of c[0] === 'fn' ? [c[2]] : c[0] === 'if' || c[0] === 'ap' ? c.slice(1) : []) await check(part, ctx);
+  for (const part of c[0] === 'fn' ? [c[2]] : c[0] === 'if' || c[0] === 'ap' || c[0] === 'par' ? c.slice(1) : []) await check(part, ctx);
 }
 
 // ---- bytecode -> value ----
@@ -201,6 +203,12 @@ async function run(c: Code, env: Value[], ctx: Ctx): Promise<Value> {
     case '@': return name(c[1], ctx);
     case 'fn': return { n: c[1], body: c[2], env };
     case 'if': return (await run(c[1], env, ctx)) !== false ? run(c[2], env, ctx) : c[3] ? run(c[3], env, ctx) : false;
+    // body: par. The branches run concurrently, in order of result. What they share is safe because each touch is synchronous or idempotent:
+    // the step budget (one store; `--left` is atomic between awaits, so the branches draw from one count, and the count a run ends at is the same
+    // however they interleave), ctx.trace (keyed writes of the same tree's hashes), `live` and the memo (same key, same bytes), the ledger (enter() is
+    // synchronous; only the order of rows from uncached sh runs follows which finishes first, so par is for work whose order the ledger need not keep).
+    // A branch that fails rejects the whole par at once; the others run on and their results are dropped. Not safe, so not allowed: nothing found.
+    case 'par': { const b = budget.getStore(); nodes++; if (b && --b.left < 0) fail('evaluation limit reached'); return Promise.all(c.slice(1).map((x: Code) => run(x, env, ctx))); }
     default: {
       const b = budget.getStore();
       nodes++;
@@ -261,7 +269,7 @@ const prims: Record<string, Function> = {
   '+': fold((a, b) => a + b), '-': fold((a, b) => a - b), '*': fold((a, b) => a * b),
   '<': P((a: number, b: number) => a < b), '=': P((a: Value, b: Value) => show(a) === show(b)),
   // lists and strings: just enough to build the rest, which lives in the tree as terms
-  list: P((...a: Value[]) => a), cons: P((a: Value, l: Value[]) => [a, ...l]), head: P((l: Value[]) => l[0] ?? false),
+  list: P((...a: Value[]) => a), par: P((...a: Value[]) => a), cons: P((a: Value, l: Value[]) => [a, ...l]), head: P((l: Value[]) => l[0] ?? false),
   len: P((l: Value[] | string) => l.length), slice: P((s: string, a: number, b?: number) => s.slice(a, b)),
   str: P((...a: Value[]) => a.map(x => typeof x === 'string' ? x : show(x)).join('')),
   split: P((s: string, by: string) => s.split(by)),
