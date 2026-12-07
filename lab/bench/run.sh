@@ -3,7 +3,7 @@
 # L: a plain loop with one shell tool (loop.mjs). V: `claude -p` in a copy of the repo. Tasks are in tasks/<id>/ (repo/ is laid over the tree and
 # committed as the base; check; hidden/; ref.sh, the reference solution, which is never in the tree). F1..F8 share one tree and one body, in order.
 # usage: sh lab/bench/run.sh <A|S|L|V> <seed> [task ids]     default: S1 S2 S3 S4 F1 .. F8. Results: runs/<arm>-<seed>/results.tsv
-# S is A plus sleep (arm-s/: a tick that launches (think "sleep" model dream) on an empty field, and the dream unit; the kernel lets that one path run once per pay).
+# S is A plus sleep (arm-s/: a tick that launches (think "dream" model dream) in parallel, once for each want paid since the last dream, and the dream unit; the kernel lets that one path run once per pay).
 # No model is called unless BENCH_GO=1. BENCH_STANDIN=1 answers every model call with the reference solution (C0, $0). V without BENCH_GO=1 only prints its command.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd); lab=$(cd "$here/.." && pwd); tasks=$here/tasks
@@ -45,8 +45,8 @@ for id in $ids; do
     printf '{"energy": %s, "calls": 25, "hungry": 25, "opus": 0, "spend": %s}\n' "${BENCH_ENERGY:-1000000}" $((300000 * n)) > "$w/.amorph/limits.json"
     a0=$(wc -l < "$w/.amorph/arrivals.tsv" 2> /dev/null || echo 0); l0=$(wc -l < "$w/.amorph/ledger.tsv" 2> /dev/null || echo 0)
     (cd "$w" && BENCH_WANT=want/$id BENCH_REF=$tasks/$id/ref.sh timeout 600 ./amorph live) 2>> "$w/live.err" || echo "bench: $id ended with an error" >&2
-    th=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '($7 == "real" || $7 == "cached") && $2 != "sleep" {t++} END {print t + 0}')   # waking thoughts; sleeps and binders are counted apart
-    sl=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '$2 == "sleep" {t++} END {print t + 0}'); bd=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '$7 == "bound" {t++} END {print t + 0}')
+    th=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '($7 == "real" || $7 == "cached") && $2 != "dream" {t++} END {print t + 0}')   # waking thoughts; sleeps and binders are counted apart
+    sl=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '$2 == "dream" {t++} END {print t + 0}'); bd=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '$7 == "bound" {t++} END {print t + 0}')
     co=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '{c += $6} END {print c + 0}')
     sc=$(tail -n +$((l0 + 1)) "$w/.amorph/ledger.tsv" | awk -F'\t' '$1 == "sh" {c -= $2} END {print c + 0}')
     paid=no; sed 's/.*(paid (\([^)]*\))).*/\1/' "$w/proc/ledger.am" | tr ' ' '\n' | grep -qx "$id" && paid=yes;;

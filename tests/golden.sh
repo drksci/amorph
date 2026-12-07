@@ -469,10 +469,10 @@ printf "(u proc/price/want true '((shx 30000)))\n" > proc/price/want.am
 BPATH="${PATH#$tmp/nogit:}" blive "(swap \"want/shx\" (hash \"want/shx\") \"echo no > a.txt\")" "(swap \"want/shx\" (hash \"want/shx\") \"echo ok > a.txt\")"
 is "sh: a wrong fill bounces with the check's output and a right one lands and is paid" "$(came 2 | grep -c 'bounced (contract "want/shx" "exit 1.*a.txt says: no'),$(came 1),$(sed 's/.*(paid (\([^)]*\))).*/\1/' proc/ledger.am)" "1,(landed want/shx),shx"
 is "sh: the landed script moved the work tree forward once, the wrong one left no mark, and each run is a priced sh row of the ledger" "$(rgit -C .amorph/tree show HEAD:a.txt),$(rgit -C .amorph/tree rev-list --count HEAD),$(grep -c '^sh	-' .amorph/ledger.tsv | awk '{print ($1 >= 2) ? "rows" : "none"}')" "ok,2,rows"
-# sleep (lab/bench arm S): when the field is empty tick may launch the path "sleep" once since the last pay; the stand-in writes bind/conv in it, and the next two
-# family tasks are paid by that binder with no waking thought and pass their hidden checks (F1 by a thought: 1, 0 binders; F2, F3: 0 thoughts, 1 binder)
+# dream (lab/bench arm S): tick launches the path "dream" in parallel, once for each want paid since the last dream; the stand-in writes bind/conv in it while F2 is
+# thought out, and F3 is paid by that binder with no waking thought and passes its hidden check (F1: 1 thought; F2: 1 thought, 1 dream; F3: 0 thoughts, 1 dream, 1 binder)
 sl=$(PATH="${PATH#$tmp/nogit:}" BENCH_OUT="$tmp/sl" BENCH_STANDIN=1 timeout 120 sh "$lab/bench/run.sh" S 1 F1 F2 F3 2> /dev/null | awk -F'\t' '{printf "%s:%s:%s:%s:%s ", $3, $4, $6, $10, $11}')
-is "sleep: an empty field lets tick sleep once, a body that wrote a binder asleep pays the next family tasks with it and no thought" "$sl" "F1:PASS:1:1:0 F2:PASS:0:1:1 F3:PASS:0:1:1 "
+is "dream: in parallel with waking, a body that wrote a binder dreaming pays the next family task with it and no thought" "$sl" "F1:PASS:1:0:0 F2:PASS:1:1:1 F3:PASS:0:1:1 "
 cd "$tmp/w"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
 echo "golden"
