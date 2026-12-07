@@ -126,25 +126,25 @@ A task arrives as a want: a unit whose impl is a hole, `(_)`. Filling the hole w
 sequenceDiagram
   autonumber
   participant W as World
-  participant T as Body · tick
-  participant R as Reflex · bind/again
+  participant T as Body (tick)
+  participant R as Reflex (bind/again)
   participant K as Kernel
-  participant M as Model · dev/think
-  W->>K: want/N7 posted: (sh "python3 check.py" task) (_)
-  K->>T: a beat: the body as it stands
-  T->>R: an open hole: fly the reflex first
-  R->>K: trial: the latest paid impls against today's check, raced, in a throwaway copy
+  participant M as Model (dev/think)
+  W->>K: want/N7 posted, its impl a hole
+  K->>T: a beat, the body as it stands
+  T->>R: an open hole, fly the reflex first
+  R->>K: trial runs of the latest paid impls against today's check, raced, in a throwaway copy
   alt a remembered method passes
-    R->>K: (swap "want/N7" #was impl)
-    K->>K: compare-and-swap; the contract re-check is the kept trial, free
+    R->>K: swap want/N7 to that impl
+    K->>K: compare-and-swap, the contract re-check is the kept trial
     K-->>W: route valid, want paid, no model call
-  else none passes: learning, outgrown, or the rules changed
-    R-->>T: ()
-    T->>M: (think "main" "sonnet" view)
-    M->>K: (sh "cat check.py; head manifest.json") to look
+  else none passes (learning, outgrown, or the rules changed)
+    R-->>T: empty list, no answer
+    T->>M: think main sonnet view
+    M->>K: sh cat check.py, to look
     K-->>M: the value, shown on the next call
-    M->>K: (swap "want/N7" #was "python3 - <<'E' ... E")
-    K->>K: contract holds? it lands whole : it bounces, and why goes to var/log
+    M->>K: swap want/N7 to a new planner script
+    K->>K: lands whole if the contract holds, else bounces with the reason in var/log
     K-->>W: route valid, want paid, thought debited
   end
 ```
