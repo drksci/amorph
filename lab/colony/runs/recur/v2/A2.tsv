@@ -1,0 +1,30 @@
+round	seq	path	model	in	out	cost	cached	outcome	energy	paid
+1	1	bind/reuse/want/digitSum	bind/reuse	0	0	0	bound	(landed)	200000	0
+1	2	bind/reuse/want/fibAt	bind/reuse	0	0	0	bound	(landed)	200000	0
+1	3	bind/reuse/want/hcf	bind/reuse	0	0	0	bound	(landed)	200000	0
+1	4	bind/reuse/want/square	bind/reuse	0	0	0	bound	(landed)	200000	0
+1	5	bind/reuse/want/sumTo	bind/reuse	0	0	0	bound	(landed)	200000	0
+1	6	main	claude-sonnet-5-5	521	624	7282	real	(landed want/square want/sumTo want/hcf)	282717.75	3
+1	7	main	claude-sonnet-5-5	717	623	7664	real	(bounced (contract "want/digitSum" "4:12 Unknown constant `N	275053.54	3
+1	8	main	claude-sonnet-5-5	1104	1032	12528	real	(landed want/digitSum want/fibAt)	322525.33	5
+2	1	bind/reuse/want/digitSum_2	bind/reuse	0	0	0	bound	(landed want/digitSum_2)	352525.1	6
+2	2	bind/reuse/want/fibAt_2	bind/reuse	0	0	0	bound	(landed want/fibAt_2)	382524.88	7
+2	3	bind/reuse/want/hcf_2	bind/reuse	0	0	0	bound	(landed want/hcf_2)	412524.68	8
+2	4	bind/reuse/want/lcmOf_2	bind/reuse	0	0	0	bound	(landed)	412524.68	8
+2	5	bind/reuse/want/square_2	bind/reuse	0	0	0	bound	(landed want/square_2)	442524.48	9
+2	6	bind/reuse/want/sumTo_2	bind/reuse	0	0	0	bound	(landed want/sumTo_2)	472524.29	10
+2	7	main	claude-sonnet-5-5	1569	265	5788	real	(landed want/lcmOf_2)	526735.92	11
+3	1	bind/reuse/want/digitSum_3	bind/reuse	0	0	0	bound	(landed want/digitSum_3)	556735.61	12
+3	2	bind/reuse/want/fibAt_3	bind/reuse	0	0	0	bound	(landed want/fibAt_3)	586735.32	13
+3	3	bind/reuse/want/hcf_3	bind/reuse	0	0	0	bound	(landed want/hcf_3)	616735.03	14
+3	4	bind/reuse/want/square_3	bind/reuse	0	0	0	bound	(landed want/square_3)	646734.76	15
+3	5	bind/reuse/want/sumSquares_3	bind/reuse	0	0	0	bound	(landed)	646734.76	15
+3	6	bind/reuse/want/sumTo_3	bind/reuse	0	0	0	bound	(landed want/sumTo_3)	676734.49	16
+3	7	main	claude-sonnet-5-5	1755	268	6190	real	(landed want/sumSquares_3)	730543.95	17
+4	1	bind/reuse/want/countPrimes_4	bind/reuse	0	0	0	bound	(landed)	730543.95	17
+4	2	bind/reuse/want/digitSum_4	bind/reuse	0	0	0	bound	(landed want/digitSum_4)	760543.57	18
+4	3	bind/reuse/want/fibAt_4	bind/reuse	0	0	0	bound	(landed)	760543.57	18
+4	4	bind/reuse/want/hcf_4	bind/reuse	0	0	0	bound	(landed want/hcf_4)	790543.2	19
+4	5	bind/reuse/want/square_4	bind/reuse	0	0	0	bound	(landed want/square_4)	820542.83	20
+4	6	bind/reuse/want/sumTo_4	bind/reuse	0	0	0	bound	(landed want/sumTo_4)	850542.48	21
+4	7	main	claude-sonnet-5-5	2081	970	13862	real	(landed want/countPrimes_4 want/fibAt_4)	926679.78	23

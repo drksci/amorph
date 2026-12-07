@@ -1,0 +1,70 @@
+round	seq	path	model	in	out	cost	cached	outcome	energy	paid
+1	1	bind/reuse/want/digitSum	bind/reuse	0	0	0	bound	(landed)	200000	0
+1	2	bind/reuse/want/fibAt	bind/reuse	0	0	0	bound	(landed)	200000	0
+1	3	bind/reuse/want/hcf	bind/reuse	0	0	0	bound	(landed)	200000	0
+1	4	bind/reuse/want/square	bind/reuse	0	0	0	bound	(landed)	200000	0
+1	5	bind/reuse/want/sumTo	bind/reuse	0	0	0	bound	(landed)	200000	0
+1	6	main	claude-sonnet-5-5	996	135	3342	real	(bounced (error "no such node: want/twice"))	196657.99	0
+1	7	main	claude-sonnet-5-5	104	166	1868	real	(landed)	194789.99	0
+1	8	main	claude-sonnet-5-5	334	68	1348	real	(landed)	193441.99	0
+1	9	main	claude-sonnet-5-5	422	194	2784	real	(landed want/square)	220657.81	1
+1	10	main	claude-sonnet-5-5	588	97	2146	real	(landed)	218511.81	1
+1	11	main	claude-sonnet-5-5	694	200	3388	real	(landed want/sumTo)	245123.62	2
+1	12	main	claude-sonnet-5-5	834	95	2618	real	(landed)	242505.62	2
+1	13	main	claude-sonnet-5-5	711	379	5212	real	(landed)	237293.62	2
+1	14	main	claude-sonnet-5-5	844	556	7248	real	(landed want/digitSum)	260045.44	3
+1	15	main	claude-sonnet-5-5	917	223	4064	real	(landed)	255981.43	3
+1	16	main	claude-sonnet-5-5	917	552	7354	real	(landed want/fibAt)	278627.26	4
+1	17	main	claude-sonnet-5-5	977	112	3074	real	(landed)	275553.26	4
+1	18	main	claude-sonnet-5-5	980	240	4360	real	(landed want/hcf)	301193.1	5
+2	1	bind/reuse/want/digitSum_2	bind/reuse	0	0	0	bound	(landed want/digitSum_2)	331192.87	6
+2	2	bind/reuse/want/fibAt_2	bind/reuse	0	0	0	bound	(landed want/fibAt_2)	361192.66	7
+2	3	bind/reuse/want/hcf_2	bind/reuse	0	0	0	bound	(landed want/hcf_2)	391192.45	8
+2	4	bind/reuse/want/lcmOf_2	bind/reuse	0	0	0	bound	(landed)	391192.45	8
+2	5	bind/reuse/want/square_2	bind/reuse	0	0	0	bound	(landed want/square_2)	421192.25	9
+2	6	bind/reuse/want/sumTo_2	bind/reuse	0	0	0	bound	(landed want/sumTo_2)	451192.07	10
+2	7	main	claude-sonnet-5-5	937	285	4724	real	(landed)	446468.07	10
+2	8	main	claude-sonnet-5-5	1145	178	4070	real	(landed)	442398.06	10
+2	9	main	claude-sonnet-5-5	1175	201	4360	real	(landed want/lcmOf_2)	498037.83	11
+3	1	bind/reuse/want/digitSum_3	bind/reuse	0	0	0	bound	(landed want/digitSum_3)	528037.52	12
+3	2	bind/reuse/want/fibAt_3	bind/reuse	0	0	0	bound	(landed want/fibAt_3)	558037.23	13
+3	3	bind/reuse/want/hcf_3	bind/reuse	0	0	0	bound	(landed want/hcf_3)	588036.94	14
+3	4	bind/reuse/want/square_3	bind/reuse	0	0	0	bound	(landed want/square_3)	618036.67	15
+3	5	bind/reuse/want/sumSquares_3	bind/reuse	0	0	0	bound	(landed)	618036.67	15
+3	6	bind/reuse/want/sumTo_3	bind/reuse	0	0	0	bound	(landed want/sumTo_3)	648036.4	16
+3	7	main	claude-sonnet-5-5	1135	216	4430	real	(landed)	643606.4	16
+3	8	main	claude-sonnet-5-5	1162	187	4194	real	(landed)	639412.4	16
+3	9	main	claude-sonnet-5-5	1132	262	4884	real	(landed)	634528.4	16
+3	10	main	claude-sonnet-5-5	779	205	3608	real	(landed)	630920.4	16
+3	11	main	claude-sonnet-5-5	1329	212	4778	real	(landed)	626142.39	16
+3	12	main	claude-sonnet-5-5	1292	247	5054	real	(landed)	621088.39	16
+3	13	main	claude-sonnet-5-5	1304	258	5188	real	(landed)	615900.39	16
+3	14	main	claude-sonnet-5-5	1279	352	6078	real	(landed)	609822.39	16
+3	15	main	claude-sonnet-5-5	1334	344	6108	real	(landed)	603714.39	16
+3	16	main	claude-sonnet-5-5	711	377	5192	real	(landed)	598522.38	16
+3	17	main	claude-sonnet-5-5	616	185	3082	real	(landed)	595440.38	16
+3	18	main	claude-sonnet-5-5	1178	229	4646	real	(landed)	590794.38	16
+3	19	main	claude-sonnet-5-5	1123	243	4676	real	(landed)	586118.38	16
+3	20	main	claude-sonnet-5-5	1141	315	5432	real	(landed)	580686.38	16
+3	21	main	claude-sonnet-5-5	1149	225	4548	real	(landed)	576138.37	16
+4	1	bind/reuse/want/countPrimes_4	bind/reuse	0	0	0	bound	(landed)	576138.37	16
+4	2	bind/reuse/want/digitSum_4	bind/reuse	0	0	0	bound	(landed want/digitSum_4)	606137.98	17
+4	3	bind/reuse/want/fibAt_4	bind/reuse	0	0	0	bound	(landed)	606137.98	17
+4	4	bind/reuse/want/hcf_4	bind/reuse	0	0	0	bound	(landed want/hcf_4)	636137.6	18
+4	5	bind/reuse/want/square_4	bind/reuse	0	0	0	bound	(landed want/square_4)	666137.23	19
+4	6	bind/reuse/want/sumTo_4	bind/reuse	0	0	0	bound	(landed want/sumTo_4)	696136.86	20
+4	7	main	claude-sonnet-5-5	1248	343	5926	real	(landed)	690210.86	20
+4	8	main	claude-sonnet-5-5	603	284	4046	real	(landed)	686164.86	20
+4	9	main	claude-sonnet-5-5	677	515	6504	real	(landed)	679660.86	20
+4	10	main	claude-sonnet-5-5	1425	160	4450	real	(landed)	675210.85	20
+4	11	main	claude-sonnet-5-5	1480	574	8700	real	(landed want/countPrimes_4)	726510.44	21
+4	12	main	claude-sonnet-5-5	1585	284	6010	real	(landed)	720500.44	21
+4	13	main	claude-sonnet-5-5	1587	344	6614	real	(landed)	713886.44	21
+4	14	main	claude-sonnet-5-5	1530	244	5500	real	(landed)	708386.43	21
+4	15	main	claude-sonnet-5-5	682	282	4184	real	(landed)	704202.43	21
+4	16	main	claude-sonnet-5-5	731	294	4402	real	(landed)	699800.43	21
+4	17	main	claude-sonnet-5-5	1374	244	5188	real	(landed)	694612.43	21
+4	18	main	claude-sonnet-5-5	1485	245	5420	real	(landed)	689192.43	21
+4	19	main	claude-sonnet-5-5	1466	343	6362	real	(landed)	682830.42	21
+4	20	main	claude-sonnet-5-5	1487	256	5534	real	(landed)	677296.42	21
+4	21	main	claude-sonnet-5-5	1459	256	5478	real	(landed)	671818.42	21

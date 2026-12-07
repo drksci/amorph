@@ -1,0 +1,61 @@
+round	seq	path	model	in	out	cost	cached	outcome	energy	paid
+1	1	main	claude-sonnet-5-5	996	136	3352	real	(landed)	196648	0
+1	2	main	claude-sonnet-5-5	392	156	2344	real	(landed)	194304	0
+1	3	main	claude-sonnet-5-5	622	127	2514	real	(landed)	191789.99	0
+1	4	main	claude-sonnet-5-5	710	214	3560	real	(landed want/square)	218229.93	1
+1	5	main	claude-sonnet-5-5	876	139	3142	real	(landed)	215087.93	1
+1	6	main	claude-sonnet-5-5	982	210	4064	real	(landed want/sumTo)	241023.85	2
+1	7	main	claude-sonnet-5-5	834	137	3038	real	(landed)	237985.85	2
+1	8	main	claude-sonnet-5-5	711	355	4972	real	(landed)	233013.85	2
+1	9	main	claude-sonnet-5-5	844	332	5008	real	(bounced (contract "want/digitSum" "4:12 Unknown constant `N	228005.76	2
+1	10	main	claude-sonnet-5-5	868	710	8836	real	(landed want/digitSum)	249169.68	3
+1	11	main	claude-sonnet-5-5	1060	179	3910	real	(landed)	245259.68	3
+1	12	main	claude-sonnet-5-5	976	148	3432	real	(landed)	241827.67	3
+1	13	main	claude-sonnet-5-5	975	399	5940	real	(landed want/fibAt)	265887.59	4
+1	14	main	claude-sonnet-5-5	1014	159	3618	real	(landed)	262269.59	4
+1	15	main	claude-sonnet-5-5	1042	105	3134	real	(landed)	259135.59	4
+2	1	main	claude-sonnet-5-5	854	232	4028	real	(landed want/hcf)	285107.5	5
+2	2	main	claude-sonnet-5-5	938	119	3066	real	(landed)	282041.5	5
+2	3	main	claude-sonnet-5-5	1009	397	5988	real	(landed)	276053.5	5
+2	4	main	claude-sonnet-5-5	812	207	3694	real	(landed)	272359.5	5
+2	5	main	claude-sonnet-5-5	753	331	4816	real	(landed)	267543.49	5
+2	6	main	claude-sonnet-5-5	1101	236	4562	real	(landed)	262981.49	5
+2	7	main	claude-sonnet-5-5	1059	323	5348	real	(landed want/lcmOf_2)	317633.41	6
+2	8	main	claude-sonnet-5-5	1125	217	4420	real	(landed)	313213.41	6
+2	9	main	claude-sonnet-5-5	1129	320	5458	real	(landed)	307755.4	6
+2	10	main	claude-sonnet-5-5	1165	470	7030	real	(landed)	300725.4	6
+2	11	main	claude-sonnet-5-5	827	481	6464	real	(landed)	294261.4	6
+2	12	main	claude-sonnet-5-5	1149	361	5908	real	(landed want/digitSum_2)	318353.32	7
+2	13	main	claude-sonnet-5-5	1148	277	5066	real	(landed)	313287.31	7
+2	14	main	claude-sonnet-5-5	1155	284	5150	real	(landed)	308137.31	7
+2	15	main	claude-sonnet-5-5	1080	313	5290	real	(landed)	302847.31	7
+3	1	main	claude-sonnet-5-5	1080	285	5010	real	(landed want/sumTo_2)	327837.23	8
+3	2	main	claude-sonnet-5-5	816	192	3552	real	(landed)	324285.22	8
+3	3	main	claude-sonnet-5-5	1258	282	5336	real	(landed)	318949.22	8
+3	4	main	claude-sonnet-5-5	1251	188	4382	real	(landed)	314567.22	8
+3	5	main	claude-sonnet-5-5	1219	292	5358	real	(landed)	309209.22	8
+3	6	main	claude-sonnet-5-5	1299	330	5898	real	(bounced (error "at takes a name, a directory or an #address	303311.21	8
+3	7	main	claude-sonnet-5-5	1172	235	4694	real	(landed)	298617.21	8
+3	8	main	claude-sonnet-5-5	551	263	3732	real	(landed)	294885.21	8
+3	9	main	claude-sonnet-5-5	547	331	4404	real	(landed)	290481.21	8
+3	10	main	claude-sonnet-5-5	573	227	3416	real	(landed)	287065.21	8
+3	11	main	claude-sonnet-5-5	447	327	4164	real	(landed)	282901.2	8
+3	12	main	claude-sonnet-5-5	564	225	3378	real	(landed)	279523.2	8
+3	13	main	claude-sonnet-5-5	558	191	3026	real	(landed)	276497.2	8
+3	14	main	claude-sonnet-5-5	1195	252	4910	real	(landed)	271587.2	8
+3	15	main	claude-sonnet-5-5	1148	167	3966	real	(landed)	267621.2	8
+4	1	main	claude-sonnet-5-5	1162	356	5884	real	(bounced (error "no node at #2738487a8ca1c5680c7fc405cb66aa6	261737.19	8
+4	2	main	claude-sonnet-5-5	1081	328	5442	real	(landed)	256295.19	8
+4	3	main	claude-sonnet-5-5	1087	200	4174	real	(landed)	252121.19	8
+4	4	main	claude-sonnet-5-5	468	405	4986	real	(landed)	247135.19	8
+4	5	main	claude-sonnet-5-5	464	395	4878	real	(landed)	242257.19	8
+4	6	main	claude-sonnet-5-5	490	239	3370	real	(landed)	238887.18	8
+4	7	main	claude-sonnet-5-5	1301	143	4032	real	(landed)	234855.18	8
+4	8	main	claude-sonnet-5-5	1305	220	4810	real	(landed)	230045.18	8
+4	9	main	claude-sonnet-5-5	1312	262	5244	real	(landed)	224801.18	8
+4	10	main	claude-sonnet-5-5	1338	390	6576	real	(landed)	218225.18	8
+4	11	main	claude-sonnet-5-5	1293	153	4116	real	(landed)	214109.17	8
+4	12	main	claude-sonnet-5-5	442	302	3904	real	(landed)	210205.17	8
+4	13	main	claude-sonnet-5-5	435	292	3790	real	(landed)	206415.17	8
+4	14	main	claude-sonnet-5-5	416	226	3092	real	(landed)	203323.17	8
+4	15	main	claude-sonnet-5-5	387	193	2704	real	(landed)	200619.17	8

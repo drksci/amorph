@@ -1,0 +1,6 @@
+round	seq	path	model	in	out	cost	cached	outcome	energy	paid
+1	1	main	claude-sonnet-5-5	521	896	10002	real	(bounced (contract "want/digitSum" "4:12 Unknown constant `N	189997.86	0
+1	2	main	claude-sonnet-5-5	1230	1597	18430	real	(landed want/square want/sumTo want/hcf want/digitSum want/f	321567.73	5
+2	1	main	claude-sonnet-5-5	2349	737	12068	real	(landed want/digitSum_2 want/fibAt_2 want/hcf_2 want/lcmOf_2	519499.51	11
+3	1	main	claude-sonnet-5-5	3449	752	14418	real	(landed want/digitSum_3 want/fibAt_3 want/hcf_3 want/square_	715081.2	17
+4	1	main	claude-sonnet-5-5	4587	1330	22474	real	(landed want/countPrimes_4 want/digitSum_4 want/fibAt_4 want	902606.81	23
