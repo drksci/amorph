@@ -286,3 +286,18 @@ Asymmetries that stay, because they are the architecture under test:
 - A's log carries over within a family automatically; L and V may keep NOTES.md.
 - A's kernel runs the check on every landing (priced as `sh`, not tokens); L and V run tests as turns.
 - V's system prompt is Claude Code's own.
+
+**Observation C3** (fair harness, Sonnet, medium effort, seeds 3-5; `lab/bench/results/*-[345].tsv`).
+
+| arm | hidden pass | total $ |
+|---|---|---|
+| A (amorph) | 11, 12, 11 | 0.099-0.125 |
+| V (`claude -p`) | 11, 11, 11 | 0.204-0.221 |
+| L (plain loop) | 10, 11, 9 | 0.301-0.415 |
+
+On F3-F8: A $0.045-0.057, V $0.106-0.122, L $0.181-0.254.
+
+- V ran on the session's own Claude login rather than the API key, because a path in the run script was wrong; its cost is Claude Code's own figure.
+- L was rerun after a protocol fix: on Sonnet it answered in tool-call tags, which are now transformed into the fenced block.
+
+**Conclusion.** Replicated: at equal or better success, amorph costs about half of vanilla Claude Code and a third of a plain loop, and its family curve falls.

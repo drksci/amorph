@@ -1,0 +1,4 @@
+Blocks world with 12 blocks. Stacks are listed bottom to top.
+Initial: [K D] [J I E] [B C] [H A] [F G] [L]
+Goal: [A I F D] [K J E] [G L C B] [H]
+(also in instance.json). Write a plan to plan.txt, one move per line, "move X Y" where Y is a block or "table". Only a clear block (nothing on it) may move, and only onto a clear block or the table. The plan must end exactly in the goal stacks.

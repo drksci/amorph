@@ -1,0 +1,13 @@
+arm	seed	id	hidden	paid	thoughts	cost	sh_cost	wall
+A	5	S1	PASS	yes	2	9280	8.1	11
+A	5	S2	PASS	yes	2	7354	6	11
+A	5	S3	FAIL	yes	3	9272	5.55	16
+A	5	S4	PASS	yes	3	12008	3.9	16
+A	5	F1	PASS	yes	4	18212	6.45	22
+A	5	F2	PASS	yes	1	8002	3.35	7
+A	5	F3	PASS	yes	1	8588	3.65	7
+A	5	F4	PASS	yes	1	7650	4.15	5
+A	5	F5	PASS	yes	1	4218	5.45	3
+A	5	F6	PASS	yes	3	16958	9.4	10
+A	5	F7	PASS	yes	2	12652	3.6	9
+A	5	F8	PASS	yes	1	5950	4.6	4
