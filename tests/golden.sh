@@ -456,7 +456,21 @@ log=$tmp/co2/grown/var/log/main.am
 is "stand-in pilot: (at \"\") lists the nodes, and amorph and kernel.ts are not among them" "$(sed -n 1p "$log" | grep -c '("tick" #'),$(sed -n 1p "$log" | grep -c 'amorph\|kernel.ts')" "1,0"
 is "a repeated perception is recorded as its address, and (at #address) returns the term itself" "$(sed -n 3p "$log" | grep -c '(value #[0-9a-f]\{40\})'),$(sed -n 4p "$log" | grep -c '(value ((((\"want/adjacent\" #')" "1,1"
 is "a swap that fills a want hole with a right Lean body is paid, once" "$(sed -n 's/.*(paid (\([^)]*\))).*/\1/p' "$tmp/co2/grown/proc/ledger.am"),$(grep -c '^pay' "$tmp/co2/grown/.amorph/ledger.tsv")" "moveBy,1"
+# tools (doc/tools.md): a want whose contract is (sh check text) is filled with a shell script that the check is run after, in a throwaway copy of the work tree;
+# a right one lands, is paid and moves the work tree forward, a wrong one bounces with the check's output, and a run of the sh prim is a priced ledger row
+rgit() { PATH="${PATH#$tmp/nogit:}" git "$@"; }  # the real git: the stub above stands guard over the rest
+copy "$here/body" "$tmp/bs" && cd "$tmp/bs" && mkdir -p .amorph/tree .amorph/dev && rm -f want/*.am
+rgit -C .amorph/tree init -q && echo none > .amorph/tree/a.txt && rgit -C .amorph/tree add -A && rgit -C .amorph/tree -c user.name=t -c user.email=t@t commit -q -m base
+echo "sh $lab/bench/sh.sh" > .amorph/dev/sh
+cat > want/shx.am <<'T'
+(u want/shx (sh "test \"$(cat a.txt)\" = ok || { echo a.txt says: $(cat a.txt); exit 1; }" "Make a.txt say ok.") (_))
+T
+printf "(u proc/price/want true '((shx 30000)))\n" > proc/price/want.am
+BPATH="${PATH#$tmp/nogit:}" blive "(swap \"want/shx\" (hash \"want/shx\") \"echo no > a.txt\")" "(swap \"want/shx\" (hash \"want/shx\") \"echo ok > a.txt\")"
+is "sh: a wrong fill bounces with the check's output and a right one lands and is paid" "$(came 2 | grep -c 'bounced (contract "want/shx" "exit 1.*a.txt says: no'),$(came 1),$(sed 's/.*(paid (\([^)]*\))).*/\1/' proc/ledger.am)" "1,(landed want/shx),shx"
+is "sh: the landed script moved the work tree forward once, the wrong one left no mark, and each run is a priced sh row of the ledger" "$(rgit -C .amorph/tree show HEAD:a.txt),$(rgit -C .amorph/tree rev-list --count HEAD),$(grep -c '^sh	-' .amorph/ledger.tsv | awk '{print ($1 >= 2) ? "rows" : "none"}')" "ok,2,rows"
 cd "$tmp/w"
 [ -f "$tmp/git-called" ] && die "something called git" || ok "nothing called git"
 echo "golden"
+
 fi

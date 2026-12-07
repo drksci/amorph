@@ -1,0 +1,1 @@
+Add the converter "oz2g" (ounces to grams) to the convert registry, like the existing ones. Results are rounded to 4 decimal places. Multiply by 28.3495. Cases: convert("oz2g", 1) == 28.3495, convert("oz2g", 2) == 56.699.

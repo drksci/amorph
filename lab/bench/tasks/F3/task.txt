@@ -1,0 +1,1 @@
+Add the converter "l2gal" (litres to US gallons) to the convert registry, like the existing ones. Results are rounded to 4 decimal places. Multiply by 0.264172. Cases: convert("l2gal", 10) == 2.6417, convert("l2gal", 1) == 0.2642.

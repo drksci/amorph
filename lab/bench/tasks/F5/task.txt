@@ -1,0 +1,1 @@
+Add the converter "cm2in" (centimetres to inches) to the convert registry, like the existing ones. Results are rounded to 4 decimal places. Cases: convert("cm2in", 100) == 39.3701, convert("cm2in", 2.54) == 1.0.

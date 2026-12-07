@@ -1,0 +1,1 @@
+Add the converter "kg2lb" (kilograms to pounds) to the convert registry, like the existing ones. Results are rounded to 4 decimal places. Cases: convert("kg2lb", 1) == 2.2046, convert("kg2lb", 10) == 22.0462.

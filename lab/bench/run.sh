@@ -1,0 +1,57 @@
+#!/bin/sh
+# bench (doc/tools.md): the same tasks under three arms. A: amorph, the want posted as a (sh check text) contract, filled through `./amorph live`.
+# L: a plain loop with one shell tool (loop.mjs). V: `claude -p` in a copy of the repo. Tasks are in tasks/<id>/ (repo/ is laid over the tree and
+# committed as the base; check; hidden/; ref.sh, the reference solution, which is never in the tree). F1..F8 share one tree and one body, in order.
+# usage: sh lab/bench/run.sh <A|L|V> <seed> [task ids]     default: S1 S2 S3 S4 F1 .. F8. Results: runs/<arm>-<seed>/results.tsv
+# No model is called unless BENCH_GO=1. BENCH_STANDIN=1 answers every model call with the reference solution (C0, $0). V without BENCH_GO=1 only prints its command.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd); lab=$(cd "$here/.." && pwd); tasks=$here/tasks
+arm=${1:?usage: sh lab/bench/run.sh <A|L|V> <seed> [ids]}; seed=${2:?seed}; shift 2
+ids=${*:-S1 S2 S3 S4 F1 F2 F3 F4 F5 F6 F7 F8}
+[ -n "${BENCH_STANDIN:-}" ] || [ "${BENCH_GO:-}" = 1 ] || [ "$arm" = V ] || { echo "bench: refused without BENCH_GO=1 or BENCH_STANDIN=1" >&2; exit 1; }
+out=${BENCH_OUT:-$here/runs}/$arm-$seed; [ ! -e "$out" ] || { echo "bench: $out exists" >&2; exit 1; }
+mkdir -p "$out"; out=$(cd "$out" && pwd); export PATH="$PATH"
+model=${BENCH_MODEL:-claude-sonnet-5-5}
+mktree() { mkdir -p "$1"; git -C "$1" init -q; git -C "$1" config user.name bench; git -C "$1" config user.email bench@localhost; git -C "$1" commit -q --allow-empty -m init; }
+base() { (cd "$tasks/$2/repo" && tar cf - .) | (cd "$1" && tar xf -); git -C "$1" add -A; git -C "$1" commit -q --allow-empty -m "base $2"; git -C "$1" tag -f base > /dev/null; }
+printf 'arm\tseed\tid\thidden\tpaid\tthoughts\tcost\tsh_cost\twall\n' > "$out/results.tsv"
+fam=''; n=0; priced=''
+for id in $ids; do
+  case $id in F*) g=F;; *) g=$id;; esac
+  w=$out/$g; [ -d "$w" ] || { n=0; priced=''; mkdir -p "$w"; }
+  case $arm in A)
+    if [ ! -d "$w/.amorph" ]; then
+      mkdir -p "$w/.amorph/dev" && (cd "$lab/../body" && tar cf - --exclude .amorph .) | (cd "$w" && tar xf -)
+      rm -f "$w"/want/*.am "$w"/lib/lean/*.am; echo "(u etc/claims true '())" > "$w/etc/claims.am"
+      mktree "$w/.amorph/tree"; echo "sh $here/sh.sh" > "$w/.amorph/dev/sh"
+      if [ -n "${BENCH_STANDIN:-}" ]; then echo "node $here/standin.mjs" > "$w/.amorph/dev/think"
+      else echo "node $lab/neural-api.mjs" > "$w/.amorph/dev/think"; mkdir -p "$w.replies"; ln -s "$w.replies" "$w/.amorph/think"; fi
+    fi
+    tree=$w/.amorph/tree;;
+  *) [ -d "$w/tree" ] || mktree "$w/tree"; tree=$w/tree;;
+  esac
+  base "$tree" "$id"; n=$((n + 1)); t0=$(date +%s)
+  case $arm in
+  A)
+    priced="$priced ($id 30000)"; node "$here/want.mjs" "$id" "$tasks/$id/check" "$tasks/$id/task.txt" > "$w/want/$id.am"
+    printf "(u proc/price/want true '(%s))\n" "$priced" > "$w/proc/price/want.am"
+    printf '{"energy": %s, "calls": 25, "hungry": 25, "opus": 0, "spend": %s}\n' "${BENCH_ENERGY:-1000000}" $((300000 * n)) > "$w/.amorph/limits.json"
+    a0=$(wc -l < "$w/.amorph/arrivals.tsv" 2> /dev/null || echo 0); l0=$(wc -l < "$w/.amorph/ledger.tsv" 2> /dev/null || echo 0)
+    (cd "$w" && BENCH_WANT=want/$id BENCH_REF=$tasks/$id/ref.sh timeout 600 ./amorph live) 2>> "$w/live.err" || echo "bench: $id ended with an error" >&2
+    th=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '$7 == "real" || $7 == "cached" {t++} END {print t + 0}')
+    co=$(tail -n +$((a0 + 1)) "$w/.amorph/arrivals.tsv" | awk -F'\t' '{c += $6} END {print c + 0}')
+    sc=$(tail -n +$((l0 + 1)) "$w/.amorph/ledger.tsv" | awk -F'\t' '$1 == "sh" {c -= $2} END {print c + 0}')
+    paid=no; sed 's/.*(paid (\([^)]*\))).*/\1/' "$w/proc/ledger.am" | tr ' ' '\n' | grep -qx "$id" && paid=yes;;
+  L)
+    r=$(BENCH_REF=$tasks/$id/ref.sh BENCH_MODEL_CMD=${BENCH_STANDIN:+"node $here/standin-loop.mjs"} node "$here/loop.mjs" "$tree" "$tasks/$id/task.txt" | tail -1)
+    th=$(echo "$r" | cut -f1); co=$(echo "$r" | cut -f4); sc=0; paid=-;;
+  V)
+    cmd="cd $w/tree && claude -p \"\$(cat $tasks/$id/task.txt)\" --model $model --output-format json --tools Bash,Read,Edit,Write,Grep,Glob --allowedTools Bash,Read,Edit,Write,Grep,Glob --max-budget-usd 0.30 --append-system-prompt 'You may keep notes for later tasks in NOTES.md.'"
+    if [ "${BENCH_GO:-}" = 1 ]; then (eval "$cmd") > "$out/$id.json" 2>> "$out/$id.err" || :
+      r=$(node -e 'const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log([j.num_turns,Math.round(j.total_cost_usd*1e6)].join("\t"))' "$out/$id.json" 2> /dev/null || printf '?\t?'); th=$(echo "$r" | cut -f1); co=$(echo "$r" | cut -f2)
+    else echo "dry: $cmd"; th=-; co=-; fi
+    sc=0; paid=-;;
+  esac
+  if [ "$arm" = V ] && [ "${BENCH_GO:-}" != 1 ]; then h=-; else h=$(sh "$here/score.sh" "$tree" "$id" 2> /dev/null || :); fi
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$arm" "$seed" "$id" "${h:-FAIL}" "$paid" "$th" "$co" "$sc" $(($(date +%s) - t0)) | tee -a "$out/results.tsv"
+done

@@ -1,0 +1,1 @@
+Add the converter "kph2mps" (kilometres per hour to metres per second) to the convert registry, like the existing ones. Results are rounded to 4 decimal places. Cases: convert("kph2mps", 36) == 10.0, convert("kph2mps", 18) == 5.0.

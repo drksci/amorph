@@ -1,0 +1,1 @@
+Add the converter "km2mi" (kilometres to miles) to the convert registry, like the existing ones. Results are rounded to 4 decimal places. Cases: convert("km2mi", 10) == 6.2137, convert("km2mi", 0) == 0.0.

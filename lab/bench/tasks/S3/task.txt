@@ -1,0 +1,1 @@
+Pages hold 50 items, and the page size belongs in shop/config.py. Set PAGE_SIZE there to 50 and make paginate in shop/paging.py use it.

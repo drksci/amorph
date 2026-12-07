@@ -1,0 +1,1 @@
+Add a function slugify(s) to a new file textkit/slug.py: it lower-cases s, turns each run of characters that are not letters or digits into one dash, and has no dash at either end. tests/test_slug.py has examples.

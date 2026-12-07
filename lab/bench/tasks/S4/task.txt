@@ -1,0 +1,1 @@
+The tax rate rule is written out three times in shop/orders.py. Move it into one function rate(kind) in that file and use it from the three functions. Behaviour must not change, and the tests must stay green.

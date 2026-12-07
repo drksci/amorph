@@ -4,7 +4,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -56,7 +56,7 @@ const root = import.meta.dirname, local = join(root, '.amorph');
 // Limits are defaults, overridden key by key by .amorph/limits.json. That file is outside the
 // world, so no term can change it.
 const limits = {
-  steps: 50000, deviceMs: 120000, neuralCalls: 8, toolCalls: 32, neuralPerDay: 100, replyBytes: 1000000,
+  steps: 50000, deviceMs: 120000, neuralCalls: 8, neuralPerDay: 100, replyBytes: 1000000,
   // body: the endowment, in micro-dollars, and when the live loop stops: think calls, calls with nothing paid, Opus calls, micro-dollars spent on calls
   energy: 15000, calls: 100, hungry: 15, opus: 4, spend: 50000, back: 1000, cut: 20000,
   ...JSON.parse(await readFile(join(local, 'limits.json'), 'utf8').catch(() => '{}')),
@@ -291,6 +291,8 @@ const prims: Record<string, Function> = {
     return codec ? (await codec.decode(text, ctx.stack)).value : fail('no codec for ' + ext);
   },
   prims: () => Object.keys(prims).sort(),
+  // body: (sh "command") runs in a throwaway copy of the work tree and is (code output); what it writes goes with the copy (doc/tools.md)
+  sh: async (ctx: Ctx, cmd: string) => { ctx.trace[''] = now(''); const r = await shRun(typeof cmd === 'string' ? cmd : fail('sh takes a command string')); return [r.code, r.out]; },
   // the world
   // body: names, text and hash speak of units by name (name.am), and an address is a #literal. There is no put.
   names: (ctx: Ctx, under = '') => { ctx.trace[''] = now(''); return Object.keys(world).sort().map(p => p.replace(/\.am$/, '')).filter(n => n.startsWith(under)); },
@@ -333,10 +335,9 @@ const prims: Record<string, Function> = {
 // dev/neural is connected by a file in .amorph, which is not part of the world, so nothing
 // in the world can read what it is that answers. Its replies are cached under the
 // address of what was put, for good: the same prompt is never sent twice.
-// Any other device is a tool: a program whose source is kept at tool/<name>.<ext> and which
-// runs outside, with what was put on stdin.
+// Any other device is a program wired in .amorph/dev/<name>, which runs outside with what was put on stdin.
 const isPut = (x: Value): x is Value[] => Array.isArray(x) && x.length === 3 && isSym(x[0]) && x[0].sym === 'put';
-const calls = { neural: 0, tool: 0 };
+const calls = { neural: 0 };
 // dev/lean sends a Lean command to one long-running `lake exe repl`, started when first needed in
 // lean/ (or $AMORPH_LEAN_DIR). Every command runs in the same base environment, which has
 // `import Amorph` and a heartbeat cap, so commands do not leak into each other. Words that would
@@ -395,11 +396,35 @@ async function lean(sent: string | Bytes) {
   await keep('lean', key, reply);
   return reply;
 }
+// body: dev/sh. The work tree is .amorph/tree, a git repo (tag base is the base commit) the world's author sets up; it is the base plus the impls of
+// the filled sh contracts, applied as paid. .amorph/dev/sh is the sandbox: it gets the script on stdin and the directory of a copy in $AMORPH_TREE.
+// A reply is kept under (tree commit, script); a run is priced by proc/price/sh per second and counts toward hunger, not calls.
+async function shRun(script: string, apply = false): Promise<{ code: number; out: string }> {
+  const tree = join(local, 'tree'), wired = process.env['AMORPH_SH'] || ((await kept('dev', 'sh')) ?? '').trim();
+  if (!wired) fail('dev/sh is not connected. Put the command that runs it in .amorph/dev/sh');
+  const commit = (await exec('git', ['-C', tree, 'rev-parse', 'HEAD']).catch(() => fail('dev/sh: no work tree at .amorph/tree'))).trim(), key = blobHash(commit + '\n' + script);
+  const cached = apply ? null : await kept('sh', key);
+  if (cached) return JSON.parse(cached);
+  const copy = await mkdtemp(join(tmpdir(), 'amorph-sh-')), t0 = Date.now();
+  try {
+    await exec('cp', ['-a', tree + '/.', copy]);
+    const raw = await exec('sh', ['-c', `(${wired}) 2>&1; c=$?; printf '\n#exit %s' $c`], script, { AMORPH_TREE: copy }, undefined, limits.deviceMs).catch((e: Error) => `${e.message}\n#exit 124`);
+    const at = raw.lastIndexOf('\n#exit '), out = raw.slice(0, at).slice(-4000), r = { code: Number(raw.slice(at + 7)), out };
+    if (apply) {
+      if (r.code) return r;
+      await exec('git', ['-C', copy, 'add', '-A']); await exec('git', ['-C', copy, '-c', 'user.name=amorph', '-c', 'user.email=amorph@localhost', 'commit', '-q', '--allow-empty', '-m', 'paid']);
+      await rm(tree, { recursive: true, force: true }); await rename(copy, tree);
+      return r;
+    }
+    await keep('sh', key, JSON.stringify(r));
+    await record('sh', -(Date.now() - t0) / 1000 * (await priceOf('sh'))[2], script.split('\n')[0].slice(0, 60));
+    return r;
+  } finally { await rm(copy, { recursive: true, force: true }); }
+}
 async function device(name: string, sent: string | Bytes) {
   if (name === 'lean') return lean(sent);
   const wired = process.env['AMORPH_' + name.toUpperCase()] || ((await kept('dev', name)) ?? '').trim();
-  const tool = name === 'neural' ? undefined : Object.keys(world).find(p => p === 'tool/' + name || p.startsWith(`tool/${name}.`));
-  if (!wired && !tool) fail(`dev/${name} is not connected. Put the command that answers it in .amorph/dev/${name}`);
+  if (!wired) fail(`dev/${name} is not connected. Put the command that answers it in .amorph/dev/${name}`);
   // dev/<name>.schema, if there is one, is handed over beside what was put, as the file $AMORPH_SCHEMA.
   const shape = world[`dev/${name}.schema`], shapeFile = join(tmpdir(), `amorph-${process.pid}-schema.json`);
   if (shape) await writeFile(shapeFile, content[shape.hash]);
@@ -412,14 +437,8 @@ async function device(name: string, sent: string | Bytes) {
     const recent = (await readFile(ledger, 'utf8').catch(() => '')).split('\n').filter(l => Number(l.split(' ')[0]) > Date.now() - 864e5);
     if (recent.length >= limits.neuralPerDay) fail('dev/neural: daily call limit reached. See .amorph/limits.json');
   }
-  if (++calls[neural ? 'neural' : 'tool'] > limits[neural ? 'neuralCalls' : 'toolCalls']) fail(`dev/${name}: call limit for this run reached`);
-  let reply: string;
-  if (wired) reply = await exec('sh', ['-c', wired], sent, shape ? { AMORPH_SCHEMA: shapeFile } : {}, undefined, limits.deviceMs).finally(() => rm(shapeFile, { force: true }));
-  else {
-    const file = join(tmpdir(), `amorph-${process.pid}-${tool!.replace(/\//g, '-')}`);
-    await writeFile(file, await blob(tool!));
-    reply = await exec(/\.(ts|js|mjs)$/.test(tool!) ? 'node' : 'sh', [file], sent, {}, undefined, limits.deviceMs).finally(() => rm(file, { force: true }));
-  }
+  if (neural && ++calls.neural > limits.neuralCalls) fail(`dev/${name}: call limit for this run reached`);
+  let reply = await exec('sh', ['-c', wired], sent, shape ? { AMORPH_SCHEMA: shapeFile } : {}, undefined, limits.deviceMs).finally(() => rm(shapeFile, { force: true }));
   if (neural) {
     await mkdir(local, { recursive: true });
     await appendFile(ledger, `${Date.now()} ${typeof sent === 'string' ? Buffer.byteLength(sent) : 0} ${Buffer.byteLength(reply)}\n`);
@@ -553,10 +572,10 @@ const leanSrc = (x: Value): string | null => typeof x === 'string' ? x : Array.i
 const base = (n: string) => n.slice(n.lastIndexOf('/') + 1);
 // want: a unit under want/ whose impl is a hole until paid; its price is in proc/price/want
 const wants = async () => {
-  const prices = await termOf('proc/price/want.am'), out: { name: string; price: number; contract: Value; filled: boolean }[] = [];
+  const prices = await termOf('proc/price/want.am'), out: { name: string; price: number; contract: Value; filled: boolean; path: string }[] = [];
   for (const p of Object.keys(world).sort()) if (p.startsWith('want/') && p.endsWith('.am')) {
     const u = unitOf(await blob(p)), name = base(p.slice(0, -3));
-    if (u) out.push({ name, price: prices.find(e => show(e[0]) === name)?.[1] ?? fail('no price for ' + name), contract: u.contract, filled: !isHole(u.impl) });
+    if (u) out.push({ name, price: prices.find(e => show(e[0]) === name)?.[1] ?? fail('no price for ' + name), contract: u.contract, filled: !isHole(u.impl), path: p });
   }
   return out;
 };
@@ -572,7 +591,7 @@ const book = { energy: 0, spent: 0, clock: 0, calls: 0, opus: 0, hungry: 0, paid
 const ledgerFile = join(local, 'ledger.tsv');
 const enter = (kind: string, n: number, what: string, path = '') => {
   book.energy += n; book.clock += +(kind === 'land'); if (path && n) book.net[path] = (book.net[path] ?? 0) + n;
-  if (kind === 'bind') book.hungry++;  // an arrival from a body binder: hunger counts it, calls do not
+  if (kind === 'bind' || kind === 'sh') book.hungry++;  // an arrival from a body binder, or an sh run: hunger counts it, calls do not
   if (kind === 'think') { book.spent -= n; book.calls++; book.hungry++; book.opus += +/opus/.test(what); }
   if (kind === 'pay') { book.paid.push(what); book.hungry = 0; }
   if (kind === 'touch') book.touched[what] = book.calls;  // the tick of a touch is the count of calls
@@ -583,6 +602,13 @@ const mirrored = async () => reset({ ...world, 'proc/ledger.am': { mode: '100644
   `(u proc/ledger true '((energy ${Math.round(book.energy * 100) / 100}) (spent ${Math.round(book.spent * 100) / 100}) (clock ${book.clock}) (calls ${book.calls}) (paid (${book.paid.join(' ')})) (touched (${Object.keys(book.touched).filter(n => world[n + '.am']).sort().map(n => `(${n} ${book.touched[n]})`).join(' ')})) (net (${Object.keys(book.net).sort().map(p => `(${p} ${Math.round(book.net[p] * 100) / 100})`).join(' ')}))))\n`) } });
 // Rule 2: every contract standing in the tree verifies, or the first that does not, as (contract name why). A contract is a term
 // that must be true, or (lean "name : type" case ...), checked by Lean. A want whose impl is still a hole stands under nothing.
+// (sh "check" "text"): the impl is a shell script; the contract holds when the script and then the check, run in the work tree, exit 0
+const isSh = (c: Value): c is any[] => Array.isArray(c) && isSym(c[0]) && c[0].sym === 'sh' && typeof c[1] === 'string';
+const shHolds = async (u: { name: string; contract: Value; impl: Value }): Promise<string | null> => {
+  if (typeof u.impl !== 'string') return 'an sh impl is a shell script, a string';
+  const r = await shRun(u.impl + '\n' + (u.contract as any[])[1]);
+  return r.code ? `exit ${r.code}\n${r.out}` : null;
+};
 const isLean = (c: Value): c is any[] => Array.isArray(c) && isSym(c[0]) && c[0].sym === 'lean';
 // all: every unit; otherwise the body's own, which is what the run counts
 async function units(all = false) {
@@ -600,6 +626,10 @@ async function standing(only?: string): Promise<Value | null> {
   for (const u of us) {
     const c = u.contract;
     if (u.name.startsWith('etc/law/') || u.name.startsWith('lib/') || isHole(u.impl) || c === true) continue;
+    if (isSh(c)) {  // one already applied to the work tree was checked when it landed
+      if ((!only || only === u.name) && !(await kept('applied', u.hash))) { const why = await shHolds(u); if (why) return [S('contract'), u.name, why]; }
+      continue;
+    }
     if (isLean(c)) {
       const src = leanSrc(u.impl);
       if (src === null) { if (!only || only === u.name) return [S('contract'), u.name, 'a Lean unit is a string, or (lean "source"), its type "name : type"']; continue; }
@@ -761,7 +791,9 @@ async function loop() {
       if (!why) { value = f.value!; thinks = tagged(value, 'think'); }
     }
     await record('nodes', -(nodes - n0) * (await priceOf('node'))[2], r.path, r.path);
-    if (!why) { await record('land', 0, r.path, r.path); for (const f of await wants()) if (f.filled && !book.paid.includes(f.name)) await record('pay', f.price, f.name, r.path); }
+    if (!why) { await record('land', 0, r.path, r.path); for (const f of await wants()) if (f.filled && !book.paid.includes(f.name)) await record('pay', f.price, f.name, r.path);
+      // body: a landed sh impl moves the work tree forward, once
+      for (const u of await units(true)) if (isSh(u.contract) && !isHole(u.impl) && typeof u.impl === 'string' && !(await kept('applied', u.hash)) && !(await shRun(u.impl, true)).code) await keep('applied', u.hash, u.name); }
     // a reply touches each unit it names, or whose #address (old or new, 6 digits or more) it cites, landed or not; the tick is a
     // raw fact, so the body may build on it (what it rehearses, what fades); the kernel orders nothing by it
     const cites = [...(r.reply ?? '').matchAll(/#([0-9a-f]{6,40})/g)].map(m => m[1]);
@@ -843,7 +875,7 @@ async function search(claimPath: string) {
     if (c[0] === 'ap' && c[1][0] === 'v' && c[1][1] - depth < n && c[1][1] >= depth) to.add(n - 1 - (c[1][1] - depth));
     c.forEach(x => calledParams(x, depth, n, to));
   };
-  const IO = new Set(['put', 'fibre', 'text', 'names', 'get', 'hash', 'decode', 'eval', 'trace', 'sound', 'fail']);
+  const IO = new Set(['sh', 'put', 'fibre', 'text', 'names', 'get', 'hash', 'decode', 'eval', 'trace', 'sound', 'fail']);
   const codes: Record<string, Code> = {}, uses: Record<string, Set<string>> = {};
   for (const p of Object.keys(world).sort().filter(p => /^[^/]+\.am$/.test(p))) {
     const c = compile(read(await blob(p))), w = p.slice(0, -3);
