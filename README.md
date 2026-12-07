@@ -50,7 +50,7 @@ Trace: [`lab/bench/traces/courier.html`](lab/bench/traces/courier.html), every m
 - a unit whose contract is `true` holds free text, like a markdown note;
 - a unit with a Lean or `sh` contract is proven, so it can be replayed as a reflex without asking.
 
-`find` searches every unit's text, and `links` reads the links between units from the names they mention (`lab/bench/arm-r/`). A fuller spec (`doc/memory.md`) and parallel trials of reflexes are in progress.
+`find` searches every unit's text, and `links` reads the links between units from the names they mention (`lab/bench/arm-r/`). The distilled form is specified in [`doc/memory.md`](doc/memory.md): links are computed from the names a unit cites, never stored, so they cannot go stale; contracts compose from small proven operators (`op/all`, `op/any`, `op/not`, `op/among`, `op/holds` ...), and the golden units are in `lab/bench/arm-r-golden/`. Parallel trials (`par`) are in the kernel.
 
 ### 1. Against Claude Code on the same tasks: equal or better pass rate at about half the cost
 
