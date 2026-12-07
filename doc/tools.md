@@ -71,6 +71,12 @@ Nothing asks for it. It pays when the family recurs, because binders pay repeats
   and tick stops dividing to it. The join is the winning swap; there is nothing to merge or summarise.
   Competing hypotheses on a hard want are two paths with different models or views on the same site.
   A cheap model on a read-only path is the Explore agent; its log is shared memory any path can `at`.
+- **Nesting = recursive thought.** The same step, taken from inside a path: a thought that cannot fill its site
+  posts sub-wants (a plan) and divides a child path for each, named under its own (`main/parse`,
+  `main/parse/tokens`). The child sees its sub-want in focus, fills or divides again; when the sub-wants are
+  paid the parent's site becomes fillable by composition and the parent's next thought (or a binder) closes it.
+  Depth is bounded by energy, not by a limit: every level pays its own thoughts from the one ledger.
+  Sibling competition and nested recursion are one primitive (a `think` step to a new path); only the name differs.
 - **Fan-out and join.** One reply holds several `sh` reads or `think` steps; a sense shows the last record
   of each child path.
 
