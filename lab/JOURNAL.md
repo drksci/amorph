@@ -274,3 +274,15 @@ All three use Sonnet, the same task text and the same cap. C0 ($0, stand-ins) ch
 A paid F2-F8 in one thought each ($0.005-0.008), except F6 (3 thoughts: the check caught the copied layout). L and V stayed flat at 5-8 turns ($0.022-0.045) a task. S3 failed the hidden check in A and in V: both read PAGE_SIZE at import, and the hidden test changes it at run time.
 
 **Conclusion.** On this set amorph is cheaper than vanilla Claude Code (by about half overall, and 2.6 times on F3-F8), at equal success, with a falling family curve. The saving is in-context reuse: the body's log holds how F1 was done, and one thought writes the next. It is not binding: no family task was paid without a thought, since a verbatim impl cannot fit a new converter. That needs a parameterised binder (a skill that reads the name and factor from the task), which no body wrote. n = 1: replicate before claiming. Next: C3 (3 seeds), and sleep, to see whether a body writes that binder.
+
+**Correction (fairness audit, after C2).** Three asymmetries, fixed before C3:
+- L ran on Haiku: `lab/neural-api.mjs` defaults to Haiku and the harness passed the model only to V. L's cost was also computed at Sonnet's price, so **C1 and C2's L numbers are invalid**.
+- L's transcript went as one growing message, so nothing was cached. It now sends real turns, cached like amorph's.
+- L and V weren't shown the check command that A's want holds. Now all three get the task text and the check.
+
+Effort is now set the same in every arm, medium by default (`AMORPH_EFFORT`, and V's `--effort`).
+
+Asymmetries that stay, because they are the architecture under test:
+- A's log carries over within a family automatically; L and V may keep NOTES.md.
+- A's kernel runs the check on every landing (priced as `sh`, not tokens); L and V run tests as turns.
+- V's system prompt is Claude Code's own.
