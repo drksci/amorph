@@ -65,8 +65,22 @@ for id in $ids; do
       r=$(node -e 'const j=require("fs").readFileSync(process.argv[1],"utf8").split("\n").filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.type==="result").pop();console.log([j.num_turns,Math.round(j.total_cost_usd*1e6)].join("\t"))' "$out/$id.jsonl" 2> /dev/null || printf '?\t?'); th=$(echo "$r" | cut -f1); co=$(echo "$r" | cut -f2)
     else echo "dry: $cmd"; th=-; co=-; fi
     sc=0; paid=-;;
+  W)   # fairness control: Claude Code with the same reuse reflex as arm R. Before each task, the two latest methods that worked (solve.sh kept from
+       # earlier tasks of the family) are replayed against this task's check in a throwaway copy, newest first; one that passes is applied, at no
+       # model cost. Otherwise claude -p runs as in V, asked to leave its method as solve.sh (in amorph a fill is a script by construction).
+    sl=0; bd=0; th=0; co=0; chk=$(cat "$tasks/$id/check"); md=$out/methods; mkdir -p "$md"; hit=
+    for m in $(ls "$md" | sort -r | head -2); do t=$(mktemp -d); cp -a "$tree/." "$t"
+      if (cd "$t" && timeout 120 sh "$md/$m" > /dev/null 2>&1 && timeout 120 sh -c "$chk" > /dev/null 2>&1); then (cd "$tree" && timeout 120 sh "$md/$m" > /dev/null 2>&1); hit=$m; bd=1; rm -rf "$t"; break; fi; rm -rf "$t"; done
+    if [ -z "$hit" ]; then
+      cmd="cd $w/tree && claude -p \"\$(cat $tt)\" --model $model --effort $AMORPH_EFFORT --output-format stream-json --verbose --tools Bash,Read,Edit,Write,Grep,Glob --allowedTools Bash,Read,Edit,Write,Grep,Glob --max-budget-usd 0.30 --append-system-prompt 'You may keep notes for later tasks in NOTES.md. Leave the script that produces your answer as solve.sh in the repository root, so that it can be run again on a later task.'"
+      if [ "${BENCH_GO:-}" = 1 ]; then (eval "$cmd") > "$out/$id.jsonl" 2>> "$out/$id.err" || :
+        r=$(node -e 'const j=require("fs").readFileSync(process.argv[1],"utf8").split("\n").filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.type==="result").pop();console.log([j.num_turns,Math.round(j.total_cost_usd*1e6)].join("\t"))' "$out/$id.jsonl" 2> /dev/null || printf '?\t?'); th=$(echo "$r" | cut -f1); co=$(echo "$r" | cut -f2)
+      fi
+      [ -f "$tree/solve.sh" ] && (cd "$tree" && t=$(mktemp -d) && cp -a . "$t" && cd "$t" && timeout 120 sh solve.sh > /dev/null 2>&1 && timeout 120 sh -c "$chk" > /dev/null 2>&1) && cp "$tree/solve.sh" "$md/$(printf %03d $(ls "$md" | wc -l))-$id.sh"
+    fi
+    sc=0; paid=-;;
   esac
   git -C "$tree" add -A -N 2> /dev/null; git -C "$tree" diff base > "$out/$id.patch" 2> /dev/null || :   # trace: the task's whole change, for trace.mjs
-  if [ "$arm" = V ] && [ "${BENCH_GO:-}" != 1 ]; then h=-; else h=$(sh "$here/score.sh" "$tree" "$id" 2> /dev/null || :); fi
+  if [ "$arm" = V -o "$arm" = W ] && [ "${BENCH_GO:-}" != 1 ]; then h=-; else h=$(sh "$here/score.sh" "$tree" "$id" 2> /dev/null || :); fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$arm" "$seed" "$id" "${h:-FAIL}" "$paid" "$th" "$co" "$sc" $(($(date +%s) - t0)) "$sl" "$bd" | tee -a "$out/results.tsv"
 done
