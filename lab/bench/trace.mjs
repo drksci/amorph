@@ -45,7 +45,30 @@ function udiff(a, b, la, lb) {
 }
 const dcolor = t => esc(t).split('\n').map(l => /^\+(?!\+\+)/.test(l) ? `<span class="add">${l}</span>` : /^-(?!--)/.test(l) ? `<span class="del">${l}</span>` : /^@@/.test(l) ? `<span class="hunk">${l}</span>` : l).join('\n');
 const pre = (t, n = 8000) => `<pre>${esc(cut(t, n))}</pre>`;
-const patchPre = (t, n = 20000) => `<pre>${dcolor(cut(t, n))}</pre>`;
+// a diff as GitHub shows it: one box per file, its path as the header, then the changed lines with old and new line numbers; no raw patch headers
+function prettyDiff(t) {
+  const files = []; let f = null, o = 0, n = 0;
+  for (const l of String(t ?? '').split('\n')) {
+    let m;
+    if ((m = /^diff --git a\/(.*) b\/(.*)$/.exec(l))) { f = { path: m[2], rows: [], flag: '' }; files.push(f); continue; }
+    if (/^(index |similarity |rename |old mode|new mode|deleted file|new file|Binary )/.test(l)) { if (f && /^new file/.test(l)) f.flag = 'added'; if (f && /^deleted file/.test(l)) f.flag = 'deleted'; continue; }
+    if ((m = /^--- (?:a\/)?(.*)$/.exec(l))) { if (!f) { f = { path: m[1], rows: [], flag: '' }; files.push(f); } continue; }
+    if ((m = /^\+\+\+ (?:b\/)?(.*)$/.exec(l))) { if (f && m[1] !== '/dev/null') f.path = m[1]; continue; }
+    if ((m = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@ ?(.*)$/.exec(l))) { if (!f) { f = { path: '', rows: [], flag: '' }; files.push(f); } o = +m[1]; n = +m[2]; f.rows.push(['hunk', '', '', m[3] || '']); continue; }
+    if (!f || l === '\\ No newline at end of file') continue;
+    if (l.startsWith('+')) f.rows.push(['add', '', n++, l.slice(1)]);
+    else if (l.startsWith('-')) f.rows.push(['del', o++, '', l.slice(1)]);
+    else if (l.startsWith(' ') || l === '') { if (f.rows.length) f.rows.push(['ctx', o++, n++, l.slice(1)]); }
+  }
+  for (const f of files) while (f.rows.length && f.rows.at(-1)[0] === 'ctx' && !f.rows.at(-1)[3]) f.rows.pop();
+  if (!files.length) return `<pre>${esc(t)}</pre>`;
+  return files.map(f => {
+    const add = f.rows.filter(r => r[0] === 'add').length, del = f.rows.filter(r => r[0] === 'del').length;
+    return `<div class="file"><div class="fhead">${esc(f.path)}${f.flag ? ` <i>${f.flag}</i>` : ''}<span class="stat"><span class="pass">+${add}</span> <span class="fail">−${del}</span></span></div><table class="diff">`
+      + f.rows.map(([k, a, b, c]) => k === 'hunk' ? `<tr class="hunk"><td colspan="3">⋯ ${esc(c)}</td></tr>` : `<tr class="${k}"><td class="ln">${a}</td><td class="ln">${b}</td><td class="code">${esc(c) || ' '}</td></tr>`).join('') + '</table></div>';
+  }).join('');
+}
+const patchPre = (t, n = 20000) => prettyDiff(cut(t, n));
 const det = (title, body, open) => body ? `<details${open ? ' open' : ''}><summary>${esc(title)}</summary>${body}</details>` : '';
 
 // ---- steps: { kind, label, cost (micro-dollars), outcome, sub, body (html) } ----
@@ -133,7 +156,7 @@ const css = `body{font:13px/1.4 system-ui,sans-serif;margin:16px;color:#222;back
 .landed{border-left-color:#3a9a4a}.bounced{border-left-color:#d03a3a}.paid{border-left-color:#c79a00;background:#fffbe8}.bound{border-left-color:#2a6fd0}.sleep{border-left-color:#8a4fc0}.none{color:#999;font-style:italic}
 .tag{display:inline-block;font-size:10px;padding:0 5px;border-radius:8px;color:#fff;background:#999;margin-right:4px;text-transform:uppercase}.tag.landed{background:#3a9a4a}.tag.bounced{background:#d03a3a}.tag.paid{background:#c79a00}.tag.bound{background:#2a6fd0}.tag.sleep{background:#8a4fc0}
 details details{margin:4px 0 4px 6px}details>summary{cursor:pointer;color:#345;font-size:12px}pre{margin:2px 0;padding:4px;background:#f1f1f1;overflow:auto;max-height:340px;font:11px/1.3 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-.add{color:#116611;background:#e4f6e4}.del{color:#991111;background:#fbe6e6}.hunk{color:#666}.note{color:#a60;font-size:11px;margin:2px 0}.pass{color:#3a9a4a}.fail{color:#d03a3a}.legend{margin:6px 0}`;
+.file{border:1px solid #d0d7de;border-radius:6px;margin:6px 0;overflow:hidden}.fhead{background:#f6f8fa;padding:4px 8px;font:12px ui-monospace,monospace;border-bottom:1px solid #d0d7de}.fhead i{color:#888}.stat{float:right}table.diff{border-collapse:collapse;width:100%;font:12px/1.45 ui-monospace,monospace}table.diff td{padding:0 6px;white-space:pre-wrap;vertical-align:top}td.ln{color:#8c959f;text-align:right;width:1%;user-select:none}tr.add td{background:#e6ffec}tr.add td.ln{background:#ccffd8}tr.del td{background:#ffebe9}tr.del td.ln{background:#ffd7d5}tr.hunk td{background:#ddf4ff;color:#57606a}.add{color:#116611;background:#e4f6e4}.del{color:#991111;background:#fbe6e6}.hunk{color:#666}.note{color:#a60;font-size:11px;margin:2px 0}.pass{color:#3a9a4a}.fail{color:#d03a3a}.legend{margin:6px 0}`;
 let html = `<!doctype html><html><head><meta charset="utf-8"><title>amorph bench trace</title><style>${css}</style></head><body><h1>amorph bench trace</h1>
 <div class="legend">${['landed', 'bounced', 'paid', 'bound', 'sleep'].map(o => `<span class="tag ${o}">${o}</span>`).join('')} Click a step to see what was said or run, the result and the code change. Cost per step, and the running cost of the lane under it.</div>
 <div class="grid" style="grid-template-columns:repeat(${lanes.length},minmax(0,1fr))">${lanes.map(l => {
@@ -147,11 +170,11 @@ for (const id of ids) {
     if (!r) { html += `<div class="lane none">not run</div>`; continue; }
     const g = rd(join(l.dir, `${id}.body`))?.trim() || (id[0] === 'F' ? 'F' : id[0] === 'B' ? 'B' : id);
     let steps = [];
-    try { steps = l.arm === 'A' || l.arm === 'S' ? amorphSteps(l.dir, id, join(l.dir, g), { paid0: l.paid0 ?? 0 }) : l.arm === 'L' ? loopSteps(l.dir, id) : claudeSteps(l.dir, id); }
+    try { steps = 'ASH'.includes(l.arm) ? amorphSteps(l.dir, id, join(l.dir, g), { paid0: l.paid0 ?? 0 }) : l.arm === 'L' ? loopSteps(l.dir, id) : claudeSteps(l.dir, id); }
     catch (e) { steps = [{ kind: 'error', label: 'trace error', cost: 0, outcome: 'bounced', sub: e.message, body: '' }]; }
     if (steps.length && steps.at(-1).np != null) l.paid0 = steps.at(-1).np;
     const patch = rd(join(l.dir, `${id}.patch`));
-    const last = steps.at(-1); if (last) last.body += det(`the task's patch (git diff base)${l.arm === 'A' || l.arm === 'S' ? ', all steps' : ''}`, patchPre(patch || '(empty)'), true);
+    const last = steps.at(-1); if (last) last.body += det(`the task's patch (git diff base)${'ASH'.includes(l.arm) ? ', all steps' : ''}`, patchPre(patch || '(empty)'), true);
     const verdict = `<span class="${r[3] === 'PASS' ? 'pass' : 'fail'}">${esc(r[3])}</span>`;
     html += `<div class="lane"><div class="sub">${esc(l.name)} ${esc(id)}: hidden ${verdict}, paid ${esc(r[4])}, ${esc(r[5])} thoughts or turns, ${esc(r[6])} micro-dollars</div>`;
     if (!steps.length) html += `<div class="node none">no steps captured${patch ? '' : ' (and no patch)'}</div>`;

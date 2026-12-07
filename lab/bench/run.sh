@@ -2,12 +2,12 @@
 # bench (doc/tools.md): the same tasks under three arms. A: amorph, the want posted as a (sh check text) contract, filled through `./amorph live`.
 # L: a plain loop with one shell tool (loop.mjs). V: `claude -p` in a copy of the repo. Tasks are in tasks/<id>/ (repo/ is laid over the tree and
 # committed as the base; check; hidden/; ref.sh, the reference solution, which is never in the tree). F1..F8 share one tree and one body, in order.
-# usage: sh lab/bench/run.sh <A|S|L|V> <seed> [task ids]     default: S1 S2 S3 S4 F1 .. F8. Results: runs/<arm>-<seed>/results.tsv
+# usage: sh lab/bench/run.sh <A|S|H|L|V> <seed> [task ids]     default: S1 S2 S3 S4 F1 .. F8. Results: runs/<arm>-<seed>/results.tsv
 # S is A plus sleep (arm-s/: a tick that launches (think "dream" model dream) in parallel, once for each want paid since the last dream, and the dream unit; the kernel lets that one path run once per pay).
 # No model is called unless BENCH_GO=1. BENCH_STANDIN=1 answers every model call with the reference solution (C0, $0). V without BENCH_GO=1 only prints its command.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd); lab=$(cd "$here/.." && pwd); tasks=$here/tasks
-arm=${1:?usage: sh lab/bench/run.sh <A|S|L|V> <seed> [ids]}; seed=${2:?seed}; shift 2
+arm=${1:?usage: sh lab/bench/run.sh <A|S|H|L|V> <seed> [ids]}; seed=${2:?seed}; shift 2
 ids=${*:-S1 S2 S3 S4 F1 F2 F3 F4 F5 F6 F7 F8}
 [ -n "${BENCH_STANDIN:-}" ] || [ "${BENCH_GO:-}" = 1 ] || [ "$arm" = V ] || { echo "bench: refused without BENCH_GO=1 or BENCH_STANDIN=1" >&2; exit 1; }
 out=${BENCH_OUT:-$here/runs}/$arm-$seed; [ ! -e "$out" ] || { echo "bench: $out exists" >&2; exit 1; }
