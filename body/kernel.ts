@@ -58,7 +58,7 @@ const root = import.meta.dirname, local = join(root, '.amorph');
 const limits = {
   steps: 50000, deviceMs: 120000, neuralCalls: 8, neuralPerDay: 100, replyBytes: 1000000,
   // body: the endowment, in micro-dollars, and when the live loop stops: think calls, calls with nothing paid, Opus calls, micro-dollars spent on calls
-  energy: 15000, calls: 100, hungry: 15, opus: 4, spend: 50000, back: 1000, cut: 20000,
+  energy: 15000, calls: 100, hungry: 15, opus: 4, spend: 50000, back: 1000, cut: 20000, sleep: 3,
   ...JSON.parse(await readFile(join(local, 'limits.json'), 'utf8').catch(() => '{}')),
 };
 // Evaluation is cut off by a count of function applications, not a timer, so the same term fails
@@ -759,18 +759,19 @@ async function loop() {
   await mirrored(); await commit(['proc/ledger.am'], '');
   const order = process.env['AMORPH_REPLAY'] ? (await readFile(process.env['AMORPH_REPLAY'], 'utf8')).split('\n').filter(Boolean).map(l => l.split('\t')[1]) : null;
   const flying = new Map<string, Promise<any>>(), models = new Map<string, string>();
-  let seq = 0, stop = '', failing = 0, slept = -1;
+  let seq = 0, stop = '', failing = 0, slept = -1, dreams = 0;
   const launch = async (steps: any[]) => {
     for (const [, path, model, prompt] of steps) {
       if (typeof path !== 'string' || !/^[\w-]+(\/[\w-]+)*$/.test(path) || flying.has(path)) continue;
       const device = [...models.values()].filter(m => !isBinder(m)).length + +!isBinder(model);
-      // body: sleep. An empty field ends the run, except that tick may launch the path "sleep", once since the last pay: the one phase
-      // with no stimulus, which the body's own code fills (what it replays, and what it does with it). Its swaps stand like any other.
-      const asleep = path === 'sleep' && slept !== book.paid.length;
+      // body: sleep. An empty field ends the run, except that tick may launch the path "sleep", a cycle of at most limits.sleep thoughts since
+      // the last pay: the one phase with no stimulus, which the body's own code fills (what it replays, and what it does with it). Its swaps stand like any other.
+      if (slept !== book.paid.length) dreams = 0;
+      const asleep = path === 'sleep' && dreams < limits.sleep;
       stop ||= book.energy <= 0 ? 'energy is 0' : book.calls - calls0 + device > limits.calls ? 'call limit' : book.hungry + flying.size >= limits.hungry ? `${limits.hungry} calls with nothing paid`
         : book.spent >= limits.spend ? 'spend limit' : !asleep && (await wants()).every(f => book.paid.includes(f.name)) ? 'the field is empty' : '';
       if (stop) return;
-      if (path === 'sleep') slept = book.paid.length;
+      if (path === 'sleep') { slept = book.paid.length; dreams++; }
       if (/opus/.test(String(model)) && book.opus + [...models.values()].filter(m => /opus/.test(m)).length >= limits.opus) continue;
       models.set(path, String(model));
       flying.set(path, think(path, model, prompt).then(r => ({ path, model, ...r }), (e: Error) => ({ path, model, id: model, error: e.message, in: 0, out: 0, cost: 0 })));
