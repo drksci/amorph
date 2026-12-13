@@ -3,6 +3,11 @@
 <h3 align="center">A code organism that remembers what worked, and stops paying for it</h3>
 
 <p align="center">
+  <a href="https://drksci.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://drksci.com/badge/by-drksci-dark.svg"><img src="https://drksci.com/badge/by-drksci.svg" alt="by drksci" height="20"></picture></a>
+  &nbsp;<a href="https://drksci.com/amorph"><b>Read the write-up on drksci.com</b></a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="doc/fig/morph.dark.svg">
     <img src="doc/fig/morph.svg" width="860" alt="The body of amorph grown as one mirror-symmetric creature, a cell per node of its code, over twenty mornings of planning a florist's van route across Manhattan. The slate innate body (kernel, tick, view, ledger, memory) and the green reflex sit at the centre; a cyan method grows on day 1, a violet one on day 5 when the first planner gets too slow, and amber wings on day 11 when a lunch-break rule arrives. On every other morning the reflex replays the latest method, and the API cost stays at $0.327 against Claude Code's $0.691.">
@@ -512,3 +517,9 @@ What each command does:
   <a href="doc/history.md">Full record</a> ·
   <a href="https://drksci.com/amorph">drksci.com/amorph</a>
 </p>
+
+## Support
+
+amorph's whole twenty-morning florist run cost $0.327 in API calls, so a beer goes a long way here. The next goal is more seeds for Rosa's Flowers and the courier, and a race between the reflex and a thought on a real model. Shout one and it turns into tokens.
+
+<p><a href="https://ko-fi.com/Z6F22BJVPR"><picture><source media="(prefers-color-scheme: dark)" srcset="https://drksci.com/badge/shout-a-beer-dark.svg"><img src="https://drksci.com/badge/shout-a-beer.svg" alt="Shout a beer on Ko-fi" height="20"></picture></a></p>
